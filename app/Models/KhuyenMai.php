@@ -51,6 +51,7 @@ class KhuyenMai extends Model
     protected $fillable = [
         'ma_code',
         'ma_co_so',
+        'ma_khach_hang',
         'ten_khuyen_mai',
         'loai_giam',
         'gia_tri_giam',

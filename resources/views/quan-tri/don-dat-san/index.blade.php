@@ -35,11 +35,12 @@
                         <th class="px-5 py-3 text-right">Tổng</th>
                         <th class="px-5 py-3 text-right">Đã thu</th>
                         <th class="px-5 py-3 text-center">Trạng thái</th>
+                        <th class="px-5 py-3 text-right">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 text-gray-700">
                     @forelse ($danhSachDon as $don)
-                        <tr class="hover:bg-gray-50">
+                        <tr data-row-href="{{ route('quan-tri.don-dat-san.show', $don) }}" class="hover:bg-emerald-50/40 cursor-pointer transition">
                             <td class="px-5 py-3"><a href="{{ route('quan-tri.don-dat-san.show', $don) }}" class="font-mono font-bold text-emerald-700 hover:underline">{{ $don->ma_don_code }}</a></td>
                             <td class="px-5 py-3">{{ $don->khachHang?->ho_ten }}<div class="text-xs text-gray-500">{{ $don->khachHang?->so_dien_thoai }}</div></td>
                             <td class="px-5 py-3 text-xs">
@@ -55,9 +56,14 @@
                                     <div class="mt-1 text-xs font-semibold text-rose-700">Chờ hoàn {{ number_format((float) $don->da_tra - (float) $don->da_hoan, 0, ',', '.') }} đ</div>
                                 @endif
                             </td>
+                            <td class="px-5 py-3 text-right whitespace-nowrap">
+                                <a href="{{ route('quan-tri.don-dat-san.show', $don) }}" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+                                    Chi tiết / Xử lý &rarr;
+                                </a>
+                            </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="px-5 py-10 text-center text-gray-500">Không có đơn nào.</td></tr>
+                        <tr><td colspan="7" class="px-5 py-10 text-center text-gray-500">Không có đơn nào.</td></tr>
                     @endforelse
                 </tbody>
             </table>

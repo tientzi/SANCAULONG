@@ -3,7 +3,7 @@ services:
     name: san-cau-long
     runtime: docker
     plan: free
-    healthCheckPath: /
+    healthCheckPath: /up
     envVars:
       - key: APP_NAME
         value: San Cau Long
@@ -11,6 +11,8 @@ services:
         value: production
       - key: APP_DEBUG
         value: "false"
+      - key: APP_TIMEZONE
+        value: Asia/Ho_Chi_Minh
       - key: APP_KEY
         sync: false # chạy: php artisan key:generate --show, dán nguyên chuỗi base64:...
       - key: APP_URL
@@ -27,6 +29,8 @@ services:
         value: sync
       - key: DB_CONNECTION
         value: mysql
+      - key: DB_TIMEZONE
+        value: "+07:00"
       - key: DB_HOST
         sync: false
       - key: DB_PORT
@@ -37,3 +41,5 @@ services:
         sync: false
       - key: DB_PASSWORD
         sync: false
+      - key: MYSQL_ATTR_SSL_CA_PEM
+        sync: false # Tùy chọn: dán nội dung ca.pem nếu dùng Aiven MySQL

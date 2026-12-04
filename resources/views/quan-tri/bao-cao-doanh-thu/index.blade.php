@@ -10,9 +10,23 @@
     $tenTrangThai = ['GIU_CHO' => 'Đang giữ chỗ', 'DA_XAC_NHAN' => 'Đã xác nhận', 'DA_NHAN_SAN' => 'Đã nhận sân', 'HOAN_THANH' => 'Hoàn thành', 'DA_HUY' => 'Đã hủy', 'HET_HAN' => 'Hết hạn'];
 @endphp
 <div class="space-y-6">
-    <div>
-        <h2 class="text-2xl font-bold text-gray-800">Báo cáo doanh thu</h2>
-        <p class="text-sm text-gray-500 mt-1">Doanh thu = tiền thực nhận của các đơn còn hiệu lực, theo ngày nhận tiền. Đơn hủy / hết hạn không tính; tiền khách đã trả cho các đơn đó nằm ở mục "phải hoàn".</p>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+            <h2 class="text-2xl font-bold text-gray-800">Báo cáo doanh thu</h2>
+            <p class="text-sm text-gray-500 mt-1">Doanh thu = tiền thực nhận của các đơn còn hiệu lực, theo ngày nhận tiền. Đơn hủy / hết hạn không tính; tiền khách đã trả cho các đơn đó nằm ở mục "phải hoàn".</p>
+        </div>
+        @php
+            $thamSoXuat = array_filter([
+                'tu_ngay' => $tu->toDateString(),
+                'den_ngay' => $den->toDateString(),
+                'ma_co_so' => $maCoSoChon ?: null,
+            ]);
+        @endphp
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <a href="{{ route('quan-tri.bao-cao-doanh-thu.xuat', array_merge(['dinhDang' => 'pdf'], $thamSoXuat)) }}" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Xuất PDF</a>
+            <a href="{{ route('quan-tri.bao-cao-doanh-thu.xuat', array_merge(['dinhDang' => 'xlsx'], $thamSoXuat)) }}" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Xuất Excel (.xlsx)</a>
+            <a href="{{ route('quan-tri.bao-cao-doanh-thu.xuat', array_merge(['dinhDang' => 'csv'], $thamSoXuat)) }}" class="px-3 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold">Xuất CSV</a>
+        </div>
     </div>
 
     @if ($errors->any())
@@ -46,10 +60,14 @@
     </form>
 
     {{-- Các chỉ số chính --}}
-    <div class="grid grid-cols-2 lg:grid-cols-6 gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-7 gap-4">
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 col-span-2 lg:col-span-1">
             <div class="text-xs font-semibold text-gray-500 uppercase">Doanh thu đặt sân</div>
             <div class="text-2xl font-bold text-gray-900 mt-1" data-chi-so="doanh-thu">{{ $tien($baoCao['tongDaThu']) }}</div>
+        </div>
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+            <div class="text-xs font-semibold text-gray-500 uppercase">Bán lẻ POS</div>
+            <div class="text-lg font-semibold text-emerald-700 mt-1" data-chi-so="doanh-thu-pos">{{ $tien($baoCao['doanhThuPos'] ?? 0) }}</div>
         </div>
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
             <div class="text-xs font-semibold text-gray-500 uppercase">Phí thành viên</div>

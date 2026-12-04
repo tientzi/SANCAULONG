@@ -7,7 +7,10 @@ use App\Exceptions\DatSan\ThanhVienKhongHopLeException;
 use App\Models\DangKyThanhVien;
 use App\Models\GoiThanhVien;
 use App\Models\NguoiDung;
+use App\Models\NhatKyKiemToan;
 use App\Models\ThanhToan;
+use App\Services\Kho\CaThuNganService;
+use App\Services\NhatKyService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -78,7 +81,7 @@ class ThanhVienService
             throw new KhongCoQuyenDatSanException('Bạn không có quyền xác nhận gói của cơ sở này.');
         }
 
-        return DB::transaction(function () use ($dangKy, $nguoi, $phuongThuc, $maGiaoDich) {
+        return DB::transaction(function () use ($dangKy, $nguoi, $coSo, $phuongThuc, $maGiaoDich) {
             /** @var DangKyThanhVien $dangKy */
             $dangKy = DangKyThanhVien::query()->whereKey($dangKy->getKey())->lockForUpdate()->firstOrFail();
 
@@ -90,6 +93,7 @@ class ThanhVienService
             $tuNgay = $this->ngayBatDau($dangKy);
 
             if ((float) $dangKy->muc_phi_da_chot > 0) {
+                $ca = app(CaThuNganService::class)->caDangMo($nguoi, (int) $coSo->ma_co_so);
                 ThanhToan::create([
                     'ma_dang_ky_thanh_vien' => $dangKy->ma_dang_ky,
                     'phuong_thuc' => $phuongThuc,
@@ -98,6 +102,7 @@ class ThanhVienService
                     'ma_giao_dich' => $maGiaoDich,
                     'noi_dung_chuyen_khoan' => $phuongThuc === XacNhanThanhToanService::CHUYEN_KHOAN ? self::noiDungChuyenKhoan($dangKy) : null,
                     'ma_nguoi_xac_nhan' => $nguoi->ma_nguoi_dung,
+                    'ma_ca' => $ca?->ma_ca,
                     'thoi_gian_thanh_toan' => now(),
                 ]);
             }
@@ -107,6 +112,18 @@ class ThanhVienService
                 'den_ngay' => $this->ngayKetThuc($tuNgay, $soThang)->toDateString(),
                 'trang_thai' => 'HOAT_DONG',
             ]);
+
+            $tenPt = $phuongThuc === XacNhanThanhToanService::TIEN_MAT ? 'tiền mặt' : 'chuyển khoản';
+            app(NhatKyService::class)->ghi(
+                hanhDong: NhatKyKiemToan::THANH_VIEN_XAC_NHAN,
+                doiTuongLoai: 'dang_ky_thanh_vien',
+                doiTuongId: (int) $dangKy->ma_dang_ky,
+                moTa: sprintf('Xác nhận thu phí thành viên %s đ (%s) cho đăng ký #%d.', number_format((float) $dangKy->muc_phi_da_chot, 0, ',', '.'), $tenPt, $dangKy->ma_dang_ky),
+                nguoiThucHien: $nguoi,
+                maCoSo: (int) $coSo->ma_co_so,
+                duLieuCu: ['trang_thai' => 'CHO_THANH_TOAN'],
+                duLieuMoi: ['trang_thai' => 'HOAT_DONG', 'tu_ngay' => $dangKy->tu_ngay?->toDateString(), 'den_ngay' => $dangKy->den_ngay?->toDateString(), 'phuong_thuc' => $phuongThuc],
+            );
 
             return $dangKy->fresh();
         });

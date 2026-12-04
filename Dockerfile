@@ -21,8 +21,11 @@ RUN composer install --no-dev --no-interaction --no-progress --no-scripts \
 FROM php:8.3-apache
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libzip-dev libicu-dev unzip \
-    && docker-php-ext-install pdo_mysql bcmath intl zip opcache \
+    && apt-get install -y --no-install-recommends \
+        libzip-dev libicu-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev \
+        default-mysql-client unzip \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install pdo_mysql bcmath intl zip opcache gd \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 
@@ -34,7 +37,7 @@ COPY . .
 COPY --from=vendor /app/vendor ./vendor
 COPY --from=assets /app/public/build ./public/build
 
-RUN mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache \
+RUN mkdir -p storage/framework/{cache,sessions,views} storage/logs storage/app/backups storage/app/public/danh-gia bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod +x docker/start.sh
 

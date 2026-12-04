@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Bảng don_dat_san - một đơn có thể gồm nhiều chi tiết (nhiều sân / khung giờ).
@@ -13,6 +14,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class DonDatSan extends Model
 {
+    /** Chỉ thanh toán / cọc tiền sân trước, tiền dịch vụ tính sau. */
+    public const KIEU_TT_DICH_VU_TINH_SAU = 'TINH_SAU';
+
+    /** Thanh toán toàn bộ tiền dịch vụ kèm lúc cọc sân. */
+    public const KIEU_TT_DICH_VU_GOM_VOI_COC = 'GOM_VOI_COC';
+
     protected $table = 'don_dat_san';
 
     protected $primaryKey = 'ma_don_dat';
@@ -37,6 +44,9 @@ class DonDatSan extends Model
         'loai_khach_ap_dung',
         'tien_san',
         'tien_giam',
+        'tien_dich_vu',
+        'tien_hang',
+        'kieu_thanh_toan_dich_vu',
         'tong_thanh_toan',
         'trang_thai',
         'thoi_gian_het_han_giu_cho',
@@ -49,6 +59,8 @@ class DonDatSan extends Model
         return [
             'tien_san' => 'decimal:2',
             'tien_giam' => 'decimal:2',
+            'tien_dich_vu' => 'decimal:2',
+            'tien_hang' => 'decimal:2',
             'tong_thanh_toan' => 'decimal:2',
             'thoi_gian_het_han_giu_cho' => 'datetime',
             'ky_lich_co_dinh' => 'date',
@@ -88,9 +100,47 @@ class DonDatSan extends Model
         return $this->hasMany(ThanhToan::class, 'ma_don_dat', 'ma_don_dat');
     }
 
+    public function lichSuDoiLichs(): HasMany
+    {
+        return $this->hasMany(LichSuDoiLich::class, 'ma_don_dat', 'ma_don_dat');
+    }
+
+    public function donDichVus(): HasMany
+    {
+        return $this->hasMany(DonDichVu::class, 'ma_don_dat', 'ma_don_dat');
+    }
+
+    public function donBanHangs(): HasMany
+    {
+        return $this->hasMany(DonBanHang::class, 'ma_don_dat', 'ma_don_dat');
+    }
+
+    public function danhGia(): HasOne
+    {
+        return $this->hasOne(DanhGia::class, 'ma_don_dat', 'ma_don_dat');
+    }
+
     public function getRouteKeyName(): string
     {
         return 'ma_don_dat';
+    }
+
+    /** Tiền sân sau khi trừ khuyến mãi (khuyến mãi chỉ áp lên tiền sân, không âm). */
+    public function tienSanSauGiam(): float
+    {
+        return round(max((float) $this->tien_san - (float) $this->tien_giam, 0), 2);
+    }
+
+    /** Tính tổng cần thanh toán khớp ràng buộc DB: MAX(tien_san - tien_giam, 0) + tien_dich_vu + tien_hang. */
+    public function tinhTongThanhToan(): float
+    {
+        return round($this->tienSanSauGiam() + (float) $this->tien_dich_vu + (float) $this->tien_hang, 2);
+    }
+
+    /** Cập nhật lại tong_thanh_toan từ các thành phần tiền hiện tại. */
+    public function dongBoTongThanhToan(): void
+    {
+        $this->update(['tong_thanh_toan' => $this->tinhTongThanhToan()]);
     }
 
     /**
@@ -102,10 +152,12 @@ class DonDatSan extends Model
         return round((float) $this->thanhToans()->where('trang_thai', 'DA_THANH_TOAN')->sum('so_tien'), 2);
     }
 
-    /** Số tiền còn phải thu (không âm). */
+    /** Số tiền còn phải thu (không âm, đã trừ phần thực nhận ròng = đã trả - đã hoàn). */
     public function soTienConLai(): float
     {
-        return round(max((float) $this->tong_thanh_toan - $this->soTienDaTra(), 0), 2);
+        $daTraRong = max($this->soTienDaTra() - $this->soTienDaHoan(), 0);
+
+        return round(max((float) $this->tong_thanh_toan - $daTraRong, 0), 2);
     }
 
     public function hoanTiens(): HasMany
@@ -119,19 +171,26 @@ class DonDatSan extends Model
         return in_array($this->trang_thai, ['DA_HUY', 'HET_HAN'], true);
     }
 
+    /** Đơn còn hiệu lực nhưng khách đã trả vượt tổng tiền (vd sau khi đổi sang giờ rẻ hơn). */
+    public function coTienTraDu(): bool
+    {
+        return ! $this->laDonPhaiHoanTien()
+            && round($this->soTienDaTra() - (float) $this->tong_thanh_toan - $this->soTienDaHoan(), 2) > 0;
+    }
+
     public function soTienDaHoan(): float
     {
         return round((float) $this->hoanTiens()->sum('so_tien'), 2);
     }
 
-    /** Số tiền sân còn nợ khách (chỉ có ở đơn đã hủy / hết hạn). */
+    /** Số tiền sân còn nợ khách (đơn hủy/hết hạn: toàn bộ đã thu - đã hoàn; đơn còn hiệu lực: phần trả dư - đã hoàn). */
     public function soTienPhaiHoan(): float
     {
-        if (! $this->laDonPhaiHoanTien()) {
-            return 0.0;
+        if ($this->laDonPhaiHoanTien()) {
+            return round(max($this->soTienDaTra() - $this->soTienDaHoan(), 0), 2);
         }
 
-        return round(max($this->soTienDaTra() - $this->soTienDaHoan(), 0), 2);
+        return round(max($this->soTienDaTra() - (float) $this->tong_thanh_toan - $this->soTienDaHoan(), 0), 2);
     }
 
     /** Cơ sở của đơn (một đơn chỉ gồm sân của 1 cơ sở - DatSanService đảm bảo). */

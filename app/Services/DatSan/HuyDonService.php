@@ -5,6 +5,9 @@ namespace App\Services\DatSan;
 use App\Exceptions\DatSan\HuyDonKhongHopLeException;
 use App\Models\DonDatSan;
 use App\Models\NguoiDung;
+use App\Models\NhatKyKiemToan;
+use App\Services\NhatKyService;
+use App\Services\ThongBaoService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -36,6 +39,8 @@ class HuyDonService
         }
 
         $this->kiemTraQuyenHuy($don, $nguoiHuy);
+        $trangThaiCu = $don->trang_thai;
+        $maCoSo = $don->coSo()?->ma_co_so;
 
         try {
             DB::statement('CALL sp_huy_don_dat_san(?, ?)', [$don->ma_don_dat, mb_substr($lyDo, 0, 1000)]);
@@ -56,7 +61,29 @@ class HuyDonService
             app(LichCoDinhService::class)->dongBoTrangThai($don->lichCoDinh);
         }
 
-        return $don->fresh();
+        app(NhatKyService::class)->ghi(
+            hanhDong: NhatKyKiemToan::DON_HUY,
+            doiTuongLoai: 'don_dat_san',
+            doiTuongId: (int) $don->ma_don_dat,
+            moTa: sprintf('Hủy đơn %s. Lý do: %s', $don->ma_don_code, $lyDo),
+            nguoiThucHien: $nguoiHuy,
+            maCoSo: $maCoSo,
+            duLieuCu: ['trang_thai' => $trangThaiCu],
+            duLieuMoi: ['trang_thai' => 'DA_HUY', 'ly_do_huy' => $lyDo],
+        );
+
+        $donMoi = $don->fresh('khachHang');
+        if ($nguoiHuy->isQuanTri()) {
+            app(ThongBaoService::class)->gui(
+                nguoiNhan: $donMoi?->khachHang,
+                tieuDe: 'Đơn '.$don->ma_don_code.' đã bị hủy',
+                noiDung: 'Đơn đặt sân của bạn đã được hủy bởi nhân viên sân. Lý do: '.$lyDo,
+                loai: 'DON_HUY',
+                lienKet: route('don-cua-toi.show', $don, false),
+            );
+        }
+
+        return $donMoi;
     }
 
     private function kiemTraQuyenHuy(DonDatSan $don, NguoiDung $nguoiHuy): void

@@ -49,10 +49,24 @@ trait TaoDuLieuTest
         DB::table('ngay_dac_biet')->whereIn('ma_ngay_dac_biet', $this->daTao['ngay_dac_biet'] ?? [])->delete();
         DB::table('lich_dat_co_dinh')->whereIn('ma_khach_hang', $nguoiDungs)->orWhereIn('ma_san', $sans)->delete();
         DB::table('bang_gia_san')->whereIn('ma_san', $sans)->delete();
+        DB::table('bien_dong_kho')->whereIn('ma_co_so', $coSos)->delete();
+        DB::table('don_ban_hang')->whereIn('ma_co_so', $coSos)->delete();
+        DB::table('phieu_nhap')->whereIn('ma_co_so', $coSos)->delete();
+        DB::table('san_pham')->whereIn('ma_co_so', $coSos)->delete();
+        DB::table('nha_cung_cap')->whereIn('ma_co_so', $coSos)->delete();
+        DB::table('ca_thu_ngan')->whereIn('ma_co_so', $coSos)->delete();
+        DB::table('dich_vu')->whereIn('ma_co_so', $coSos)->delete();
         DB::table('san')->whereIn('ma_san', $sans)->delete(); // xóa lây lich_san_ngay, lich_khoa_san
         DB::table('nguoi_dung')->whereIn('ma_nguoi_dung', $nguoiDungs)->update(['ma_co_so' => null]);
         DB::table('co_so_san')->whereIn('ma_co_so', $coSos)->delete();
         DB::table('ho_so_khach_hang')->whereIn('ma_nguoi_dung', $nguoiDungs)->delete();
+        DB::table('khuyen_mai')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
+        DB::table('danh_sach_cho')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
+        DB::table('giao_dich_diem')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
+        DB::table('danh_gia')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
+        DB::table('phieu_ho_tro')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
+        DB::table('nhat_ky_kiem_toan')->whereIn('ma_nguoi_thuc_hien', $nguoiDungs)->orWhereIn('ma_co_so', $coSos)->delete();
+        DB::table('notifications')->whereIn('notifiable_id', $nguoiDungs)->delete();
         DB::table('nguoi_dung')->whereIn('ma_nguoi_dung', $nguoiDungs)->delete();
 
         $this->daTao = [];

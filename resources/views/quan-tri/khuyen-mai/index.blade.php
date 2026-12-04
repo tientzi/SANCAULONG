@@ -83,7 +83,7 @@
                         @php
                             $trangThai = $km->nhan_trang_thai;
                         @endphp
-                        <tr class="{{ ! $km->dang_hoat_dong ? 'opacity-60 bg-gray-50/75' : 'hover:bg-gray-50/75' }} transition">
+                        <tr data-row-href="{{ route('quan-tri.khuyen-mai.show', $km) }}" class="{{ ! $km->dang_hoat_dong ? 'opacity-60 bg-gray-50/75 hover:bg-emerald-50/30' : 'hover:bg-emerald-50/40' }} cursor-pointer transition">
                             <!-- Mã & Tên -->
                             <td class="px-5 py-4">
                                 <div class="font-bold text-gray-900 font-mono tracking-wide text-base text-emerald-700">

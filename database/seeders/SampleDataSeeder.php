@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\BangGiaSan;
 use App\Models\CoSoSan;
+use App\Models\DichVu;
 use App\Models\GoiThanhVien;
 use App\Models\HoSoChuSan;
 use App\Models\HoSoKhachHang;
@@ -349,5 +350,19 @@ class SampleDataSeeder extends Seeder
                 'dang_hoat_dong' => true,
             ]
         );
+
+        // 7. Dịch vụ đi kèm sân mẫu cho cơ sở
+        $dichVuMau = [
+            ['ten_dich_vu' => 'Thuê vợt cầu lông', 'don_vi' => 'cây', 'don_gia' => 30000, 'cach_tinh' => DichVu::CACH_TINH_THEO_LAN, 'mo_ta' => 'Vợt cầu lông tiêu chuẩn cho thuê theo buổi'],
+            ['ten_dich_vu' => 'Thuê đèn chiếu sáng tăng cường', 'don_vi' => 'giờ', 'don_gia' => 20000, 'cach_tinh' => DichVu::CACH_TINH_THEO_GIO, 'mo_ta' => 'Bật thêm đèn phụ cho sân buổi tối'],
+            ['ten_dich_vu' => 'Quấn cán vợt tại sân', 'don_vi' => 'lượt', 'don_gia' => 25000, 'cach_tinh' => DichVu::CACH_TINH_THEO_LAN, 'mo_ta' => 'Thay quấn cán chống trượt tại quầy'],
+        ];
+
+        foreach ($dichVuMau as $dv) {
+            DichVu::updateOrCreate(
+                ['ma_co_so' => $coSo->ma_co_so, 'ten_dich_vu' => $dv['ten_dich_vu']],
+                $dv + ['dang_hoat_dong' => true]
+            );
+        }
     }
 }

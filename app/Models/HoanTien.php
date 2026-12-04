@@ -33,6 +33,7 @@ class HoanTien extends Model
         'tai_khoan_nhan',
         'ghi_chu',
         'ma_nguoi_thuc_hien',
+        'ma_ca',
         'thoi_gian_hoan',
     ];
 

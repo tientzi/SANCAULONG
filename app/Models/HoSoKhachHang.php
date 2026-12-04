@@ -24,6 +24,9 @@ class HoSoKhachHang extends Model
         'ngay_sinh',
         'gioi_tinh',
         'ghi_chu',
+        'diem_kha_dung',
+        'diem_tich_luy',
+        'ma_hang',
     ];
 
     protected function casts(): array
@@ -31,11 +34,18 @@ class HoSoKhachHang extends Model
         return [
             'ngay_sinh' => 'date',
             'ngay_tao' => 'datetime',
+            'diem_kha_dung' => 'integer',
+            'diem_tich_luy' => 'integer',
         ];
     }
 
     public function nguoiDung(): BelongsTo
     {
         return $this->belongsTo(NguoiDung::class, 'ma_nguoi_dung', 'ma_nguoi_dung');
+    }
+
+    public function hang(): BelongsTo
+    {
+        return $this->belongsTo(HangKhachHang::class, 'ma_hang', 'ma_hang');
     }
 }

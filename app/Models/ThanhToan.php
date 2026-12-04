@@ -24,12 +24,14 @@ class ThanhToan extends Model
         'ma_don_dat',
         'ma_dang_ky_thanh_vien',
         'ma_lich_co_dinh',
+        'ma_don_ban',
         'phuong_thuc',
         'so_tien',
         'trang_thai',
         'ma_giao_dich',
         'noi_dung_chuyen_khoan',
         'ma_nguoi_xac_nhan',
+        'ma_ca',
         'thoi_gian_thanh_toan',
     ];
 

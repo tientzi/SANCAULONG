@@ -7,6 +7,10 @@ use App\Exceptions\DatSan\KhongCoQuyenDatSanException;
 use App\Models\DonDatSan;
 use App\Models\HoanTien;
 use App\Models\NguoiDung;
+use App\Models\NhatKyKiemToan;
+use App\Services\Kho\CaThuNganService;
+use App\Services\NhatKyService;
+use App\Services\ThongBaoService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -42,12 +46,12 @@ class HoanTienService
 
         $soTien = round($soTien, 2);
 
-        return DB::transaction(function () use ($don, $nguoiThucHien, $soTien, $phuongThuc, $maGiaoDich, $taiKhoanNhan, $ghiChu) {
+        $hoanTien = DB::transaction(function () use ($don, $nguoiThucHien, $soTien, $phuongThuc, $maGiaoDich, $taiKhoanNhan, $ghiChu) {
             /** @var DonDatSan $don */
             $don = DonDatSan::query()->whereKey($don->getKey())->lockForUpdate()->firstOrFail();
 
-            if (! $don->laDonPhaiHoanTien()) {
-                throw new HoanTienKhongHopLeException("Đơn {$don->ma_don_code} chưa hủy / hết hạn nên không hoàn tiền.");
+            if (! $don->laDonPhaiHoanTien() && ! $don->coTienTraDu()) {
+                throw new HoanTienKhongHopLeException("Đơn {$don->ma_don_code} không có khoản tiền cần hoàn.");
             }
 
             $phaiHoan = $don->soTienPhaiHoan();
@@ -63,7 +67,10 @@ class HoanTienService
                 ));
             }
 
-            return HoanTien::create([
+            $maCoSo = $don->coSo()?->ma_co_so;
+            $ca = $maCoSo ? app(CaThuNganService::class)->caDangMo($nguoiThucHien, (int) $maCoSo) : null;
+
+            $hoanTien = HoanTien::create([
                 'ma_don_dat' => $don->ma_don_dat,
                 'so_tien' => $soTien,
                 'phuong_thuc' => $phuongThuc,
@@ -71,8 +78,32 @@ class HoanTienService
                 'tai_khoan_nhan' => $taiKhoanNhan,
                 'ghi_chu' => $ghiChu,
                 'ma_nguoi_thuc_hien' => $nguoiThucHien->ma_nguoi_dung,
+                'ma_ca' => $ca?->ma_ca,
                 'thoi_gian_hoan' => now(),
             ]);
+
+            $tenPt = $phuongThuc === XacNhanThanhToanService::TIEN_MAT ? 'tiền mặt' : 'chuyển khoản';
+            app(NhatKyService::class)->ghi(
+                hanhDong: NhatKyKiemToan::DON_HOAN_TIEN,
+                doiTuongLoai: 'don_dat_san',
+                doiTuongId: (int) $don->ma_don_dat,
+                moTa: sprintf('Hoàn %s đ (%s) cho khách của đơn %s.', number_format($soTien, 0, ',', '.'), $tenPt, $don->ma_don_code),
+                nguoiThucHien: $nguoiThucHien,
+                maCoSo: $don->coSo()?->ma_co_so,
+                duLieuMoi: ['ma_hoan_tien' => $hoanTien->ma_hoan_tien, 'so_tien' => $soTien, 'phuong_thuc' => $phuongThuc, 'tai_khoan_nhan' => $taiKhoanNhan],
+            );
+
+            return $hoanTien;
         });
+
+        app(ThongBaoService::class)->gui(
+            nguoiNhan: $don->fresh('khachHang')?->khachHang,
+            tieuDe: 'Đã hoàn tiền cho đơn '.$don->ma_don_code,
+            noiDung: sprintf('Sân đã hoàn lại %s đ cho đơn %s.', number_format($soTien, 0, ',', '.'), $don->ma_don_code),
+            loai: 'DON_HOAN_TIEN',
+            lienKet: route('don-cua-toi.show', $don, false),
+        );
+
+        return $hoanTien;
     }
 }

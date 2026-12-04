@@ -10,17 +10,22 @@
     $coTheHuy = ! in_array($don->trang_thai, ['HOAN_THANH', 'DA_HUY', 'HET_HAN'], true);
 @endphp
 <div class="space-y-6">
-    <div>
-        <a href="{{ route('quan-tri.don-dat-san.index') }}" class="text-sm text-gray-500 hover:text-emerald-600">&larr; Danh sách đơn</a>
-        <h2 class="text-2xl font-bold text-gray-800 mt-1 flex items-center gap-3">
-            <span class="font-mono">{{ $don->ma_don_code }}</span>
-            @include('partials.trang-thai-don', ['don' => $don])
-        </h2>
-        <p class="text-sm text-gray-500 mt-1">
-            Khách: <strong>{{ $don->khachHang?->ho_ten }}</strong> · {{ $don->khachHang?->so_dien_thoai }}
-            · Loại khách: {{ $don->loai_khach_ap_dung }}
-            @if ($don->nhanVienTao) · Tạo tại quầy bởi {{ $don->nhanVienTao->ho_ten }} @endif
-        </p>
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div>
+            <a href="{{ route('quan-tri.don-dat-san.index') }}" class="text-sm text-gray-500 hover:text-emerald-600">&larr; Danh sách đơn</a>
+            <h2 class="text-2xl font-bold text-gray-800 mt-1 flex items-center gap-3">
+                <span class="font-mono">{{ $don->ma_don_code }}</span>
+                @include('partials.trang-thai-don', ['don' => $don])
+            </h2>
+            <p class="text-sm text-gray-500 mt-1">
+                Khách: <strong>{{ $don->khachHang?->ho_ten }}</strong> · {{ $don->khachHang?->so_dien_thoai }}
+                · Loại khách: {{ $don->loai_khach_ap_dung }}
+                @if ($don->nhanVienTao) · Tạo tại quầy bởi {{ $don->nhanVienTao->ho_ten }} @endif
+            </p>
+        </div>
+        <a href="{{ route('quan-tri.don-dat-san.hoa-don-pdf', $don) }}" class="inline-flex items-center px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shrink-0">
+            Xuất hóa đơn PDF
+        </a>
     </div>
 
     @if ($don->ma_lich_co_dinh)
@@ -58,6 +63,7 @@
                             <th class="px-4 py-2.5 text-left">Giờ</th>
                             <th class="px-4 py-2.5 text-left">Trạng thái</th>
                             <th class="px-4 py-2.5 text-right">Tiền sân</th>
+                            <th class="px-4 py-2.5 text-right">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -68,15 +74,143 @@
                                 <td class="px-4 py-2.5 font-mono">{{ substr($ct->gio_bat_dau, 0, 5) }}–{{ substr($ct->gio_ket_thuc, 0, 5) }}</td>
                                 <td class="px-4 py-2.5 text-xs">{{ $ct->trang_thai }}</td>
                                 <td class="px-4 py-2.5 text-right">{{ $tien($ct->tien_san) }}</td>
+                                <td class="px-4 py-2.5 text-right">
+                                    @if ($doiLichService->coTheDoi($don, $ct, Auth::user()))
+                                        <a href="{{ route('quan-tri.don-dat-san.doi-lich.form', [$don, $ct]) }}" class="text-xs font-semibold text-emerald-700 hover:underline">Đổi lịch</a>
+                                    @else
+                                        <span class="text-xs text-gray-400">—</span>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
 
+            {{-- Dịch vụ đi kèm & thêm phát sinh --}}
+            @php
+                $coTheThemDv = in_array($don->trang_thai, ['GIU_CHO', 'DA_XAC_NHAN', 'DA_NHAN_SAN'], true) && ! $quaHan;
+            @endphp
+            <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+                    <span class="font-semibold text-gray-800">Dịch vụ đi kèm</span>
+                    @if ((float) $don->tien_dich_vu > 0)
+                        <span class="text-xs text-gray-500">
+                            {{ $don->kieu_thanh_toan_dich_vu === \App\Models\DonDatSan::KIEU_TT_DICH_VU_GOM_VOI_COC ? 'Gồm trong cọc' : 'Tính sau tại sân' }}
+                        </span>
+                    @endif
+                </div>
+                <table class="w-full text-sm">
+                    <tbody class="divide-y divide-gray-100">
+                        @forelse ($don->donDichVus as $dv)
+                            <tr>
+                                <td class="px-5 py-2.5">
+                                    {{ $dv->ten_dich_vu }}
+                                    <span class="text-xs text-gray-400">({{ $dv->thoi_diem_them === 'PHAT_SINH' ? 'Phát sinh' : 'Lúc đặt' }})</span>
+                                    @if ($dv->ghi_chu) <div class="text-xs text-gray-500">{{ $dv->ghi_chu }}</div> @endif
+                                </td>
+                                <td class="px-5 py-2.5 text-right text-gray-600">{{ rtrim(rtrim(number_format((float) $dv->so_luong, 2, '.', ''), '0'), '.') }} {{ $dv->don_vi }} × {{ $tien($dv->don_gia) }}</td>
+                                <td class="px-5 py-2.5 text-right font-semibold">{{ $tien($dv->thanh_tien) }}</td>
+                                @if ($coTheThemDv)
+                                    <td class="px-4 py-2.5 text-right">
+                                        <form method="POST" action="{{ route('quan-tri.don-dat-san.dich-vu.go', [$don, $dv]) }}" onsubmit="return confirm('Gỡ dịch vụ này khỏi đơn?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-xs text-rose-600 hover:underline cursor-pointer">Gỡ</button>
+                                        </form>
+                                    </td>
+                                @endif
+                            </tr>
+                        @empty
+                            <tr><td class="px-5 py-3 text-gray-500 text-xs">Chưa có dịch vụ đi kèm nào.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+                @if ($coTheThemDv && $danhSachDichVuCoSo->isNotEmpty())
+                    <form method="POST" action="{{ route('quan-tri.don-dat-san.dich-vu.them', $don) }}" class="p-4 bg-gray-50 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                        @csrf
+                        <div class="sm:col-span-5">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Thêm dịch vụ phát sinh</label>
+                            <select name="ma_dich_vu" required class="w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm bg-white">
+                                @foreach ($danhSachDichVuCoSo as $dvCs)
+                                    <option value="{{ $dvCs->ma_dich_vu }}">{{ $dvCs->ten_dich_vu }} ({{ $tien($dvCs->don_gia) }}/{{ $dvCs->don_vi }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Số lượng</label>
+                            <input type="number" name="so_luong" value="1" min="0.5" max="100" step="0.5" required class="w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Ghi chú</label>
+                            <input type="text" name="ghi_chu" maxlength="500" placeholder="Tùy chọn" class="w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <button type="submit" class="w-full px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold cursor-pointer">+ Thêm</button>
+                        </div>
+                    </form>
+                @endif
+            </div>
+
+            @if ($don->donBanHangs->isNotEmpty())
+                <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-3 border-b border-gray-100 font-semibold text-gray-800">Hàng POS gộp vào đơn sân</div>
+                    <table class="w-full text-sm">
+                        <tbody class="divide-y divide-gray-100">
+                            @foreach ($don->donBanHangs as $dbh)
+                                @foreach ($dbh->chiTiets as $ctBan)
+                                    <tr class="{{ $ctBan->da_go ? 'line-through text-gray-400' : '' }}">
+                                        <td class="px-5 py-2.5">{{ $ctBan->ten_san_pham }} <span class="text-xs font-mono text-gray-400">({{ $dbh->ma_don_code }})</span></td>
+                                        <td class="px-5 py-2.5 text-right">{{ $ctBan->so_luong }} {{ $ctBan->don_vi }} × {{ $tien($ctBan->don_gia_ban) }}</td>
+                                        <td class="px-5 py-2.5 text-right font-semibold">{{ $tien($ctBan->thanh_tien) }}</td>
+                                        @if ($coTheThemDv && ! $ctBan->da_go)
+                                            <td class="px-4 py-2.5 text-right">
+                                                <form method="POST" action="{{ route('quan-tri.pos.go-hang', [$don, $ctBan]) }}" onsubmit="return confirm('Gỡ mặt hàng này và trả lại kho?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="text-xs text-rose-600 hover:underline cursor-pointer">Gỡ</button>
+                                                </form>
+                                            </td>
+                                        @endif
+                                    </tr>
+                                @endforeach
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+
+            @if ($don->lichSuDoiLichs->isNotEmpty())
+                <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-3 border-b border-gray-100 font-semibold text-gray-800">Lịch sử đổi lịch</div>
+                    <div class="divide-y divide-gray-100 text-xs">
+                        @foreach ($don->lichSuDoiLichs->sortByDesc('ma_lich_su') as $ls)
+                            <div class="px-5 py-2.5 flex flex-col sm:flex-row sm:justify-between gap-1">
+                                <div>
+                                    <span class="text-gray-500">{{ $ls->ngay_tao?->format('H:i d/m/Y') }} ({{ $ls->nguoiThucHien?->ho_ten }}):</span>
+                                    {{ $ls->sanCu?->ten_san }} ({{ $ls->ngay_cu?->format('d/m/Y') }} {{ substr($ls->gio_bat_dau_cu, 0, 5) }}–{{ substr($ls->gio_ket_thuc_cu, 0, 5) }})
+                                    &rarr;
+                                    <strong>{{ $ls->sanMoi?->ten_san }} ({{ $ls->ngay_moi?->format('d/m/Y') }} {{ substr($ls->gio_bat_dau_moi, 0, 5) }}–{{ substr($ls->gio_ket_thuc_moi, 0, 5) }})</strong>
+                                    @if ($ls->ly_do) <div class="text-gray-500">Lý do: {{ $ls->ly_do }}</div> @endif
+                                </div>
+                                <span class="font-semibold {{ (float) $ls->chenh_lech > 0 ? 'text-amber-700' : 'text-emerald-700' }}">
+                                    {{ (float) $ls->chenh_lech > 0 ? '+' : '' }}{{ $tien($ls->chenh_lech) }}
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-2 text-sm">
                 <div class="flex justify-between"><span class="text-gray-600">Tiền sân</span><span>{{ $tien($don->tien_san) }}</span></div>
                 <div class="flex justify-between"><span class="text-gray-600">Giảm giá {{ $don->khuyenMai ? '('.$don->khuyenMai->ma_code.')' : '' }}</span><span>-{{ $tien($don->tien_giam) }}</span></div>
+                @if ((float) $don->tien_dich_vu > 0)
+                    <div class="flex justify-between"><span class="text-gray-600">Tiền dịch vụ</span><span>{{ $tien($don->tien_dich_vu) }}</span></div>
+                @endif
+                @if ((float) $don->tien_hang > 0)
+                    <div class="flex justify-between"><span class="text-gray-600">Tiền hàng POS</span><span>{{ $tien($don->tien_hang) }}</span></div>
+                @endif
                 <div class="flex justify-between font-bold border-t border-gray-100 pt-2"><span>Tổng</span><span>{{ $tien($don->tong_thanh_toan) }}</span></div>
                 <div class="flex justify-between text-emerald-700 font-semibold"><span>Đã thu (thực nhận)</span><span>{{ $tien($daTra) }}</span></div>
                 @if ($don->laDonPhaiHoanTien())
@@ -86,7 +220,16 @@
                 @else
                     <div class="flex justify-between"><span class="text-gray-600">Còn phải thu</span><span>{{ $tien($conLai) }}</span></div>
                     @if ($daTra <= 0 && $conLai > 0)
-                        <div class="flex justify-between text-amber-700"><span>Cọc tối thiểu (50%)</span><span>{{ $tien($cocToiThieu) }}</span></div>
+                        <div class="flex justify-between text-amber-700">
+                            <span>{{ $don->kieu_thanh_toan_dich_vu === \App\Models\DonDatSan::KIEU_TT_DICH_VU_GOM_VOI_COC && (float) $don->tien_dich_vu > 0 ? 'Cọc tối thiểu (50% sân + dịch vụ)' : 'Cọc tối thiểu (50% tiền sân)' }}</span>
+                            <span>{{ $tien($cocToiThieu) }}</span>
+                        </div>
+                    @endif
+                    @if ($phaiHoan > 0)
+                        <div class="flex justify-between font-semibold text-rose-700">
+                            <span>Trả dư cần hoàn khách</span>
+                            <span>{{ $tien($phaiHoan) }}</span>
+                        </div>
                     @endif
                 @endif
             </div>
@@ -155,13 +298,45 @@
             @endif
 
             @if ($coTheThu)
+                @php
+                    $coDichVuDon = (float) $don->tien_dich_vu > 0;
+                    $laOption2 = $coDichVuDon && $don->kieu_thanh_toan_dich_vu === \App\Models\DonDatSan::KIEU_TT_DICH_VU_TINH_SAU;
+                    $tienSanConLai = max(round($tienSanSauGiam - $daTra, 2), 0);
+                    $soTienMacDinh = ($daTra <= 0 && $laOption2 && $tienSanConLai > 0) ? min($tienSanConLai, $conLai) : $conLai;
+                @endphp
                 <form method="POST" action="{{ route('quan-tri.don-dat-san.xac-nhan-thanh-toan', $don) }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-3">
                     @csrf
                     <h3 class="font-semibold text-gray-800">Xác nhận đã nhận tiền</h3>
-                    <p class="text-xs text-gray-500">Nhập đúng số tiền thực nhận. Nhận một phần = đặt cọc (lần đầu tối thiểu {{ $tien($cocToiThieu) }}, tức 50% tổng); phần còn lại thu sau.</p>
+                    @if (! $caDangMo && Auth::user()->coQuyen('ca.quan_ly'))
+                        <div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 flex items-center justify-between gap-2">
+                            <span>Bạn chưa mở ca tiền mặt tại cơ sở này.</span>
+                            <a href="{{ route('quan-tri.ca-thu-ngan.index', ['ma_co_so' => $don->coSo()?->ma_co_so]) }}" class="font-semibold underline shrink-0">Mở ca</a>
+                        </div>
+                    @endif
+                    @if ($coDichVuDon)
+                        <div class="rounded-lg px-3 py-2 text-xs {{ $laOption2 ? 'bg-amber-50 text-amber-900 border border-amber-200' : 'bg-emerald-50 text-emerald-900 border border-emerald-200' }}">
+                            Khách chọn: <strong>{{ $laOption2 ? 'Option 2 — Chỉ thanh toán tiền sân, dịch vụ trả tại sân' : 'Option 1 — Thanh toán toàn bộ sân + dịch vụ' }}</strong>
+                        </div>
+                    @endif
+                    <p class="text-xs text-gray-500">Nhập đúng số tiền thực nhận. Cọc tối thiểu lần đầu: <strong>{{ $tien($cocToiThieu) }}</strong>.</p>
+                    <div class="flex flex-wrap gap-1.5 text-xs">
+                        <button type="button" onclick="document.getElementById('so_tien').value={{ (int) round($conLai) }}" class="px-2.5 py-1 rounded-md border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-medium cursor-pointer">
+                            Toàn bộ ({{ $tien($conLai) }})
+                        </button>
+                        @if ($coDichVuDon && $tienSanConLai > 0 && $tienSanConLai < $conLai)
+                            <button type="button" onclick="document.getElementById('so_tien').value={{ (int) round($tienSanConLai) }}" class="px-2.5 py-1 rounded-md border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-medium cursor-pointer">
+                                Chỉ tiền sân ({{ $tien($tienSanConLai) }})
+                            </button>
+                        @endif
+                        @if ($daTra <= 0 && $cocToiThieu > 0 && $cocToiThieu < $conLai)
+                            <button type="button" onclick="document.getElementById('so_tien').value={{ (int) round($cocToiThieu) }}" class="px-2.5 py-1 rounded-md border border-gray-300 bg-gray-50 hover:bg-gray-100 text-gray-700 font-medium cursor-pointer">
+                                Cọc tối thiểu ({{ $tien($cocToiThieu) }})
+                            </button>
+                        @endif
+                    </div>
                     <div>
                         <label for="so_tien" class="block text-xs font-semibold text-gray-600 mb-1">Số tiền (đ)</label>
-                        <input id="so_tien" name="so_tien" inputmode="numeric" required value="{{ old('so_tien', (int) $conLai) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono">
+                        <input id="so_tien" name="so_tien" inputmode="numeric" required value="{{ old('so_tien', (int) round($soTienMacDinh)) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono">
                     </div>
                     <div>
                         <label for="phuong_thuc" class="block text-xs font-semibold text-gray-600 mb-1">Phương thức</label>

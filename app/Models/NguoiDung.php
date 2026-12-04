@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -111,6 +112,16 @@ class NguoiDung extends Authenticatable
         return $this->hasRole(VaiTro::STAFF);
     }
 
+    public function isCashier(): bool
+    {
+        return $this->hasRole(VaiTro::CASHIER);
+    }
+
+    public function isNhanSuCoSo(): bool
+    {
+        return $this->hasRole(VaiTro::STAFF, VaiTro::CASHIER);
+    }
+
     public function isCustomer(): bool
     {
         return $this->hasRole(VaiTro::CUSTOMER);
@@ -118,14 +129,39 @@ class NguoiDung extends Authenticatable
 
     public function isQuanTri(): bool
     {
-        return $this->hasRole(VaiTro::ADMIN, VaiTro::OWNER, VaiTro::STAFF);
+        return $this->hasRole(VaiTro::ADMIN, VaiTro::OWNER, VaiTro::STAFF, VaiTro::CASHIER);
+    }
+
+    /** Kiểm tra quyền động theo bảng vai_tro_quyen (ADMIN luôn có mọi quyền). */
+    public function coQuyen(string ...$maCodes): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        if (! $this->vaiTro) {
+            return false;
+        }
+
+        return $this->vaiTro->quyens()->whereIn('quyen.ma_code', $maCodes)->exists();
+    }
+
+    /** Danh sách mã cơ sở được gán cho nhân sự (hợp nhất nhan_vien_co_so và cột ma_co_so cũ). */
+    public function danhSachMaCoSoDuocGan(): array
+    {
+        $ids = $this->coSoPhuTrachs()->pluck('co_so_san.ma_co_so')->map(fn ($id) => (int) $id)->all();
+        if ($this->ma_co_so !== null) {
+            $ids[] = (int) $this->ma_co_so;
+        }
+
+        return array_values(array_unique($ids));
     }
 
     /**
      * Người này có quyền thao tác trên cơ sở $coSo không?
      * - ADMIN: mọi cơ sở.
      * - OWNER: chỉ cơ sở do mình làm chủ (co_so_san.ma_chu_san).
-     * - STAFF: chỉ cơ sở được gắn (nguoi_dung.ma_co_so).
+     * - STAFF / CASHIER: các cơ sở được gắn (nhan_vien_co_so hoặc ma_co_so).
      * - CUSTOMER: không.
      */
     public function coQuyenTrenCoSo(CoSoSan $coSo): bool
@@ -138,9 +174,8 @@ class NguoiDung extends Authenticatable
             return (int) $coSo->ma_chu_san === (int) $this->ma_nguoi_dung;
         }
 
-        if ($this->isStaff()) {
-            return $this->ma_co_so !== null
-                && (int) $this->ma_co_so === (int) $coSo->ma_co_so;
+        if ($this->isNhanSuCoSo()) {
+            return in_array((int) $coSo->ma_co_so, $this->danhSachMaCoSoDuocGan(), true);
         }
 
         return false;
@@ -220,9 +255,15 @@ class NguoiDung extends Authenticatable
             return $query->where('ma_chu_san', $this->ma_nguoi_dung);
         }
 
-        return $this->isStaff() && $this->ma_co_so !== null
-            ? $query->where('ma_co_so', $this->ma_co_so)
-            : $query->whereRaw('1 = 0');
+        if ($this->isNhanSuCoSo()) {
+            $maCoSos = $this->danhSachMaCoSoDuocGan();
+
+            return $maCoSos !== []
+                ? $query->whereIn('ma_co_so', $maCoSos)
+                : $query->whereRaw('1 = 0');
+        }
+
+        return $query->whereRaw('1 = 0');
     }
 
     /** Danh sách cơ sở mà người này được tạo dữ liệu riêng cho (ADMIN: tất cả, OWNER: của mình). */
@@ -248,10 +289,16 @@ class NguoiDung extends Authenticatable
         return $this->belongsTo(VaiTro::class, 'ma_vai_tro', 'ma_vai_tro');
     }
 
-    /** Cơ sở mà nhân viên (STAFF) làm việc; NULL nếu không gắn cơ sở nào. */
+    /** Cơ sở chính mà nhân viên làm việc; NULL nếu không gắn cơ sở nào. */
     public function coSo(): BelongsTo
     {
         return $this->belongsTo(CoSoSan::class, 'ma_co_so', 'ma_co_so');
+    }
+
+    /** Danh sách nhiều cơ sở nhân sự phụ trách (bảng nhan_vien_co_so). */
+    public function coSoPhuTrachs(): BelongsToMany
+    {
+        return $this->belongsToMany(CoSoSan::class, 'nhan_vien_co_so', 'ma_nguoi_dung', 'ma_co_so');
     }
 
     public function nguoiTao(): BelongsTo

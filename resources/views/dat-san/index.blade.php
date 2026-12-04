@@ -56,6 +56,19 @@
 
             @include('partials.luoi-gio', ['luoi' => $luoi, 'daChon' => $daChon])
 
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
+                <span>Khung giờ bạn muốn đang bận (đã có người đặt)? Đăng ký danh sách chờ để nhận thông báo ngay khi có sân trống.</span>
+                @auth
+                    @if (Auth::user()->isCustomer())
+                        <a href="{{ route('danh-sach-cho.index', ['ma_co_so' => $coSo->ma_co_so, 'ngay_choi' => $ngay]) }}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Đăng ký danh sách chờ</a>
+                    @endif
+                @else
+                    <a href="{{ route('dang-nhap') }}" class="font-semibold underline">Đăng nhập để đăng ký chờ</a>
+                @endauth
+            </div>
+
+            @include('partials.chon-dich-vu', ['danhSachDichVu' => $danhSachDichVu])
+
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                 <div>
                     <label for="ma_khuyen_mai" class="block text-xs font-semibold text-gray-600 mb-1">Mã khuyến mãi (nếu có)</label>
@@ -80,6 +93,50 @@
                 </div>
             </div>
         </form>
+
+        {{-- Đánh giá công khai của khách hàng về cơ sở --}}
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+                <div>
+                    <h2 class="font-semibold text-gray-800">Đánh giá từ người chơi tại {{ $coSo->ten_co_so }}</h2>
+                    <p class="text-xs text-gray-500">Chỉ khách hàng đã hoàn thành buổi chơi mới được gửi đánh giá.</p>
+                </div>
+                @if ($tongDanhGia > 0)
+                    <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5">
+                        <span class="text-amber-500 font-bold text-base">★ {{ number_format($diemTrungBinh, 1) }}/5</span>
+                        <span class="text-xs text-gray-600">({{ $tongDanhGia }} đánh giá)</span>
+                    </div>
+                @endif
+            </div>
+            @forelse ($danhGiaCongKhai as $dg)
+                <div class="border-b border-gray-100 last:border-b-0 pb-3 last:pb-0 space-y-1.5 text-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <strong class="text-gray-900">{{ $dg->khachHang?->ho_ten ?? 'Khách hàng' }}</strong>
+                            <span class="text-amber-500 font-bold text-xs">{{ str_repeat('★', $dg->so_sao) }}{{ str_repeat('☆', 5 - $dg->so_sao) }}</span>
+                        </div>
+                        <span class="text-xs text-gray-400">{{ $dg->ngay_tao?->format('d/m/Y') }}</span>
+                    </div>
+                    @if ($dg->nhan_xet)
+                        <p class="text-gray-700">{{ $dg->nhan_xet }}</p>
+                    @endif
+                    @if (! empty($dg->hinh_anhs))
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            @foreach ($dg->hinh_anhs as $anh)
+                                <img src="{{ asset('storage/'.$anh) }}" alt="Ảnh đánh giá" class="w-16 h-16 object-cover rounded-lg border border-gray-200">
+                            @endforeach
+                        </div>
+                    @endif
+                    @if ($dg->phan_hoi)
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 text-xs text-emerald-900">
+                            <strong>Phản hồi của cơ sở:</strong> {{ $dg->phan_hoi }}
+                        </div>
+                    @endif
+                </div>
+            @empty
+                <p class="text-sm text-gray-500">Chưa có đánh giá nào cho cơ sở này.</p>
+            @endforelse
+        </div>
     @endif
 </div>
 

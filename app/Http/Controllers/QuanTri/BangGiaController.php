@@ -9,8 +9,10 @@ use App\Http\Requests\QuanTri\UpdateBangGiaRequest;
 use App\Models\BangGiaSan;
 use App\Models\CoSoSan;
 use App\Models\NguoiDung;
+use App\Models\NhatKyKiemToan;
 use App\Models\San;
 use App\Services\KiemTraDoPhuGia;
+use App\Services\NhatKyService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -93,7 +95,17 @@ class BangGiaController extends Controller
         $duLieu['dang_hoat_dong'] = $request->boolean('dang_hoat_dong');
 
         try {
-            $san->bangGiaSans()->create($duLieu);
+            $bangGia = $san->bangGiaSans()->create($duLieu);
+
+            app(NhatKyService::class)->ghi(
+                hanhDong: NhatKyKiemToan::BANG_GIA_THEM,
+                doiTuongLoai: 'bang_gia_san',
+                doiTuongId: (int) $bangGia->ma_gia,
+                moTa: sprintf('Thêm khung giá %s–%s (%s / %s) = %s đ/giờ cho %s.', substr($bangGia->gio_bat_dau, 0, 5), substr($bangGia->gio_ket_thuc, 0, 5), $bangGia->loai_ngay, $bangGia->loai_khach, number_format((float) $bangGia->gia_moi_gio, 0, ',', '.'), $san->ten_san),
+                nguoiThucHien: $user,
+                maCoSo: (int) $coSo->ma_co_so,
+                duLieuMoi: $duLieu,
+            );
 
             return redirect()
                 ->route('quan-tri.bang-gia.index', [$coSo, $san])
@@ -154,7 +166,19 @@ class BangGiaController extends Controller
         $duLieu['dang_hoat_dong'] = $request->boolean('dang_hoat_dong');
 
         try {
+            $duLieuCu = $bangGia->only(['loai_ngay', 'loai_khach', 'gio_bat_dau', 'gio_ket_thuc', 'gia_moi_gio', 'tu_ngay', 'den_ngay', 'dang_hoat_dong']);
             $bangGia->update($duLieu);
+
+            app(NhatKyService::class)->ghi(
+                hanhDong: NhatKyKiemToan::BANG_GIA_SUA,
+                doiTuongLoai: 'bang_gia_san',
+                doiTuongId: (int) $bangGia->ma_gia,
+                moTa: sprintf('Cập nhật khung giá #%d (%s–%s) = %s đ/giờ cho %s.', $bangGia->ma_gia, substr($bangGia->gio_bat_dau, 0, 5), substr($bangGia->gio_ket_thuc, 0, 5), number_format((float) $bangGia->gia_moi_gio, 0, ',', '.'), $san->ten_san),
+                nguoiThucHien: $user,
+                maCoSo: (int) $coSo->ma_co_so,
+                duLieuCu: $duLieuCu,
+                duLieuMoi: $duLieu,
+            );
 
             return redirect()
                 ->route('quan-tri.bang-gia.index', [$coSo, $san])
@@ -195,11 +219,23 @@ class BangGiaController extends Controller
 
         $this->kiemTraLienKetVaQuyen($user, $coSo, $san, $bangGia);
 
-        $trangThaiMoi = !$bangGia->dang_hoat_dong;
+        $trangThaiCu = (bool) $bangGia->dang_hoat_dong;
+        $trangThaiMoi = !$trangThaiCu;
         $bangGia->dang_hoat_dong = $trangThaiMoi;
 
         try {
             $bangGia->save();
+
+            app(NhatKyService::class)->ghi(
+                hanhDong: NhatKyKiemToan::BANG_GIA_DOI_TRANG_THAI,
+                doiTuongLoai: 'bang_gia_san',
+                doiTuongId: (int) $bangGia->ma_gia,
+                moTa: sprintf('%s khung giá #%d của %s.', $trangThaiMoi ? 'Kích hoạt lại' : 'Tạm ngừng', $bangGia->ma_gia, $san->ten_san),
+                nguoiThucHien: $user,
+                maCoSo: (int) $coSo->ma_co_so,
+                duLieuCu: ['dang_hoat_dong' => $trangThaiCu],
+                duLieuMoi: ['dang_hoat_dong' => $trangThaiMoi],
+            );
 
             $thongBao = $trangThaiMoi
                 ? 'Đã kích hoạt lại khung giá thành công.'

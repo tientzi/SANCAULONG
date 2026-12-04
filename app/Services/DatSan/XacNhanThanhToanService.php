@@ -7,7 +7,11 @@ use App\Exceptions\DatSan\ThanhToanKhongHopLeException;
 use App\Models\ChiTietDatSan;
 use App\Models\DonDatSan;
 use App\Models\NguoiDung;
+use App\Models\NhatKyKiemToan;
 use App\Models\ThanhToan;
+use App\Services\Kho\CaThuNganService;
+use App\Services\NhatKyService;
+use App\Services\ThongBaoService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -29,10 +33,23 @@ class XacNhanThanhToanService
     /** Lần nhận tiền đầu tiên phải đạt ít nhất 50% tổng tiền đơn (đã chốt). */
     public const TY_LE_COC_TOI_THIEU = 0.5;
 
-    /** Tiền cọc tối thiểu của đơn, làm tròn lên đến đồng. */
+    /**
+     * Tiền cọc tối thiểu của đơn, làm tròn lên đến đồng:
+     *   - Mặc định (TINH_SAU): 50% tiền sân sau giảm (dịch vụ, hàng hóa thanh toán sau).
+     *   - GOM_VOI_COC: 50% tiền sân sau giảm + 100% tiền dịch vụ đã chọn trước (không vượt tổng đơn).
+     */
     public static function tienCocToiThieu(DonDatSan $don): float
     {
-        return (float) ceil((float) $don->tong_thanh_toan * self::TY_LE_COC_TOI_THIEU);
+        $cocSan = (float) ceil($don->tienSanSauGiam() * self::TY_LE_COC_TOI_THIEU);
+
+        if ($don->kieu_thanh_toan_dich_vu === DonDatSan::KIEU_TT_DICH_VU_GOM_VOI_COC) {
+            return (float) min(
+                round($cocSan + (float) $don->tien_dich_vu, 2),
+                round((float) $don->tong_thanh_toan, 2)
+            );
+        }
+
+        return $cocSan;
     }
 
     /**
@@ -79,22 +96,35 @@ class XacNhanThanhToanService
 
             $cocToiThieu = self::tienCocToiThieu($don);
             if ($daTra + $soTien < $cocToiThieu) {
-                throw new ThanhToanKhongHopLeException(sprintf(
-                    'Tiền cọc tối thiểu là %d%% tổng tiền (%s đ).',
-                    (int) (self::TY_LE_COC_TOI_THIEU * 100),
-                    $this->dinhDangTien($cocToiThieu),
-                ));
+                $thongBao = $don->kieu_thanh_toan_dich_vu === DonDatSan::KIEU_TT_DICH_VU_GOM_VOI_COC && (float) $don->tien_dich_vu > 0
+                    ? sprintf('Tiền cọc tối thiểu (50%% tiền sân + toàn bộ dịch vụ) là %s đ.', $this->dinhDangTien($cocToiThieu))
+                    : sprintf('Tiền cọc tối thiểu là %d%% tiền sân (%s đ).', (int) (self::TY_LE_COC_TOI_THIEU * 100), $this->dinhDangTien($cocToiThieu));
+
+                throw new ThanhToanKhongHopLeException($thongBao);
             }
 
             $thanhToan = $soTien > 0 ? $this->taoThanhToan($don, $nguoiXacNhan, $soTien, $phuongThuc, $maGiaoDich) : null;
 
             // Lần nhận tiền đầu tiên (cọc hoặc trả đủ) => chốt đơn, không còn hết hạn.
+            $trangThaiCu = $don->trang_thai;
             if ($don->trang_thai === 'GIU_CHO') {
                 $don->update(['trang_thai' => 'DA_XAC_NHAN']);
                 ChiTietDatSan::where('ma_don_dat', $don->ma_don_dat)
                     ->where('trang_thai', 'GIU_CHO')
                     ->update(['trang_thai' => 'DA_DAT']);
             }
+
+            $tenPt = $phuongThuc === self::TIEN_MAT ? 'tiền mặt' : 'chuyển khoản';
+            app(NhatKyService::class)->ghi(
+                hanhDong: NhatKyKiemToan::DON_XAC_NHAN_THANH_TOAN,
+                doiTuongLoai: 'don_dat_san',
+                doiTuongId: (int) $don->ma_don_dat,
+                moTa: sprintf('Xác nhận thu %s đ (%s) cho đơn %s.', $this->dinhDangTien($soTien), $tenPt, $don->ma_don_code),
+                nguoiThucHien: $nguoiXacNhan,
+                maCoSo: $don->coSo()?->ma_co_so,
+                duLieuCu: ['trang_thai' => $trangThaiCu, 'da_tra' => $daTra],
+                duLieuMoi: ['trang_thai' => $don->trang_thai, 'so_tien_thu' => $soTien, 'phuong_thuc' => $phuongThuc, 'ma_giao_dich' => $maGiaoDich],
+            );
 
             return $thanhToan;
         });
@@ -103,6 +133,16 @@ class XacNhanThanhToanService
         if ($don->ma_lich_co_dinh && $don->lichCoDinh) {
             app(LichCoDinhService::class)->dongBoTrangThai($don->lichCoDinh);
         }
+
+        // Gửi thông báo trong app cho khách hàng
+        $donMoi = $don->fresh('khachHang');
+        app(ThongBaoService::class)->gui(
+            nguoiNhan: $donMoi?->khachHang,
+            tieuDe: 'Xác nhận thanh toán đơn '.$don->ma_don_code,
+            noiDung: sprintf('Sân đã ghi nhận %s đ cho đơn %s. Còn lại: %s đ.', $this->dinhDangTien($soTien), $don->ma_don_code, $this->dinhDangTien($donMoi ? $donMoi->soTienConLai() : 0)),
+            loai: 'DON_XAC_NHAN',
+            lienKet: route('don-cua-toi.show', $don, false),
+        );
 
         return $thanhToan;
     }
@@ -135,7 +175,20 @@ class XacNhanThanhToanService
                 throw new ThanhToanKhongHopLeException("Đơn {$don->ma_don_code} vẫn còn hiệu lực, hãy dùng chức năng xác nhận thanh toán.");
             }
 
-            return $this->taoThanhToan($don, $nguoiXacNhan, $soTien, $phuongThuc, $maGiaoDich);
+            $thanhToan = $this->taoThanhToan($don, $nguoiXacNhan, $soTien, $phuongThuc, $maGiaoDich);
+
+            $tenPt = $phuongThuc === self::TIEN_MAT ? 'tiền mặt' : 'chuyển khoản';
+            app(NhatKyService::class)->ghi(
+                hanhDong: NhatKyKiemToan::DON_GHI_NHAN_TIEN_SAU_HUY,
+                doiTuongLoai: 'don_dat_san',
+                doiTuongId: (int) $don->ma_don_dat,
+                moTa: sprintf('Ghi nhận tiền nhận sau hủy/hết hạn %s đ (%s) cho đơn %s (cần hoàn lại khách).', $this->dinhDangTien($soTien), $tenPt, $don->ma_don_code),
+                nguoiThucHien: $nguoiXacNhan,
+                maCoSo: $don->coSo()?->ma_co_so,
+                duLieuMoi: ['so_tien' => $soTien, 'phuong_thuc' => $phuongThuc, 'ma_giao_dich' => $maGiaoDich],
+            );
+
+            return $thanhToan;
         });
     }
 
@@ -159,6 +212,9 @@ class XacNhanThanhToanService
 
     private function taoThanhToan(DonDatSan $don, NguoiDung $nguoi, float $soTien, string $phuongThuc, ?string $maGiaoDich): ThanhToan
     {
+        $maCoSo = $don->coSo()?->ma_co_so;
+        $ca = $maCoSo ? app(CaThuNganService::class)->caDangMo($nguoi, (int) $maCoSo) : null;
+
         return ThanhToan::create([
             'ma_don_dat' => $don->ma_don_dat,
             'phuong_thuc' => $phuongThuc,
@@ -167,6 +223,7 @@ class XacNhanThanhToanService
             'ma_giao_dich' => $maGiaoDich,
             'noi_dung_chuyen_khoan' => $phuongThuc === self::CHUYEN_KHOAN ? self::noiDungChuyenKhoan($don) : null,
             'ma_nguoi_xac_nhan' => $nguoi->ma_nguoi_dung,
+            'ma_ca' => $ca?->ma_ca,
             'thoi_gian_thanh_toan' => now(),
         ]);
     }

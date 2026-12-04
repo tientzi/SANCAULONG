@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\KiemTraQuyen;
 use App\Http\Middleware\KiemTraVaiTro;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -13,8 +14,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'vai_tro' => KiemTraVaiTro::class,
+            'quyen' => KiemTraQuyen::class,
         ]);
 
         $middleware->redirectGuestsTo(fn () => route('dang-nhap'));

@@ -6,6 +6,9 @@ use App\Exceptions\DatSan\DatSanException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DatSan\DatSanRequest;
 use App\Models\CoSoSan;
+use App\Models\DanhGia;
+use App\Models\DichVu;
+use App\Models\DonDatSan;
 use App\Services\DatSan\DatSanService;
 use App\Services\DatSan\KhungGioDat;
 use App\Services\DatSan\LuoiGioService;
@@ -30,8 +33,26 @@ class DatSanController extends Controller
         $ngay = $luoiGio->chuanHoaNgay($request->input('ngay'));
         $luoi = $coSo ? $luoiGio->dungLuoi($coSo, $ngay) : null;
         $cacNgay = $luoiGio->cacNgayDatDuoc();
+        $danhSachDichVu = $coSo
+            ? DichVu::where('ma_co_so', $coSo->ma_co_so)->where('dang_hoat_dong', true)->orderBy('ten_dich_vu')->get()
+            : collect();
 
-        return view('dat-san.index', compact('danhSachCoSo', 'coSo', 'ngay', 'luoi', 'cacNgay'));
+        $danhGiaCongKhai = $coSo
+            ? DanhGia::with(['khachHang', 'nguoiPhanHoi'])
+                ->where('ma_co_so', $coSo->ma_co_so)
+                ->where('bi_an', false)
+                ->latest('ma_danh_gia')
+                ->limit(8)
+                ->get()
+            : collect();
+        $tongDanhGia = $coSo
+            ? DanhGia::where('ma_co_so', $coSo->ma_co_so)->where('bi_an', false)->count()
+            : 0;
+        $diemTrungBinh = $tongDanhGia > 0
+            ? round((float) DanhGia::where('ma_co_so', $coSo->ma_co_so)->where('bi_an', false)->avg('so_sao'), 1)
+            : null;
+
+        return view('dat-san.index', compact('danhSachCoSo', 'coSo', 'ngay', 'luoi', 'cacNgay', 'danhSachDichVu', 'danhGiaCongKhai', 'tongDanhGia', 'diemTrungBinh'));
     }
 
     public function store(DatSanRequest $request, DatSanService $datSan): RedirectResponse
@@ -55,6 +76,8 @@ class DatSanController extends Controller
                 null,
                 DatSanService::GIU_CHO_15_PHUT,
                 $duLieu['ghi_chu'] ?? null,
+                $duLieu['dich_vu'] ?? [],
+                $duLieu['kieu_thanh_toan_dich_vu'] ?? DonDatSan::KIEU_TT_DICH_VU_TINH_SAU,
             );
         } catch (DatSanException $e) {
             return back()->withInput()->with('loi', $e->getMessage());

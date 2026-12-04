@@ -55,6 +55,8 @@
 
             @include('partials.luoi-gio', ['luoi' => $luoi, 'daChon' => $daChon])
 
+            @include('partials.chon-dich-vu', ['danhSachDichVu' => $danhSachDichVu])
+
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
                 <div>
                     <label for="so_dien_thoai" class="block text-xs font-semibold text-gray-600 mb-1">SĐT khách <span class="text-red-500">*</span></label>

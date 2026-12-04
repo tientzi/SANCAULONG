@@ -47,15 +47,35 @@
         </div>
     </div>
 
-    <!-- Thông báo hướng dẫn các bước tiếp theo -->
-    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-sm text-amber-800">
-        <div class="font-bold flex items-center space-x-2 text-base mb-2">
-            <span>📌</span>
-            <span>Các phân hệ quản trị đang phát triển</span>
+    <!-- Lối tắt nhanh các nhóm chức năng -->
+    <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-3">
+        <h3 class="font-bold text-gray-800 text-base">Lối tắt vận hành nhanh</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+            @if (Auth::user()->coQuyen('don.xem'))
+                <a href="{{ route('quan-tri.don-dat-san.index') }}" class="p-3.5 rounded-xl border border-gray-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition">
+                    <div class="font-semibold text-gray-900">Đơn đặt sân</div>
+                    <div class="text-xs text-gray-500 mt-0.5">Xác nhận thanh toán, đổi lịch, hoàn tiền</div>
+                </a>
+            @endif
+            @if (Auth::user()->coQuyen('don.van_hanh'))
+                <a href="{{ route('quan-tri.check-in.index') }}" class="p-3.5 rounded-xl border border-gray-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition">
+                    <div class="font-semibold text-gray-900">QR Check-in</div>
+                    <div class="text-xs text-gray-500 mt-0.5">Quét mã QR hoặc nhập mã nhận sân nhanh</div>
+                </a>
+            @endif
+            @if (Auth::user()->coQuyen('pos.ban_hang'))
+                <a href="{{ route('quan-tri.pos.index') }}" class="p-3.5 rounded-xl border border-gray-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition">
+                    <div class="font-semibold text-gray-900">Bán hàng POS</div>
+                    <div class="text-xs text-gray-500 mt-0.5">Bán lẻ tích điểm hoặc gộp đơn sân</div>
+                </a>
+            @endif
+            @if (Auth::user()->coQuyen('ca.quan_ly'))
+                <a href="{{ route('quan-tri.ca-thu-ngan.index') }}" class="p-3.5 rounded-xl border border-gray-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition">
+                    <div class="font-semibold text-gray-900">Ca tiền mặt</div>
+                    <div class="text-xs text-gray-500 mt-0.5">Mở ca, theo dõi két và chốt ca</div>
+                </a>
+            @endif
         </div>
-        <p class="leading-relaxed">
-            Các tính năng quản lý chi tiết: <strong>Cơ sở sân</strong>, <strong>Danh sách sân</strong>, <strong>Bảng giá theo giờ</strong>, <strong>Khuyến mãi</strong>, <strong>Đặt sân tại quầy</strong> và <strong>Báo cáo doanh thu</strong> sẽ được kích hoạt tại sidebar ở các bước tiếp theo.
-        </p>
     </div>
 </div>
 @endsection

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -13,6 +14,7 @@ class VaiTro extends Model
     public const ADMIN = 'ADMIN';
     public const OWNER = 'OWNER';
     public const STAFF = 'STAFF';
+    public const CASHIER = 'CASHIER';
     public const CUSTOMER = 'CUSTOMER';
 
     protected $table = 'vai_tro';
@@ -43,5 +45,10 @@ class VaiTro extends Model
     public function nguoiDungs(): HasMany
     {
         return $this->hasMany(NguoiDung::class, 'ma_vai_tro', 'ma_vai_tro');
+    }
+
+    public function quyens(): BelongsToMany
+    {
+        return $this->belongsToMany(Quyen::class, 'vai_tro_quyen', 'ma_vai_tro', 'ma_quyen');
     }
 }

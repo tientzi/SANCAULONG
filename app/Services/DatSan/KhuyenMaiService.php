@@ -53,9 +53,9 @@ class KhuyenMaiService
      *
      * @throws KhuyenMaiKhongHopLeException
      */
-    public function apDung(string $maCode, int $maCoSo, string $loaiKhach, float $tienSan): array
+    public function apDung(string $maCode, int $maCoSo, string $loaiKhach, float $tienSan, ?int $maKhachHang = null): array
     {
-        $ketQua = $this->xemTruoc($maCode, $maCoSo, $loaiKhach, $tienSan);
+        $ketQua = $this->xemTruoc($maCode, $maCoSo, $loaiKhach, $tienSan, $maKhachHang);
         $this->giuLuot($ketQua['khuyenMai']);
 
         return $ketQua;
@@ -76,7 +76,7 @@ class KhuyenMaiService
      *
      * @throws KhuyenMaiKhongHopLeException
      */
-    public function xemTruoc(string $maCode, int $maCoSo, string $loaiKhach, float $tienSan): array
+    public function xemTruoc(string $maCode, int $maCoSo, string $loaiKhach, float $tienSan, ?int $maKhachHang = null): array
     {
         $maCode = strtoupper(preg_replace('/\s+/', '', $maCode));
 
@@ -89,6 +89,10 @@ class KhuyenMaiService
 
         if (! $khuyenMai) {
             throw new KhuyenMaiKhongHopLeException("Mã khuyến mãi '{$maCode}' không tồn tại hoặc không áp dụng cho cơ sở này.");
+        }
+
+        if ($khuyenMai->ma_khach_hang !== null && (int) $khuyenMai->ma_khach_hang !== (int) $maKhachHang) {
+            throw new KhuyenMaiKhongHopLeException("Mã '{$maCode}' là voucher cá nhân của tài khoản khác.");
         }
 
         $this->kiemTraDieuKien($khuyenMai, $loaiKhach, $tienSan);

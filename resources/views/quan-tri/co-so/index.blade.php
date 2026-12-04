@@ -71,7 +71,7 @@
                 </thead>
                 <tbody class="divide-y divide-gray-200 text-gray-700">
                     @forelse ($danhSachCoSo as $coSo)
-                        <tr class="hover:bg-gray-50/75 transition">
+                        <tr data-row-href="{{ route('quan-tri.co-so.show', $coSo) }}" class="hover:bg-emerald-50/40 cursor-pointer transition">
                             <!-- Mã & Tên -->
                             <td class="px-5 py-4">
                                 <div class="font-bold text-gray-900">{{ $coSo->ten_co_so }}</div>

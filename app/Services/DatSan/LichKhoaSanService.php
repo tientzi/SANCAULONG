@@ -6,7 +6,9 @@ use App\Exceptions\DatSan\KhongCoQuyenDatSanException;
 use App\Exceptions\DatSan\LichKhoaKhongHopLeException;
 use App\Models\LichKhoaSan;
 use App\Models\NguoiDung;
+use App\Models\NhatKyKiemToan;
 use App\Models\San;
+use App\Services\NhatKyService;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +50,7 @@ class LichKhoaSanService
         // Ổ khóa dùng chung với luồng đặt sân (tạo trước, ngoài transaction - xem bẫy #11).
         DB::table('lich_san_ngay')->insertOrIgnore(['ma_san' => $san->ma_san, 'ngay' => $ngay]);
 
-        return DB::transaction(function () use ($san, $ngay, $gioBatDau, $gioKetThuc, $lyDo, $caNgay) {
+        return DB::transaction(function () use ($san, $nguoi, $coSo, $ngay, $gioBatDau, $gioKetThuc, $lyDo, $caNgay) {
             DB::table('lich_san_ngay')->where('ma_san', $san->ma_san)->where('ngay', $ngay)->lockForUpdate()->first();
 
             $biAnhHuong = $this->donBiAnhHuong($san, $ngay, $caNgay ? null : $gioBatDau, $caNgay ? null : $gioKetThuc);
@@ -59,13 +61,26 @@ class LichKhoaSanService
             }
 
             try {
-                return LichKhoaSan::create([
+                $lichKhoa = LichKhoaSan::create([
                     'ma_san' => $san->ma_san,
                     'ngay' => $ngay,
                     'gio_bat_dau' => $gioBatDau,
                     'gio_ket_thuc' => $gioKetThuc,
                     'ly_do' => $lyDo,
                 ]);
+
+                $khung = $caNgay ? 'cả ngày' : substr($gioBatDau, 0, 5).'–'.substr($gioKetThuc, 0, 5);
+                app(NhatKyService::class)->ghi(
+                    hanhDong: NhatKyKiemToan::SAN_KHOA,
+                    doiTuongLoai: 'lich_khoa_san',
+                    doiTuongId: (int) $lichKhoa->ma_lich_khoa,
+                    moTa: sprintf('Khóa %s ngày %s (%s). Lý do: %s', $san->ten_san, Carbon::parse($ngay)->format('d/m/Y'), $khung, $lyDo),
+                    nguoiThucHien: $nguoi,
+                    maCoSo: (int) $coSo->ma_co_so,
+                    duLieuMoi: ['ma_san' => $san->ma_san, 'ngay' => $ngay, 'gio_bat_dau' => $gioBatDau, 'gio_ket_thuc' => $gioKetThuc, 'ly_do' => $lyDo],
+                );
+
+                return $lichKhoa;
             } catch (QueryException $e) {
                 // Trigger trg_lich_khoa_no_overlap_ins: SIGNAL 45000 (mã lỗi 1644)
                 if ((int) ($e->errorInfo[1] ?? 0) === 1644) {
@@ -112,7 +127,27 @@ class LichKhoaSanService
             throw new LichKhoaKhongHopLeException('Lịch khóa đã qua, giữ lại làm lịch sử.');
         }
 
+        $duLieuCu = [
+            'ma_san' => $lichKhoa->ma_san,
+            'ngay' => Carbon::parse($lichKhoa->ngay)->toDateString(),
+            'gio_bat_dau' => $lichKhoa->gio_bat_dau,
+            'gio_ket_thuc' => $lichKhoa->gio_ket_thuc,
+            'ly_do' => $lichKhoa->ly_do,
+        ];
+        $maLichKhoa = (int) $lichKhoa->ma_lich_khoa;
+        $tenSan = $lichKhoa->san?->ten_san ?? ('Sân #'.$lichKhoa->ma_san);
+
         $lichKhoa->delete();
+
+        app(NhatKyService::class)->ghi(
+            hanhDong: NhatKyKiemToan::SAN_MO_KHOA,
+            doiTuongLoai: 'lich_khoa_san',
+            doiTuongId: $maLichKhoa,
+            moTa: sprintf('Mở khóa %s ngày %s.', $tenSan, Carbon::parse($duLieuCu['ngay'])->format('d/m/Y')),
+            nguoiThucHien: $nguoi,
+            maCoSo: (int) $coSo->ma_co_so,
+            duLieuCu: $duLieuCu,
+        );
     }
 
     private function kiemTraGio(?string $gioBatDau, ?string $gioKetThuc): void

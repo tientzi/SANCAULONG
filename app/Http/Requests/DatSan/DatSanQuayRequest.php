@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\DatSan;
 
+use App\Models\DonDatSan;
 use App\Services\DatSan\DatSanService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -31,6 +32,9 @@ class DatSanQuayRequest extends FormRequest
             'kieu_giu_cho' => ['required', Rule::in([DatSanService::GIU_CHO_15_PHUT, DatSanService::GIU_CHO_DEN_GIO_CHOI])],
             'ma_khuyen_mai' => ['nullable', 'string', 'max:50'],
             'ghi_chu' => ['nullable', 'string', 'max:500'],
+            'dich_vu' => ['nullable', 'array'],
+            'dich_vu.*' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'kieu_thanh_toan_dich_vu' => ['nullable', Rule::in([DonDatSan::KIEU_TT_DICH_VU_TINH_SAU, DonDatSan::KIEU_TT_DICH_VU_GOM_VOI_COC])],
         ];
     }
 

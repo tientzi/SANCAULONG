@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\DatSan;
 
+use App\Models\DonDatSan;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Khách gửi các ô giờ đã chọn trên lưới. Mỗi ô dạng "maSan|HH:MM" (ô 30 phút).
@@ -27,6 +29,9 @@ class DatSanRequest extends FormRequest
             'o.*' => ['required', 'string', 'regex:/^\d+\|\d{2}:(00|30)$/'],
             'ma_khuyen_mai' => ['nullable', 'string', 'max:50'],
             'ghi_chu' => ['nullable', 'string', 'max:500'],
+            'dich_vu' => ['nullable', 'array'],
+            'dich_vu.*' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'kieu_thanh_toan_dich_vu' => ['nullable', Rule::in([DonDatSan::KIEU_TT_DICH_VU_TINH_SAU, DonDatSan::KIEU_TT_DICH_VU_GOM_VOI_COC])],
         ];
     }
 

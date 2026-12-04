@@ -5,6 +5,8 @@ namespace App\Http\Controllers\QuanTri;
 use App\Exceptions\DatSan\DatSanException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DatSan\DatSanQuayRequest;
+use App\Models\DichVu;
+use App\Models\DonDatSan;
 use App\Models\NguoiDung;
 use App\Services\DatSan\DatSanService;
 use App\Services\DatSan\KhachTaiQuayService;
@@ -32,8 +34,11 @@ class DatSanQuayController extends Controller
         $ngay = $luoiGio->chuanHoaNgay($request->input('ngay'));
         $luoi = $coSo ? $luoiGio->dungLuoi($coSo, $ngay) : null;
         $cacNgay = $luoiGio->cacNgayDatDuoc();
+        $danhSachDichVu = $coSo
+            ? DichVu::where('ma_co_so', $coSo->ma_co_so)->where('dang_hoat_dong', true)->orderBy('ten_dich_vu')->get()
+            : collect();
 
-        return view('quan-tri.dat-san-quay.index', compact('danhSachCoSo', 'coSo', 'ngay', 'luoi', 'cacNgay'));
+        return view('quan-tri.dat-san-quay.index', compact('danhSachCoSo', 'coSo', 'ngay', 'luoi', 'cacNgay', 'danhSachDichVu'));
     }
 
     public function store(DatSanQuayRequest $request, KhachTaiQuayService $khachTaiQuay, DatSanService $datSan): RedirectResponse
@@ -51,7 +56,16 @@ class DatSanQuayController extends Controller
 
         try {
             $khach = $khachTaiQuay->timHoacTao($duLieu['so_dien_thoai'], $duLieu['ho_ten'] ?? '', $nhanVien);
-            $don = $datSan->taoDonGiuCho($khach, $khungGios, $duLieu['ma_khuyen_mai'] ?? null, $nhanVien, $duLieu['kieu_giu_cho'], $duLieu['ghi_chu'] ?? null);
+            $don = $datSan->taoDonGiuCho(
+                $khach,
+                $khungGios,
+                $duLieu['ma_khuyen_mai'] ?? null,
+                $nhanVien,
+                $duLieu['kieu_giu_cho'],
+                $duLieu['ghi_chu'] ?? null,
+                $duLieu['dich_vu'] ?? [],
+                $duLieu['kieu_thanh_toan_dich_vu'] ?? DonDatSan::KIEU_TT_DICH_VU_TINH_SAU,
+            );
         } catch (DatSanException $e) {
             return back()->withInput()->with('loi', $e->getMessage());
         }

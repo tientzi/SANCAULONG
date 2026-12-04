@@ -50,6 +50,7 @@ class DatSanService
 
     /**
      * @param  array<int, KhungGioDat>  $khungGios
+     * @param  array<int|string, int|float|string|null>  $dichVus  [ma_dich_vu => so_luong]
      *
      * @throws DatSanException
      */
@@ -60,10 +61,15 @@ class DatSanService
         ?NguoiDung $nhanVien = null,
         string $kieuGiuCho = self::GIU_CHO_15_PHUT,
         ?string $ghiChu = null,
+        array $dichVus = [],
+        string $kieuThanhToanDichVu = DonDatSan::KIEU_TT_DICH_VU_TINH_SAU,
     ): DonDatSan {
         // ---------- 1. Kiểm tra sơ bộ (chưa khóa gì) ----------
         $this->kiemTraKhachHang($khachHang);
         $this->kiemTraKieuGiuCho($kieuGiuCho, $nhanVien);
+        if (! in_array($kieuThanhToanDichVu, [DonDatSan::KIEU_TT_DICH_VU_TINH_SAU, DonDatSan::KIEU_TT_DICH_VU_GOM_VOI_COC], true)) {
+            throw new DuLieuDatSanKhongHopLeException('Kiểu thanh toán dịch vụ không hợp lệ.');
+        }
 
         $doanDat = $this->chuanHoaKhungGio($khungGios);
         $sans = San::with('coSo')->whereIn('ma_san', $doanDat->pluck('ma_san')->unique())->get()->keyBy('ma_san');
@@ -89,7 +95,7 @@ class DatSanService
         DB::table('lich_san_ngay')->insertOrIgnore($oKhoa->all());
 
         // ---------- 3. Transaction: khóa -> kiểm tra -> tạo đơn -> tính giá ----------
-        return DB::transaction(function () use ($khachHang, $nhanVien, $doanDat, $oKhoa, $coSo, $loaiKhach, $hanGiuCho, $maCodeKhuyenMai, $ghiChu) {
+        return DB::transaction(function () use ($khachHang, $nhanVien, $doanDat, $oKhoa, $coSo, $loaiKhach, $hanGiuCho, $maCodeKhuyenMai, $ghiChu, $dichVus, $kieuThanhToanDichVu) {
             foreach ($oKhoa as $k) {
                 DB::table('lich_san_ngay')
                     ->where('ma_san', $k['ma_san'])
@@ -131,19 +137,24 @@ class DatSanService
             $maKhuyenMai = null;
 
             if ($maCodeKhuyenMai !== null && trim($maCodeKhuyenMai) !== '') {
-                $ketQua = $this->khuyenMaiService->apDung($maCodeKhuyenMai, $coSo->ma_co_so, $loaiKhach, $tienSan);
+                $ketQua = $this->khuyenMaiService->apDung($maCodeKhuyenMai, $coSo->ma_co_so, $loaiKhach, $tienSan, (int) $khachHang->ma_nguoi_dung);
                 $tienGiam = round($ketQua['tienGiam'], 2);
                 $maKhuyenMai = $ketQua['khuyenMai']->ma_khuyen_mai;
             }
 
+            $tienDichVu = app(DichVuDonService::class)->themLucDat($don, $coSo, $dichVus, $nhanVien ?? $khachHang);
+            $kieuDichVu = $tienDichVu > 0 ? $kieuThanhToanDichVu : DonDatSan::KIEU_TT_DICH_VU_TINH_SAU;
+
             $don->update([
                 'tien_san' => $tienSan,
                 'tien_giam' => $tienGiam,
-                'tong_thanh_toan' => round(max($tienSan - $tienGiam, 0), 2),
+                'tien_dich_vu' => $tienDichVu,
+                'kieu_thanh_toan_dich_vu' => $kieuDichVu,
+                'tong_thanh_toan' => round(max($tienSan - $tienGiam, 0) + $tienDichVu, 2),
                 'ma_khuyen_mai' => $maKhuyenMai,
             ]);
 
-            return $don->load('chiTietDatSans');
+            return $don->load(['chiTietDatSans', 'donDichVus']);
         }, 3); // thử lại tối đa 3 lần nếu MySQL báo deadlock
     }
 

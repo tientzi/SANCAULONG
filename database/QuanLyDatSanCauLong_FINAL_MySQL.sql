@@ -127,6 +127,9 @@ CREATE TABLE ho_so_khach_hang (
     ngay_sinh DATE NULL,
     gioi_tinh ENUM('NAM','NU','KHAC') NULL,
     ghi_chu VARCHAR(1000) NULL,
+    diem_kha_dung INT UNSIGNED NOT NULL DEFAULT 0,
+    diem_tich_luy INT UNSIGNED NOT NULL DEFAULT 0,
+    ma_hang BIGINT UNSIGNED NULL,
 
     ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -555,6 +558,7 @@ CREATE TABLE khuyen_mai (
     -- NULL = khuyến mãi toàn hệ thống (chỉ ADMIN sửa); có giá trị = riêng cơ sở đó.
     -- Cố ý không ON DELETE SET NULL: tránh khuyến mãi riêng biến thành toàn hệ thống.
     ma_co_so BIGINT UNSIGNED NULL,
+    ma_khach_hang BIGINT UNSIGNED NULL,
 
     ten_khuyen_mai VARCHAR(150) NOT NULL,
 
@@ -632,6 +636,9 @@ CREATE TABLE don_dat_san (
 
     tien_san DECIMAL(12,2) NOT NULL DEFAULT 0,
     tien_giam DECIMAL(12,2) NOT NULL DEFAULT 0,
+    tien_dich_vu DECIMAL(12,2) NOT NULL DEFAULT 0,
+    tien_hang DECIMAL(12,2) NOT NULL DEFAULT 0,
+    kieu_thanh_toan_dich_vu ENUM('TINH_SAU','GOM_VOI_COC') NOT NULL DEFAULT 'TINH_SAU',
     tong_thanh_toan DECIMAL(12,2) NOT NULL DEFAULT 0,
 
     trang_thai ENUM(
@@ -680,12 +687,18 @@ CREATE TABLE don_dat_san (
     CONSTRAINT ck_don_dat_tien_giam
         CHECK (tien_giam >= 0),
 
+    CONSTRAINT ck_don_dat_tien_dich_vu
+        CHECK (tien_dich_vu >= 0),
+
+    CONSTRAINT ck_don_dat_tien_hang
+        CHECK (tien_hang >= 0),
+
     CONSTRAINT ck_don_dat_tong
         CHECK (tong_thanh_toan >= 0),
 
     CONSTRAINT ck_don_dat_tien_logic
         CHECK (
-            tong_thanh_toan = GREATEST(tien_san - tien_giam, 0)
+            tong_thanh_toan = GREATEST(tien_san - tien_giam, 0) + tien_dich_vu + tien_hang
         ),
 
     CONSTRAINT ck_don_dat_giu_cho
@@ -736,6 +749,8 @@ CREATE TABLE chi_tiet_dat_san (
         'DA_HUY',
         'HET_HAN'
     ) NOT NULL DEFAULT 'GIU_CHO',
+    da_nhac_truoc_gio BOOLEAN NOT NULL DEFAULT FALSE,
+    da_nhac_chot BOOLEAN NOT NULL DEFAULT FALSE,
 
     ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -841,6 +856,7 @@ CREATE TABLE thanh_toan (
     ma_don_dat BIGINT UNSIGNED NULL,
     ma_dang_ky_thanh_vien BIGINT UNSIGNED NULL,
     ma_lich_co_dinh BIGINT UNSIGNED NULL,
+    ma_don_ban BIGINT UNSIGNED NULL,
 
     phuong_thuc ENUM('TIEN_MAT','CHUYEN_KHOAN') NOT NULL,
     so_tien DECIMAL(12,2) NOT NULL,
@@ -852,6 +868,7 @@ CREATE TABLE thanh_toan (
     noi_dung_chuyen_khoan VARCHAR(255) NULL,
 
     ma_nguoi_xac_nhan BIGINT UNSIGNED NULL,
+    ma_ca BIGINT UNSIGNED NULL,
     thoi_gian_thanh_toan DATETIME NULL,
 
     ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -884,6 +901,7 @@ CREATE TABLE thanh_toan (
             (ma_don_dat IS NOT NULL)
             + (ma_dang_ky_thanh_vien IS NOT NULL)
             + (ma_lich_co_dinh IS NOT NULL)
+            + (ma_don_ban IS NOT NULL)
             = 1
         ),
 
@@ -927,6 +945,7 @@ CREATE TABLE hoan_tien (
     ghi_chu VARCHAR(500) NULL,
 
     ma_nguoi_thuc_hien BIGINT UNSIGNED NULL,
+    ma_ca BIGINT UNSIGNED NULL,
     thoi_gian_hoan DATETIME NOT NULL,
 
     ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -946,6 +965,472 @@ CREATE TABLE hoan_tien (
 
     INDEX idx_hoan_tien_don (ma_don_dat),
     INDEX idx_hoan_tien_thoi_gian (thoi_gian_hoan)
+) ENGINE=InnoDB;
+
+-- =====================================================================
+-- 20. NHẬT KÝ KIỂM TOÁN (thêm 2026-12-04 - GĐ0)
+-- =====================================================================
+CREATE TABLE nhat_ky_kiem_toan (
+    ma_nhat_ky BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    ma_nguoi_thuc_hien BIGINT UNSIGNED NULL,
+    ma_co_so BIGINT UNSIGNED NULL,
+
+    hanh_dong VARCHAR(60) NOT NULL,
+    doi_tuong_loai VARCHAR(60) NOT NULL,
+    doi_tuong_id BIGINT UNSIGNED NULL,
+
+    mo_ta VARCHAR(500) NOT NULL,
+    du_lieu_cu JSON NULL,
+    du_lieu_moi JSON NULL,
+    dia_chi_ip VARCHAR(45) NULL,
+
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_nhat_ky_nguoi_thuc_hien
+        FOREIGN KEY (ma_nguoi_thuc_hien)
+        REFERENCES nguoi_dung(ma_nguoi_dung)
+        ON DELETE SET NULL,
+
+    CONSTRAINT fk_nhat_ky_co_so
+        FOREIGN KEY (ma_co_so)
+        REFERENCES co_so_san(ma_co_so)
+        ON DELETE SET NULL,
+
+    INDEX idx_nhat_ky_thoi_gian (ngay_tao),
+    INDEX idx_nhat_ky_co_so_thoi_gian (ma_co_so, ngay_tao),
+    INDEX idx_nhat_ky_hanh_dong (hanh_dong, ngay_tao),
+    INDEX idx_nhat_ky_doi_tuong (doi_tuong_loai, doi_tuong_id)
+) ENGINE=InnoDB;
+
+-- =====================================================================
+-- 21. THÔNG BÁO TRONG APP (thêm 2026-12-04 - GĐ0, chuẩn Laravel)
+-- =====================================================================
+CREATE TABLE notifications (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    type VARCHAR(255) NOT NULL,
+    notifiable_type VARCHAR(255) NOT NULL,
+    notifiable_id BIGINT UNSIGNED NOT NULL,
+    data TEXT NOT NULL,
+    read_at TIMESTAMP NULL,
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL,
+
+    INDEX notifications_notifiable_type_notifiable_id_index (notifiable_type, notifiable_id),
+    INDEX idx_notifications_unread (notifiable_id, read_at, created_at)
+) ENGINE=InnoDB;
+
+-- =====================================================================
+-- 22. LỊCH SỬ ĐỔI LỊCH (thêm 2026-12-04 - GĐ1)
+-- =====================================================================
+CREATE TABLE lich_su_doi_lich (
+    ma_lich_su BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    ma_don_dat BIGINT UNSIGNED NOT NULL,
+    ma_chi_tiet BIGINT UNSIGNED NOT NULL,
+
+    ma_san_cu BIGINT UNSIGNED NOT NULL,
+    ngay_cu DATE NOT NULL,
+    gio_bat_dau_cu TIME NOT NULL,
+    gio_ket_thuc_cu TIME NOT NULL,
+    tien_san_cu DECIMAL(12,2) NOT NULL DEFAULT 0,
+
+    ma_san_moi BIGINT UNSIGNED NOT NULL,
+    ngay_moi DATE NOT NULL,
+    gio_bat_dau_moi TIME NOT NULL,
+    gio_ket_thuc_moi TIME NOT NULL,
+    tien_san_moi DECIMAL(12,2) NOT NULL DEFAULT 0,
+
+    chenh_lech DECIMAL(12,2) NOT NULL DEFAULT 0,
+    ly_do VARCHAR(500) NULL,
+    ma_nguoi_thuc_hien BIGINT UNSIGNED NULL,
+
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_doi_lich_don
+        FOREIGN KEY (ma_don_dat)
+        REFERENCES don_dat_san(ma_don_dat)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_doi_lich_chi_tiet
+        FOREIGN KEY (ma_chi_tiet)
+        REFERENCES chi_tiet_dat_san(ma_chi_tiet)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_doi_lich_san_cu
+        FOREIGN KEY (ma_san_cu)
+        REFERENCES san(ma_san),
+
+    CONSTRAINT fk_doi_lich_san_moi
+        FOREIGN KEY (ma_san_moi)
+        REFERENCES san(ma_san),
+
+    CONSTRAINT fk_doi_lich_nguoi
+        FOREIGN KEY (ma_nguoi_thuc_hien)
+        REFERENCES nguoi_dung(ma_nguoi_dung)
+        ON DELETE SET NULL,
+
+    INDEX idx_doi_lich_don (ma_don_dat, ngay_tao)
+) ENGINE=InnoDB;
+
+-- =====================================================================
+-- 23. DỊCH VỤ ĐI KÈM SÂN (thêm 2026-12-04 - GĐ1)
+-- =====================================================================
+CREATE TABLE dich_vu (
+    ma_dich_vu BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_co_so BIGINT UNSIGNED NOT NULL,
+
+    ten_dich_vu VARCHAR(150) NOT NULL,
+    don_vi VARCHAR(50) NOT NULL DEFAULT 'lượt',
+    don_gia DECIMAL(12,2) NOT NULL,
+    cach_tinh ENUM('THEO_LAN','THEO_GIO') NOT NULL DEFAULT 'THEO_LAN',
+    mo_ta VARCHAR(500) NULL,
+    dang_hoat_dong BOOLEAN NOT NULL DEFAULT TRUE,
+
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_dich_vu_co_so
+        FOREIGN KEY (ma_co_so)
+        REFERENCES co_so_san(ma_co_so),
+
+    CONSTRAINT ck_dich_vu_don_gia
+        CHECK (don_gia >= 0),
+
+    INDEX idx_dich_vu_co_so (ma_co_so, dang_hoat_dong)
+) ENGINE=InnoDB;
+
+-- =====================================================================
+-- 24. DỊCH VỤ GẮN VÀO ĐƠN (thêm 2026-12-04 - GĐ1)
+-- =====================================================================
+CREATE TABLE don_dich_vu (
+    ma_don_dich_vu BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    ma_don_dat BIGINT UNSIGNED NOT NULL,
+    ma_dich_vu BIGINT UNSIGNED NULL,
+
+    ten_dich_vu VARCHAR(150) NOT NULL,
+    don_vi VARCHAR(50) NOT NULL DEFAULT 'lượt',
+    don_gia DECIMAL(12,2) NOT NULL,
+    so_luong DECIMAL(8,2) NOT NULL DEFAULT 1,
+    thanh_tien DECIMAL(12,2) NOT NULL,
+
+    thoi_diem_them ENUM('LUC_DAT','PHAT_SINH') NOT NULL DEFAULT 'LUC_DAT',
+    ma_nguoi_them BIGINT UNSIGNED NULL,
+    ghi_chu VARCHAR(500) NULL,
+
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_don_dv_don
+        FOREIGN KEY (ma_don_dat)
+        REFERENCES don_dat_san(ma_don_dat)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_don_dv_dich_vu
+        FOREIGN KEY (ma_dich_vu)
+        REFERENCES dich_vu(ma_dich_vu)
+        ON DELETE SET NULL,
+
+    CONSTRAINT fk_don_dv_nguoi_them
+        FOREIGN KEY (ma_nguoi_them)
+        REFERENCES nguoi_dung(ma_nguoi_dung)
+        ON DELETE SET NULL,
+
+    CONSTRAINT ck_don_dv_gia
+        CHECK (don_gia >= 0 AND so_luong > 0 AND thanh_tien >= 0),
+
+    INDEX idx_don_dv_don (ma_don_dat)
+) ENGINE=InnoDB;
+
+-- =====================================================================
+-- 25-31. GIAI ĐOẠN 2: NHÀ CUNG CẤP, SẢN PHẨM, KHO, POS & CA TIỀN MẶT
+-- =====================================================================
+CREATE TABLE nha_cung_cap (
+    ma_ncc BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_co_so BIGINT UNSIGNED NOT NULL,
+    ten_ncc VARCHAR(150) NOT NULL,
+    so_dien_thoai VARCHAR(20) NULL,
+    email VARCHAR(255) NULL,
+    dia_chi VARCHAR(500) NULL,
+    ghi_chu VARCHAR(500) NULL,
+    dang_hoat_dong BOOLEAN NOT NULL DEFAULT TRUE,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_ncc_co_so FOREIGN KEY (ma_co_so) REFERENCES co_so_san(ma_co_so),
+    INDEX idx_ncc_co_so (ma_co_so, dang_hoat_dong)
+) ENGINE=InnoDB;
+
+CREATE TABLE san_pham (
+    ma_san_pham BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_co_so BIGINT UNSIGNED NOT NULL,
+    sku VARCHAR(50) NOT NULL,
+    ten_san_pham VARCHAR(150) NOT NULL,
+    don_vi VARCHAR(50) NOT NULL DEFAULT 'cái',
+    gia_ban DECIMAL(12,2) NOT NULL,
+    gia_von DECIMAL(12,2) NOT NULL DEFAULT 0,
+    ton_kho INT NOT NULL DEFAULT 0,
+    ton_toi_thieu INT NOT NULL DEFAULT 5,
+    mo_ta VARCHAR(500) NULL,
+    dang_hoat_dong BOOLEAN NOT NULL DEFAULT TRUE,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT uq_san_pham_co_so_sku UNIQUE (ma_co_so, sku),
+    CONSTRAINT fk_san_pham_co_so FOREIGN KEY (ma_co_so) REFERENCES co_so_san(ma_co_so),
+    CONSTRAINT ck_san_pham_duong CHECK (gia_ban >= 0 AND gia_von >= 0 AND ton_kho >= 0 AND ton_toi_thieu >= 0),
+    INDEX idx_san_pham_co_so (ma_co_so, dang_hoat_dong)
+) ENGINE=InnoDB;
+
+CREATE TABLE ca_thu_ngan (
+    ma_ca BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_co_so BIGINT UNSIGNED NOT NULL,
+    ma_nhan_vien BIGINT UNSIGNED NOT NULL,
+    mo_luc DATETIME NOT NULL,
+    dong_luc DATETIME NULL,
+    tien_dau_ca DECIMAL(12,2) NOT NULL DEFAULT 0,
+    tien_ky_vong DECIMAL(12,2) NULL,
+    tien_thuc_te DECIMAL(12,2) NULL,
+    chenh_lech DECIMAL(12,2) NULL,
+    ly_do_chenh_lech VARCHAR(500) NULL,
+    ghi_chu VARCHAR(500) NULL,
+    trang_thai ENUM('DANG_MO','DA_DONG') NOT NULL DEFAULT 'DANG_MO',
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_ca_co_so FOREIGN KEY (ma_co_so) REFERENCES co_so_san(ma_co_so),
+    CONSTRAINT fk_ca_nhan_vien FOREIGN KEY (ma_nhan_vien) REFERENCES nguoi_dung(ma_nguoi_dung),
+    CONSTRAINT ck_ca_tien_dau CHECK (tien_dau_ca >= 0),
+    INDEX idx_ca_co_so_trang_thai (ma_co_so, trang_thai, mo_luc),
+    INDEX idx_ca_nhan_vien (ma_nhan_vien, trang_thai)
+) ENGINE=InnoDB;
+
+CREATE TABLE phieu_nhap (
+    ma_phieu_nhap BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_phieu_code VARCHAR(40) NOT NULL UNIQUE,
+    ma_co_so BIGINT UNSIGNED NOT NULL,
+    ma_ncc BIGINT UNSIGNED NULL,
+    ma_nguoi_nhap BIGINT UNSIGNED NULL,
+    ma_ca BIGINT UNSIGNED NULL,
+    phuong_thuc_thanh_toan ENUM('TIEN_MAT','CHUYEN_KHOAN') NOT NULL DEFAULT 'TIEN_MAT',
+    tong_tien DECIMAL(12,2) NOT NULL DEFAULT 0,
+    ghi_chu VARCHAR(500) NULL,
+    ngay_nhap DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_phieu_nhap_co_so FOREIGN KEY (ma_co_so) REFERENCES co_so_san(ma_co_so),
+    CONSTRAINT fk_phieu_nhap_ncc FOREIGN KEY (ma_ncc) REFERENCES nha_cung_cap(ma_ncc) ON DELETE SET NULL,
+    CONSTRAINT fk_phieu_nhap_nguoi FOREIGN KEY (ma_nguoi_nhap) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE SET NULL,
+    CONSTRAINT fk_phieu_nhap_ca FOREIGN KEY (ma_ca) REFERENCES ca_thu_ngan(ma_ca) ON DELETE SET NULL,
+    CONSTRAINT ck_phieu_nhap_tong CHECK (tong_tien >= 0),
+    INDEX idx_phieu_nhap_co_so_ngay (ma_co_so, ngay_nhap),
+    INDEX idx_phieu_nhap_ca (ma_ca)
+) ENGINE=InnoDB;
+
+CREATE TABLE chi_tiet_phieu_nhap (
+    ma_ct_nhap BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_phieu_nhap BIGINT UNSIGNED NOT NULL,
+    ma_san_pham BIGINT UNSIGNED NOT NULL,
+    so_luong INT UNSIGNED NOT NULL,
+    don_gia_nhap DECIMAL(12,2) NOT NULL,
+    thanh_tien DECIMAL(12,2) NOT NULL,
+    gia_von_sau_nhap DECIMAL(12,2) NOT NULL DEFAULT 0,
+    CONSTRAINT fk_ct_nhap_phieu FOREIGN KEY (ma_phieu_nhap) REFERENCES phieu_nhap(ma_phieu_nhap) ON DELETE CASCADE,
+    CONSTRAINT fk_ct_nhap_sp FOREIGN KEY (ma_san_pham) REFERENCES san_pham(ma_san_pham),
+    CONSTRAINT ck_ct_nhap CHECK (so_luong > 0 AND don_gia_nhap >= 0 AND thanh_tien >= 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE don_ban_hang (
+    ma_don_ban BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_don_code VARCHAR(40) NOT NULL UNIQUE,
+    ma_co_so BIGINT UNSIGNED NOT NULL,
+    ma_khach_hang BIGINT UNSIGNED NULL,
+    ma_don_dat BIGINT UNSIGNED NULL,
+    ma_nhan_vien BIGINT UNSIGNED NULL,
+    ma_ca BIGINT UNSIGNED NULL,
+    loai_ban ENUM('BAN_LE','GOP_DON_SAN') NOT NULL DEFAULT 'BAN_LE',
+    tong_tien DECIMAL(12,2) NOT NULL DEFAULT 0,
+    trang_thai ENUM('DA_THANH_TOAN','CHO_CHOT_SAN','DA_HUY') NOT NULL DEFAULT 'DA_THANH_TOAN',
+    ghi_chu VARCHAR(500) NULL,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_don_ban_co_so FOREIGN KEY (ma_co_so) REFERENCES co_so_san(ma_co_so),
+    CONSTRAINT fk_don_ban_khach FOREIGN KEY (ma_khach_hang) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE SET NULL,
+    CONSTRAINT fk_don_ban_don_san FOREIGN KEY (ma_don_dat) REFERENCES don_dat_san(ma_don_dat) ON DELETE CASCADE,
+    CONSTRAINT fk_don_ban_nv FOREIGN KEY (ma_nhan_vien) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE SET NULL,
+    CONSTRAINT fk_don_ban_ca FOREIGN KEY (ma_ca) REFERENCES ca_thu_ngan(ma_ca) ON DELETE SET NULL,
+    CONSTRAINT ck_don_ban_tong CHECK (tong_tien >= 0),
+    INDEX idx_don_ban_co_so_ngay (ma_co_so, ngay_tao),
+    INDEX idx_don_ban_don_san (ma_don_dat)
+) ENGINE=InnoDB;
+
+CREATE TABLE chi_tiet_ban_hang (
+    ma_ct_ban BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_don_ban BIGINT UNSIGNED NOT NULL,
+    ma_san_pham BIGINT UNSIGNED NOT NULL,
+    ten_san_pham VARCHAR(150) NOT NULL,
+    don_vi VARCHAR(50) NOT NULL DEFAULT 'cái',
+    so_luong INT UNSIGNED NOT NULL,
+    don_gia_ban DECIMAL(12,2) NOT NULL,
+    gia_von_luc_ban DECIMAL(12,2) NOT NULL DEFAULT 0,
+    thanh_tien DECIMAL(12,2) NOT NULL,
+    da_go BOOLEAN NOT NULL DEFAULT FALSE,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_ct_ban_don FOREIGN KEY (ma_don_ban) REFERENCES don_ban_hang(ma_don_ban) ON DELETE CASCADE,
+    CONSTRAINT fk_ct_ban_sp FOREIGN KEY (ma_san_pham) REFERENCES san_pham(ma_san_pham),
+    CONSTRAINT ck_ct_ban CHECK (so_luong > 0 AND don_gia_ban >= 0 AND thanh_tien >= 0),
+    INDEX idx_ct_ban_don (ma_don_ban, da_go)
+) ENGINE=InnoDB;
+
+CREATE TABLE bien_dong_kho (
+    ma_bien_dong BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_co_so BIGINT UNSIGNED NOT NULL,
+    ma_san_pham BIGINT UNSIGNED NOT NULL,
+    loai ENUM('NHAP','BAN','GO_HANG','DOI_TRA','DOI_MOI','DIEU_CHINH') NOT NULL,
+    so_luong_thay_doi INT NOT NULL,
+    ton_truoc INT NOT NULL,
+    ton_sau INT NOT NULL,
+    tham_chieu_loai VARCHAR(40) NULL,
+    tham_chieu_id BIGINT UNSIGNED NULL,
+    ghi_chu VARCHAR(500) NULL,
+    ma_nguoi_thuc_hien BIGINT UNSIGNED NULL,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_bdk_co_so FOREIGN KEY (ma_co_so) REFERENCES co_so_san(ma_co_so),
+    CONSTRAINT fk_bdk_sp FOREIGN KEY (ma_san_pham) REFERENCES san_pham(ma_san_pham),
+    CONSTRAINT fk_bdk_nguoi FOREIGN KEY (ma_nguoi_thuc_hien) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE SET NULL,
+    INDEX idx_bdk_sp_ngay (ma_san_pham, ngay_tao)
+) ENGINE=InnoDB;
+
+ALTER TABLE thanh_toan
+    ADD CONSTRAINT fk_thanh_toan_don_ban FOREIGN KEY (ma_don_ban) REFERENCES don_ban_hang(ma_don_ban) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_thanh_toan_ca FOREIGN KEY (ma_ca) REFERENCES ca_thu_ngan(ma_ca) ON DELETE SET NULL,
+    ADD INDEX idx_thanh_toan_don_ban (ma_don_ban, trang_thai),
+    ADD INDEX idx_thanh_toan_ca (ma_ca, phuong_thuc, trang_thai);
+
+ALTER TABLE hoan_tien
+    ADD CONSTRAINT fk_hoan_tien_ca FOREIGN KEY (ma_ca) REFERENCES ca_thu_ngan(ma_ca) ON DELETE SET NULL,
+    ADD INDEX idx_hoan_tien_ca (ma_ca, phuong_thuc);
+
+-- =====================================================================
+-- 32-38. GIAI ĐOẠN 3: DANH SÁCH CHỜ, LOYALTY, ĐÁNH GIÁ & PHIẾU HỖ TRỢ
+-- =====================================================================
+CREATE TABLE danh_sach_cho (
+    ma_cho BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_khach_hang BIGINT UNSIGNED NOT NULL,
+    ma_co_so BIGINT UNSIGNED NOT NULL,
+    ma_san BIGINT UNSIGNED NULL,
+    ngay_choi DATE NOT NULL,
+    gio_bat_dau TIME NOT NULL,
+    gio_ket_thuc TIME NOT NULL,
+    trang_thai ENUM('DANG_CHO','DA_BAO','HET_HAN','DA_HUY') NOT NULL DEFAULT 'DANG_CHO',
+    da_bao_luc DATETIME NULL,
+    ghi_chu VARCHAR(500) NULL,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_cho_khach FOREIGN KEY (ma_khach_hang) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE CASCADE,
+    CONSTRAINT fk_cho_co_so FOREIGN KEY (ma_co_so) REFERENCES co_so_san(ma_co_so) ON DELETE CASCADE,
+    CONSTRAINT fk_cho_san FOREIGN KEY (ma_san) REFERENCES san(ma_san) ON DELETE SET NULL,
+    CONSTRAINT ck_cho_gio CHECK (gio_ket_thuc > gio_bat_dau),
+    INDEX idx_cho_tra_cuu (trang_thai, ngay_choi, ma_co_so)
+) ENGINE=InnoDB;
+
+CREATE TABLE hang_khach_hang (
+    ma_hang BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_code VARCHAR(30) NOT NULL UNIQUE,
+    ten_hang VARCHAR(100) NOT NULL,
+    diem_toi_thieu INT UNSIGNED NOT NULL DEFAULT 0,
+    mo_ta VARCHAR(500) NULL,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+INSERT INTO hang_khach_hang (ma_code, ten_hang, diem_toi_thieu, mo_ta) VALUES
+('DONG',      'Thành viên Đồng',     0,    'Hạng khởi đầu cho mọi khách hàng'),
+('BAC',       'Thành viên Bạc',      100,  'Tích lũy từ 100 điểm trở lên'),
+('VANG',      'Thành viên Vàng',     500,  'Tích lũy từ 500 điểm trở lên'),
+('KIM_CUONG', 'Thành viên Kim Cương', 1500, 'Tích lũy từ 1.500 điểm trở lên');
+
+CREATE TABLE phan_thuong (
+    ma_phan_thuong BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_co_so BIGINT UNSIGNED NULL,
+    ten_phan_thuong VARCHAR(150) NOT NULL,
+    so_diem_can INT UNSIGNED NOT NULL,
+    loai_giam ENUM('PHAN_TRAM','SO_TIEN') NOT NULL DEFAULT 'SO_TIEN',
+    gia_tri_giam DECIMAL(12,2) NOT NULL,
+    giam_toi_da DECIMAL(12,2) NULL,
+    don_hang_toi_thieu DECIMAL(12,2) NOT NULL DEFAULT 0,
+    so_ngay_hieu_luc INT UNSIGNED NOT NULL DEFAULT 30,
+    dang_hoat_dong BOOLEAN NOT NULL DEFAULT TRUE,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_phan_thuong_co_so FOREIGN KEY (ma_co_so) REFERENCES co_so_san(ma_co_so) ON DELETE CASCADE,
+    CONSTRAINT ck_phan_thuong CHECK (so_diem_can > 0 AND gia_tri_giam > 0 AND so_ngay_hieu_luc > 0)
+) ENGINE=InnoDB;
+
+INSERT INTO phan_thuong (ma_co_so, ten_phan_thuong, so_diem_can, loai_giam, gia_tri_giam, giam_toi_da, don_hang_toi_thieu, so_ngay_hieu_luc) VALUES
+(NULL, 'Voucher giảm 25.000đ tiền sân',       50,  'SO_TIEN',   25000, NULL,  60000,  30),
+(NULL, 'Voucher giảm 15% (tối đa 80.000đ)',   100, 'PHAN_TRAM', 15,    80000, 100000, 30);
+
+CREATE TABLE giao_dich_diem (
+    ma_giao_dich_diem BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_khach_hang BIGINT UNSIGNED NOT NULL,
+    loai ENUM('TICH_DON_SAN','TICH_POS','DOI_THUONG','DIEU_CHINH') NOT NULL,
+    so_diem INT NOT NULL,
+    so_du_sau INT NOT NULL,
+    tham_chieu_loai VARCHAR(40) NULL,
+    tham_chieu_id BIGINT UNSIGNED NULL,
+    mo_ta VARCHAR(500) NOT NULL,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_diem_khach FOREIGN KEY (ma_khach_hang) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE CASCADE,
+    INDEX idx_diem_khach_ngay (ma_khach_hang, ngay_tao)
+) ENGINE=InnoDB;
+
+ALTER TABLE ho_so_khach_hang
+    ADD CONSTRAINT fk_hskh_hang FOREIGN KEY (ma_hang) REFERENCES hang_khach_hang(ma_hang) ON DELETE SET NULL;
+
+ALTER TABLE khuyen_mai
+    ADD CONSTRAINT fk_km_khach_hang FOREIGN KEY (ma_khach_hang) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE SET NULL;
+
+CREATE TABLE danh_gia (
+    ma_danh_gia BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_don_dat BIGINT UNSIGNED NOT NULL UNIQUE,
+    ma_khach_hang BIGINT UNSIGNED NOT NULL,
+    ma_co_so BIGINT UNSIGNED NOT NULL,
+    so_sao TINYINT UNSIGNED NOT NULL,
+    nhan_xet VARCHAR(1000) NULL,
+    hinh_anhs JSON NULL,
+    phan_hoi VARCHAR(1000) NULL,
+    ma_nguoi_phan_hoi BIGINT UNSIGNED NULL,
+    phan_hoi_luc DATETIME NULL,
+    bi_an BOOLEAN NOT NULL DEFAULT FALSE,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_dg_don FOREIGN KEY (ma_don_dat) REFERENCES don_dat_san(ma_don_dat) ON DELETE CASCADE,
+    CONSTRAINT fk_dg_khach FOREIGN KEY (ma_khach_hang) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE CASCADE,
+    CONSTRAINT fk_dg_co_so FOREIGN KEY (ma_co_so) REFERENCES co_so_san(ma_co_so) ON DELETE CASCADE,
+    CONSTRAINT fk_dg_nguoi_ph FOREIGN KEY (ma_nguoi_phan_hoi) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE SET NULL,
+    CONSTRAINT ck_dg_sao CHECK (so_sao BETWEEN 1 AND 5),
+    INDEX idx_dg_co_so (ma_co_so, bi_an, ngay_tao)
+) ENGINE=InnoDB;
+
+CREATE TABLE phieu_ho_tro (
+    ma_phieu BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_phieu_code VARCHAR(40) NOT NULL UNIQUE,
+    ma_khach_hang BIGINT UNSIGNED NOT NULL,
+    ma_co_so BIGINT UNSIGNED NULL,
+    ma_don_dat BIGINT UNSIGNED NULL,
+    tieu_de VARCHAR(200) NOT NULL,
+    trang_thai ENUM('MOI','DANG_XU_LY','DA_GIAI_QUYET','DONG') NOT NULL DEFAULT 'MOI',
+    ma_nhan_vien_phu_trach BIGINT UNSIGNED NULL,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_ht_khach FOREIGN KEY (ma_khach_hang) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE CASCADE,
+    CONSTRAINT fk_ht_co_so FOREIGN KEY (ma_co_so) REFERENCES co_so_san(ma_co_so) ON DELETE SET NULL,
+    CONSTRAINT fk_ht_don FOREIGN KEY (ma_don_dat) REFERENCES don_dat_san(ma_don_dat) ON DELETE SET NULL,
+    CONSTRAINT fk_ht_nv FOREIGN KEY (ma_nhan_vien_phu_trach) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE SET NULL,
+    INDEX idx_ht_trang_thai (trang_thai, ngay_cap_nhat)
+) ENGINE=InnoDB;
+
+CREATE TABLE tin_nhan_ho_tro (
+    ma_tin_nhan BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_phieu BIGINT UNSIGNED NOT NULL,
+    ma_nguoi_gui BIGINT UNSIGNED NOT NULL,
+    noi_dung TEXT NOT NULL,
+    la_nhan_vien BOOLEAN NOT NULL DEFAULT FALSE,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_tn_phieu FOREIGN KEY (ma_phieu) REFERENCES phieu_ho_tro(ma_phieu) ON DELETE CASCADE,
+    CONSTRAINT fk_tn_nguoi_gui FOREIGN KEY (ma_nguoi_gui) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE CASCADE,
+    INDEX idx_tn_phieu (ma_phieu, ngay_tao)
 ) ENGINE=InnoDB;
 
 -- =====================================================================
@@ -1352,7 +1837,81 @@ INSERT INTO vai_tro (ma_code, ten_vai_tro, mo_ta) VALUES
 ('ADMIN',    'Quản trị viên', 'Quản trị hệ thống'),
 ('OWNER',    'Chủ sân',       'Chủ cơ sở sân cầu lông'),
 ('STAFF',    'Nhân viên',     'Nhân viên tại sân'),
+('CASHIER',  'Thu ngân',      'Thu ngân POS, xác nhận thanh toán và quản lý ca tiền mặt'),
 ('CUSTOMER', 'Khách hàng',    'Khách đặt sân');
+
+-- =====================================================================
+-- 39-41. GIAI ĐOẠN 4: MA TRẬN PHÂN QUYỀN ĐỘNG & NHÂN SỰ NHIỀU CƠ SỞ
+-- =====================================================================
+CREATE TABLE quyen (
+    ma_quyen BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_code VARCHAR(60) NOT NULL UNIQUE,
+    nhom VARCHAR(60) NOT NULL,
+    ten_quyen VARCHAR(150) NOT NULL,
+    mo_ta VARCHAR(500) NULL,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE vai_tro_quyen (
+    ma_vai_tro INT UNSIGNED NOT NULL,
+    ma_quyen BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (ma_vai_tro, ma_quyen),
+    CONSTRAINT fk_vtq_vai_tro FOREIGN KEY (ma_vai_tro) REFERENCES vai_tro(ma_vai_tro) ON DELETE CASCADE,
+    CONSTRAINT fk_vtq_quyen FOREIGN KEY (ma_quyen) REFERENCES quyen(ma_quyen) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+INSERT INTO quyen (ma_code, nhom, ten_quyen, mo_ta) VALUES
+('don.xem',           'Đơn đặt sân', 'Xem đơn đặt sân',                 'Xem danh sách và chi tiết đơn đặt sân'),
+('don.dat_quay',      'Đơn đặt sân', 'Đặt sân tại quầy',                'Tạo đơn giữ chỗ và lịch cố định tại quầy'),
+('don.thanh_toan',    'Đơn đặt sân', 'Xác nhận thanh toán',             'Ghi nhận thu tiền đặt sân và gói thành viên'),
+('don.huy',           'Đơn đặt sân', 'Hủy đơn đặt sân',                 'Hủy đơn đặt sân thay khách'),
+('don.hoan_tien',     'Đơn đặt sân', 'Hoàn tiền cho khách',             'Ghi nhận hoàn tiền đơn hủy/hết hạn hoặc trả dư'),
+('don.van_hanh',      'Đơn đặt sân', 'Check-in / Hoàn thành',           'Nhận sân (QR Check-in), thêm dịch vụ, chốt đơn'),
+('don.doi_lich',      'Đơn đặt sân', 'Đổi sân / Đổi giờ',               'Đổi sân/khung giờ cho đơn đặt sân'),
+('co_so.quan_ly',     'Cấu hình sân','Quản lý cơ sở & sân',             'Thêm, sửa cơ sở và danh sách sân'),
+('bang_gia.quan_ly',  'Cấu hình sân','Quản lý bảng giá & khuyến mãi',   'Cấu hình bảng giá, ngày đặc biệt, khuyến mãi'),
+('dich_vu.quan_ly',   'Cấu hình sân','Quản lý dịch vụ sân',             'Thêm, sửa, bật/tắt dịch vụ đi kèm sân'),
+('khoa_san.quan_ly',  'Cấu hình sân','Khóa / Mở khóa sân',              'Tạo và gỡ lịch bảo trì khóa sân'),
+('kho.xem',           'Kho & POS',   'Xem kho hàng',                    'Xem tồn kho sản phẩm và nhà cung cấp'),
+('kho.nhap',          'Kho & POS',   'Nhập kho & điều chỉnh tồn',       'Lập phiếu nhập kho và điều chỉnh tồn'),
+('pos.ban_hang',      'Kho & POS',   'Bán hàng POS & gộp đơn sân',      'Bán lẻ POS, gộp đơn sân, gỡ hàng, đổi hàng'),
+('ca.quan_ly',        'Kho & POS',   'Mở & Chốt ca tiền mặt',           'Mở ca, theo dõi két tiền mặt và chốt ca'),
+('cham_soc.xu_ly',    'Chăm sóc KH', 'Xử lý đánh giá & phiếu hỗ trợ',   'Phản hồi đánh giá và giải quyết phiếu hỗ trợ'),
+('bao_cao.xem',       'Báo cáo',     'Xem & xuất báo cáo doanh thu',    'Xem biểu đồ doanh thu và xuất PDF/Excel/CSV'),
+('nhan_vien.quan_ly', 'Hệ thống',    'Quản lý nhân sự',                 'Thêm, sửa, khóa và phân cơ sở cho nhân viên'),
+('phan_quyen.quan_ly','Hệ thống',    'Quản lý ma trận phân quyền',      'Cấu hình quyền cho từng vai trò'),
+('nhat_ky.xem',       'Hệ thống',    'Xem nhật ký kiểm toán',           'Tra cứu lịch sử thao tác hệ thống'),
+('sao_luu.quan_ly',   'Hệ thống',    'Sao lưu & Khôi phục CSDL',        'Tạo, tải và khôi phục bản sao lưu mã hóa');
+
+INSERT INTO vai_tro_quyen (ma_vai_tro, ma_quyen)
+SELECT vt.ma_vai_tro, q.ma_quyen FROM vai_tro vt CROSS JOIN quyen q WHERE vt.ma_code = 'ADMIN';
+
+INSERT INTO vai_tro_quyen (ma_vai_tro, ma_quyen)
+SELECT vt.ma_vai_tro, q.ma_quyen FROM vai_tro vt CROSS JOIN quyen q
+WHERE vt.ma_code = 'OWNER' AND q.ma_code NOT IN ('phan_quyen.quan_ly', 'sao_luu.quan_ly');
+
+INSERT INTO vai_tro_quyen (ma_vai_tro, ma_quyen)
+SELECT vt.ma_vai_tro, q.ma_quyen FROM vai_tro vt CROSS JOIN quyen q
+WHERE vt.ma_code = 'STAFF' AND q.ma_code IN (
+    'don.xem', 'don.dat_quay', 'don.thanh_toan', 'don.huy', 'don.hoan_tien',
+    'don.van_hanh', 'don.doi_lich', 'kho.xem', 'kho.nhap', 'pos.ban_hang',
+    'ca.quan_ly', 'cham_soc.xu_ly'
+);
+
+INSERT INTO vai_tro_quyen (ma_vai_tro, ma_quyen)
+SELECT vt.ma_vai_tro, q.ma_quyen FROM vai_tro vt CROSS JOIN quyen q
+WHERE vt.ma_code = 'CASHIER' AND q.ma_code IN (
+    'don.xem', 'don.thanh_toan', 'don.hoan_tien', 'pos.ban_hang', 'ca.quan_ly', 'kho.xem'
+);
+
+CREATE TABLE nhan_vien_co_so (
+    ma_nguoi_dung BIGINT UNSIGNED NOT NULL,
+    ma_co_so BIGINT UNSIGNED NOT NULL,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (ma_nguoi_dung, ma_co_so),
+    CONSTRAINT fk_nvcs_nguoi FOREIGN KEY (ma_nguoi_dung) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE CASCADE,
+    CONSTRAINT fk_nvcs_co_so FOREIGN KEY (ma_co_so) REFERENCES co_so_san(ma_co_so) ON DELETE CASCADE
+) ENGINE=InnoDB;
 
 -- Gói thành viên mẫu được tạo theo cơ sở trong SampleDataSeeder (gói phải thuộc một cơ sở).
 

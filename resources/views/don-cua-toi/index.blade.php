@@ -31,6 +31,7 @@
                 <div class="flex items-center gap-3">
                     <span class="font-semibold text-gray-900">{{ number_format((float) $don->tong_thanh_toan, 0, ',', '.') }} đ</span>
                     @include('partials.trang-thai-don', ['don' => $don])
+                    <span class="text-xs font-semibold text-emerald-700 hidden sm:inline">Chi tiết &rarr;</span>
                 </div>
             </a>
         @empty

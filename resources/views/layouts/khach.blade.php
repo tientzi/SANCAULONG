@@ -35,6 +35,15 @@
                                 <a href="{{ route('don-cua-toi.index') }}" class="{{ request()->routeIs('don-cua-toi.*') ? 'text-emerald-700' : 'text-gray-600' }} hover:text-emerald-600 font-medium px-3 py-2 rounded-md text-sm transition">
                                     Đơn của tôi
                                 </a>
+                                <a href="{{ route('danh-sach-cho.index') }}" class="{{ request()->routeIs('danh-sach-cho.*') ? 'text-emerald-700' : 'text-gray-600' }} hover:text-emerald-600 font-medium px-3 py-2 rounded-md text-sm transition">
+                                    Chờ sân
+                                </a>
+                                <a href="{{ route('tich-diem.index') }}" class="{{ request()->routeIs('tich-diem.*') ? 'text-emerald-700' : 'text-gray-600' }} hover:text-emerald-600 font-medium px-3 py-2 rounded-md text-sm transition">
+                                    Tích điểm
+                                </a>
+                                <a href="{{ route('ho-tro.index') }}" class="{{ request()->routeIs('ho-tro.*') ? 'text-emerald-700' : 'text-gray-600' }} hover:text-emerald-600 font-medium px-3 py-2 rounded-md text-sm transition">
+                                    Hỗ trợ
+                                </a>
                             @endif
                         @endauth
                     </nav>
@@ -50,6 +59,8 @@
                             Đăng ký
                         </a>
                     @else
+                        @include('partials.chuong-thong-bao')
+
                         <a href="{{ route('tai-khoan.show') }}" class="text-gray-700 hover:text-emerald-700 text-sm font-medium hidden sm:inline-block" title="Tài khoản của tôi">
                             Xin chào, <strong class="text-emerald-700">{{ Auth::user()->ho_ten }}</strong>
                         </a>

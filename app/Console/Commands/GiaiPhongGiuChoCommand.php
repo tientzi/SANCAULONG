@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Services\ChamSoc\DanhSachChoService;
+use App\Services\ChamSoc\NhacLichService;
 use App\Services\DatSan\KhuyenMaiService;
 use App\Services\DatSan\LichCoDinhService;
 use App\Services\DatSan\ThanhVienService;
@@ -22,8 +24,13 @@ class GiaiPhongGiuChoCommand extends Command
 
     protected $description = 'Chuyển các đơn giữ chỗ quá hạn sang HET_HAN và trả lại lượt khuyến mãi';
 
-    public function handle(KhuyenMaiService $khuyenMaiService, ThanhVienService $thanhVienService, LichCoDinhService $lichCoDinhService): int
-    {
+    public function handle(
+        KhuyenMaiService $khuyenMaiService,
+        ThanhVienService $thanhVienService,
+        LichCoDinhService $lichCoDinhService,
+        DanhSachChoService $danhSachChoService,
+        NhacLichService $nhacLichService,
+    ): int {
         // Ghi nhận các đơn sắp bị hết hạn (để biết mã khuyến mãi nào cần trả lượt).
         $maKhuyenMais = DB::table('don_dat_san')
             ->where('trang_thai', 'GIU_CHO')
@@ -49,7 +56,11 @@ class GiaiPhongGiuChoCommand extends Command
         // Lịch cố định: đồng bộ trạng thái theo đơn tháng, tạo đơn tháng sau khi còn ≤ 7 ngày.
         $lichCoDinh = $lichCoDinhService->chayDinhKy();
 
-        $this->info("Đã giải phóng khoảng {$soDon} đơn giữ chỗ quá hạn, {$soGoi} gói thành viên hết hạn, gia hạn {$lichCoDinh['giaHan']} lịch cố định.");
+        // Danh sách chờ & nhắc lịch (trước giờ chơi 30 phút, nhắc chốt hóa đơn khi hết giờ)
+        $cho = $danhSachChoService->kiemTraVaThongBao();
+        $nhac = $nhacLichService->chayDinhKy();
+
+        $this->info("Đã giải phóng khoảng {$soDon} đơn giữ chỗ, {$soGoi} gói TV, gia hạn {$lichCoDinh['giaHan']} lịch cố định, báo {$cho['daBao']} danh sách chờ, nhắc {$nhac['nhacTruocGio']} giờ chơi & {$nhac['nhacChot']} chốt đơn.");
 
         return self::SUCCESS;
     }
