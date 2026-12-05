@@ -16,6 +16,7 @@ use App\Http\Controllers\QuanTri\DashboardController;
 use App\Http\Controllers\QuanTri\DatSanQuayController;
 use App\Http\Controllers\QuanTri\DichVuController;
 use App\Http\Controllers\QuanTri\DonDatSanController;
+use App\Http\Controllers\QuanTri\KhachHangController;
 use App\Http\Controllers\QuanTri\KhoController;
 use App\Http\Controllers\QuanTri\LichCoDinhController;
 use App\Http\Controllers\QuanTri\LichKhoaSanController;
@@ -282,6 +283,15 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
         Route::get('/{tenFile}/tai-ve', [SaoLuuController::class, 'taiVe'])->where('tenFile', '[A-Za-z0-9._-]+')->name('tai-ve');
         Route::post('/{tenFile}/khoi-phuc', [SaoLuuController::class, 'khoiPhuc'])->where('tenFile', '[A-Za-z0-9._-]+')->name('khoi-phuc');
         Route::delete('/{tenFile}', [SaoLuuController::class, 'xoa'])->where('tenFile', '[A-Za-z0-9._-]+')->name('xoa');
+    });
+
+    // Quản lý khách hàng (Chăm sóc khách hàng)
+    Route::prefix('khach-hang')->name('khach-hang.')->middleware('quyen:cham_soc.xu_ly')->group(function () {
+        Route::get('/', [KhachHangController::class, 'index'])->name('index');
+        Route::get('/{khachHang}', [KhachHangController::class, 'show'])->whereNumber('khachHang')->name('show');
+        Route::put('/{khachHang}', [KhachHangController::class, 'update'])->whereNumber('khachHang')->name('update');
+        Route::post('/{khachHang}/doi-trang-thai', [KhachHangController::class, 'doiTrangThai'])->whereNumber('khachHang')->name('doi-trang-thai');
+        Route::post('/{khachHang}/dieu-chinh-diem', [KhachHangController::class, 'dieuChinhDiem'])->whereNumber('khachHang')->name('dieu-chinh-diem');
     });
 
     // Hạng/Phần thưởng Loyalty

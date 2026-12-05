@@ -76,6 +76,12 @@ class NhatKyKiemToan extends Model
 
     public const NHAN_VIEN_DAT_LAI_MAT_KHAU = 'NHAN_VIEN_DAT_LAI_MAT_KHAU';
 
+    public const KHACH_HANG_SUA = 'KHACH_HANG_SUA';
+
+    public const KHACH_HANG_DOI_TRANG_THAI = 'KHACH_HANG_DOI_TRANG_THAI';
+
+    public const KHACH_HANG_DIEU_CHINH_DIEM = 'KHACH_HANG_DIEU_CHINH_DIEM';
+
     protected $table = 'nhat_ky_kiem_toan';
 
     protected $primaryKey = 'ma_nhat_ky';
