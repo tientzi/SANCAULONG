@@ -133,6 +133,12 @@ class NguoiDung extends Authenticatable
         return $this->hasRole(VaiTro::ADMIN, VaiTro::OWNER, VaiTro::STAFF, VaiTro::CASHIER);
     }
 
+    /** Bộ nhớ đệm quyền trong phạm vi 1 request để tránh N+1 khi render sidebar/tab. */
+    private ?array $cacheMaQuyens = null;
+
+    /** Bộ nhớ đệm danh sách cơ sở phụ trách trong phạm vi 1 request. */
+    private ?array $cacheCoSoDuocGan = null;
+
     /** Kiểm tra quyền động theo bảng vai_tro_quyen (ADMIN luôn có mọi quyền). */
     public function coQuyen(string ...$maCodes): bool
     {
@@ -144,18 +150,33 @@ class NguoiDung extends Authenticatable
             return false;
         }
 
-        return $this->vaiTro->quyens()->whereIn('quyen.ma_code', $maCodes)->exists();
+        if ($this->cacheMaQuyens === null) {
+            $codes = $this->vaiTro->quyens()->pluck('quyen.ma_code')->all();
+            $this->cacheMaQuyens = array_fill_keys($codes, true);
+        }
+
+        foreach ($maCodes as $code) {
+            if (isset($this->cacheMaQuyens[$code])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Danh sách mã cơ sở được gán cho nhân sự (hợp nhất nhan_vien_co_so và cột ma_co_so cũ). */
     public function danhSachMaCoSoDuocGan(): array
     {
+        if ($this->cacheCoSoDuocGan !== null) {
+            return $this->cacheCoSoDuocGan;
+        }
+
         $ids = $this->coSoPhuTrachs()->pluck('co_so_san.ma_co_so')->map(fn ($id) => (int) $id)->all();
         if ($this->ma_co_so !== null) {
             $ids[] = (int) $this->ma_co_so;
         }
 
-        return array_values(array_unique($ids));
+        return $this->cacheCoSoDuocGan = array_values(array_unique($ids));
     }
 
     /**
