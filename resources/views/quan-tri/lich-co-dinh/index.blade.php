@@ -17,13 +17,6 @@
         </p>
     </div>
 
-    @if ($errors->any())
-        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-            @foreach ($errors->all() as $loi)
-                <div>{{ $loi }}</div>
-            @endforeach
-        </div>
-    @endif
 
     @if ($sans->isNotEmpty())
         <form method="POST" action="{{ route('quan-tri.lich-co-dinh.store') }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
@@ -118,7 +111,7 @@
                         </td>
                         <td class="px-5 py-3 text-right">
                             @if (in_array($lich->trang_thai, ['CHO_THANH_TOAN', 'HOAT_DONG'], true))
-                                <form method="POST" action="{{ route('quan-tri.lich-co-dinh.dung', $lich) }}" class="inline-flex gap-1" onsubmit="return confirm('Dừng lịch cố định này? Tháng đang chờ đóng tiền sẽ bị hủy.');">
+                                <form method="POST" action="{{ route('quan-tri.lich-co-dinh.dung', $lich) }}" class="inline-flex gap-1" data-confirm="Dừng lịch cố định này? Đơn tháng đang chờ đóng tiền (nếu có) sẽ bị hủy." data-confirm-title="Xác nhận dừng lịch cố định" data-confirm-btn="Dừng lịch" data-confirm-variant="danger">
                                     @csrf
                                     <input name="ly_do" required maxlength="500" placeholder="Lý do" aria-label="Lý do dừng" class="w-28 px-2 py-1 border border-gray-300 rounded text-xs">
                                     <button type="submit" class="text-rose-600 hover:text-rose-800 text-xs font-semibold cursor-pointer">Dừng lịch</button>

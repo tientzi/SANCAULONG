@@ -257,7 +257,23 @@
 
             {{-- Hủy đơn --}}
             @if ($coTheHuy)
-                <form method="POST" action="{{ route('don-cua-toi.huy', $don) }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-3" onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn {{ $don->ma_don_code }}?');">
+                @php
+                    $soTienDaTraHuy = isset($daTra) ? (float) $daTra : (float) $don->tongDaTra();
+                    $thongTinHoan = $soTienDaTraHuy > 0
+                        ? 'Số tiền bạn đã thanh toán ('.$tien($soTienDaTraHuy).') sẽ được sân hoàn lại theo quy định.'
+                        : 'Đơn chưa phát sinh thanh toán, hủy đơn sẽ giải phóng ngay khung giờ sân.';
+                @endphp
+                <form
+                    method="POST"
+                    action="{{ route('don-cua-toi.huy', $don) }}"
+                    class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-3"
+                    data-confirm="Bạn chắc chắn muốn hủy đơn {{ $don->ma_don_code }}? Thao tác này không thể hoàn tác."
+                    data-confirm-title="Xác nhận hủy đơn đặt sân"
+                    data-confirm-btn="Xác nhận hủy đơn"
+                    data-confirm-variant="danger"
+                    data-confirm-reason-field="ly_do_huy"
+                    data-confirm-extra="{{ $thongTinHoan }}"
+                >
                     @csrf
                     <h2 class="font-semibold text-gray-800">Hủy đơn</h2>
                     <p class="text-xs text-gray-500">Được tự hủy đến trước giờ chơi {{ \App\Services\DatSan\HuyDonService::SO_PHUT_TOI_THIEU_TRUOC_GIO_CHOI }} phút. Tiền bạn đã trả (nếu có) sẽ được sân chuyển khoản hoàn lại.</p>

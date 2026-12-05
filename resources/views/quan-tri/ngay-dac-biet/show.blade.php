@@ -69,7 +69,7 @@
                     action="{{ route('quan-tri.ngay-dac-biet.destroy', $ngayDacBiet) }}"
                     method="POST"
                     class="inline"
-                    onsubmit="return confirm('{{ $laNgayDaQua ? 'Ngày này đã qua trong quá khứ. Bạn có chắc muốn NGỪNG HOẠT ĐỘNG để bảo toàn dữ liệu?' : 'Bạn có chắc chắn muốn XÓA HẲN ngày đặc biệt này? Thao tác không thể hoàn tác.' }}');"
+                    data-confirm="{{ $laNgayDaQua ? 'Ngày này đã qua trong quá khứ. Bạn có chắc muốn NGỪNG HOẠT ĐỘNG để bảo toàn dữ liệu?' : 'Bạn có chắc chắn muốn XÓA HẲN ngày đặc biệt này? Thao tác không thể hoàn tác.' }}" data-confirm-title="{{ $laNgayDaQua ? 'Xác nhận ngừng hoạt động' : 'Xác nhận xóa ngày đặc biệt' }}" data-confirm-btn="{{ $laNgayDaQua ? 'Ngừng hoạt động' : 'Xóa hẳn' }}" data-confirm-variant="danger"
                 >
                     @csrf
                     @method('DELETE')

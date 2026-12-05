@@ -4,8 +4,10 @@
 
 @section('noi-dung')
 @php
-    $thuTrongTuan = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
     $daChon = collect(old('o', []));
+    $homNayStr = now()->toDateString();
+    $ngayMaiStr = now()->addDay()->toDateString();
+    $ngayToiDaStr = now()->addDays(\App\Services\DatSan\DatSanService::SO_NGAY_DAT_TRUOC_TOI_DA)->toDateString();
 @endphp
 <div class="space-y-6">
     <div>
@@ -13,21 +15,13 @@
         <p class="text-sm text-gray-500 mt-1">Cho khách gọi điện hoặc đến trực tiếp. Đơn được giữ chỗ; thu tiền (cọc tối thiểu 50%) ở trang chi tiết đơn để chốt.</p>
     </div>
 
-    @if ($errors->any())
-        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-            @foreach ($errors->all() as $loi)
-                <div>{{ $loi }}</div>
-            @endforeach
-        </div>
-    @endif
-
     @if (! $coSo)
         <div class="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-500">
             Bạn chưa được gắn với cơ sở nào đang hoạt động. Liên hệ chủ sân / quản trị viên.
         </div>
     @else
-        <form method="GET" action="{{ route('quan-tri.dat-san-quay.index') }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
+        <form method="GET" action="{{ route('quan-tri.dat-san-quay.index') }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-5">
                 <label for="ma_co_so" class="block text-xs font-semibold text-gray-600 mb-1">Cơ sở</label>
                 <select id="ma_co_so" name="ma_co_so" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white" onchange="this.form.submit()">
                     @foreach ($danhSachCoSo as $cs)
@@ -35,16 +29,28 @@
                     @endforeach
                 </select>
             </div>
-            <div>
-                <label for="ngay" class="block text-xs font-semibold text-gray-600 mb-1">Ngày chơi</label>
-                <select id="ngay" name="ngay" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white" onchange="this.form.submit()">
-                    @foreach ($cacNgay as $d)
-                        <option value="{{ $d->toDateString() }}" @selected($d->toDateString() === $ngay)>{{ $thuTrongTuan[$d->dayOfWeek] }} {{ $d->format('d/m/Y') }}{{ $d->isToday() ? ' (hôm nay)' : '' }}</option>
-                    @endforeach
-                </select>
+            <div class="sm:col-span-5">
+                <div class="flex items-center justify-between mb-1">
+                    <label for="ngay" class="block text-xs font-semibold text-gray-600">Ngày chơi</label>
+                    <div class="flex items-center gap-1.5 text-[11px]">
+                        <button type="button" onclick="const el=document.getElementById('ngay'); el.value='{{ $homNayStr }}'; el.form.submit();" class="px-2 py-0.5 rounded border {{ $ngay === $homNayStr ? 'bg-emerald-600 text-white border-emerald-600 font-semibold' : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100' }} cursor-pointer">Hôm nay</button>
+                        <button type="button" onclick="const el=document.getElementById('ngay'); el.value='{{ $ngayMaiStr }}'; el.form.submit();" class="px-2 py-0.5 rounded border {{ $ngay === $ngayMaiStr ? 'bg-emerald-600 text-white border-emerald-600 font-semibold' : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100' }} cursor-pointer">Ngày mai</button>
+                    </div>
+                </div>
+                <input
+                    type="date"
+                    id="ngay"
+                    name="ngay"
+                    value="{{ $ngay }}"
+                    min="{{ $homNayStr }}"
+                    max="{{ $ngayToiDaStr }}"
+                    required
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                    onchange="this.form.submit()"
+                >
             </div>
-            <div class="flex items-end">
-                <button type="submit" class="w-full bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg text-sm font-medium cursor-pointer">Xem lịch sân</button>
+            <div class="sm:col-span-2">
+                <button type="submit" class="w-full bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg text-sm font-medium cursor-pointer">Xem lịch</button>
             </div>
         </form>
 
@@ -60,7 +66,7 @@
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
                 <div>
                     <label for="so_dien_thoai" class="block text-xs font-semibold text-gray-600 mb-1">SĐT khách <span class="text-red-500">*</span></label>
-                    <input id="so_dien_thoai" name="so_dien_thoai" required inputmode="tel" value="{{ old('so_dien_thoai') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono" placeholder="09xxxxxxxx">
+                    <input id="so_dien_thoai" name="so_dien_thoai" type="tel" required inputmode="numeric" maxlength="11" pattern="0[0-9]{9,10}" data-format="phone" data-format-msg="Số điện thoại khách phải gồm 10–11 chữ số và bắt đầu bằng số 0." value="{{ old('so_dien_thoai') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono" placeholder="09xxxxxxxx">
                 </div>
                 <div>
                     <label for="ho_ten" class="block text-xs font-semibold text-gray-600 mb-1">Họ tên (bắt buộc nếu khách mới)</label>

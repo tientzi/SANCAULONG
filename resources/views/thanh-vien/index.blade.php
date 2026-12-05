@@ -61,7 +61,7 @@
                                 <div class="text-sm text-emerald-700">Hiệu lực {{ $dk->tu_ngay->format('d/m/Y') }} → {{ $dk->den_ngay->format('d/m/Y') }}</div>
                             @elseif ($dk->trang_thai === 'CHO_THANH_TOAN')
                                 <div class="text-sm text-gray-500">Gói được kích hoạt khi sân xác nhận đã nhận đủ phí (chuyển khoản hoặc trả tại quầy).</div>
-                                <form method="POST" action="{{ route('thanh-vien.huy', $dk) }}" onsubmit="return confirm('Hủy đăng ký này?');">
+                                <form method="POST" action="{{ route('thanh-vien.huy', $dk) }}" data-confirm="Bạn chắc chắn muốn hủy yêu cầu đăng ký gói thành viên này?" data-confirm-title="Xác nhận hủy đăng ký" data-confirm-btn="Hủy đăng ký" data-confirm-variant="danger">
                                     @csrf
                                     <button type="submit" class="text-rose-600 hover:text-rose-800 text-sm font-medium cursor-pointer">Hủy đăng ký</button>
                                 </form>

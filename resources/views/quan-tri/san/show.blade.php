@@ -49,7 +49,7 @@
                     action="{{ route('quan-tri.san.destroy', [$coSo, $san]) }}"
                     method="POST"
                     class="inline"
-                    onsubmit="return confirm('Bạn có chắc chắn muốn {{ $san->trang_thai === 'HOAT_DONG' ? 'ngừng hoạt động' : 'kích hoạt lại hoạt động' }} sân này?');"
+                    data-confirm="Bạn có chắc chắn muốn {{ $san->trang_thai === 'HOAT_DONG' ? 'ngừng hoạt động' : 'kích hoạt lại hoạt động' }} sân này?" data-confirm-title="Xác nhận đổi trạng thái sân" data-confirm-btn="{{ $san->trang_thai === 'HOAT_DONG' ? 'Ngừng hoạt động' : 'Kích hoạt lại' }}" data-confirm-variant="{{ $san->trang_thai === 'HOAT_DONG' ? 'danger' : 'primary' }}"
                 >
                     @csrf
                     @method('DELETE')

@@ -9,13 +9,6 @@
         <h2 class="text-2xl font-bold text-gray-800 mt-1">Chỉnh sửa nhân viên: {{ $nhanVien->ho_ten }}</h2>
     </div>
 
-    @if ($errors->any())
-        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 space-y-1">
-            @foreach ($errors->all() as $loi)
-                <div>{{ $loi }}</div>
-            @endforeach
-        </div>
-    @endif
 
     <form method="POST" action="{{ route('quan-tri.nhan-vien.update', $nhanVien) }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-4">
         @csrf

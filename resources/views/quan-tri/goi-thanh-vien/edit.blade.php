@@ -10,13 +10,6 @@
         <p class="text-sm text-gray-500 mt-1">Cơ sở: <strong>{{ $goi->coSo?->ten_co_so }}</strong> (không đổi được). Đổi phí chỉ áp cho đăng ký mới; đăng ký cũ giữ mức phí đã chốt.</p>
     </div>
 
-    @if ($errors->any())
-        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-            @foreach ($errors->all() as $loi)
-                <div>{{ $loi }}</div>
-            @endforeach
-        </div>
-    @endif
 
     <form method="POST" action="{{ route('quan-tri.goi-thanh-vien.update', $goi) }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
         @csrf

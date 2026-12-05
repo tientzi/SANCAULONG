@@ -29,13 +29,6 @@
         </div>
     </div>
 
-    @if ($errors->any())
-        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-            @foreach ($errors->all() as $loi)
-                <div>{{ $loi }}</div>
-            @endforeach
-        </div>
-    @endif
 
     {{-- Bộ lọc: một hàng phía trên --}}
     <form method="GET" action="{{ route('quan-tri.bao-cao-doanh-thu.index') }}" class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">

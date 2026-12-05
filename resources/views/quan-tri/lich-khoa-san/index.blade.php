@@ -10,13 +10,6 @@
         <p class="text-sm text-gray-500 mt-1">Khóa sân để bảo trì hoặc tổ chức sự kiện. Không khóa được khoảng giờ đã có khách đặt — hãy hủy hoặc chuyển đơn của khách trước.</p>
     </div>
 
-    @if ($errors->any())
-        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-            @foreach ($errors->all() as $loi)
-                <div>{{ $loi }}</div>
-            @endforeach
-        </div>
-    @endif
 
     @if ($coTheSua && $sans->isNotEmpty())
         <form method="POST" action="{{ route('quan-tri.lich-khoa-san.store') }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-4 items-end">
@@ -80,7 +73,7 @@
                         <td class="px-5 py-3">{{ $khoa->ly_do }}</td>
                         <td class="px-5 py-3 text-right">
                             @if ($coTheSua && $khoa->ngay->toDateString() >= now()->toDateString())
-                                <form method="POST" action="{{ route('quan-tri.lich-khoa-san.destroy', $khoa) }}" onsubmit="return confirm('Mở khóa sân này?');">
+                                <form method="POST" action="{{ route('quan-tri.lich-khoa-san.destroy', $khoa) }}" data-confirm="Bạn chắc chắn muốn mở khóa lại khung giờ sân này?" data-confirm-title="Xác nhận mở khóa sân" data-confirm-btn="Mở khóa sân" data-confirm-variant="primary">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="text-rose-600 hover:text-rose-800 text-sm font-medium cursor-pointer">Mở khóa</button>

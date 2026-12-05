@@ -4,14 +4,16 @@
 
 @section('noi-dung')
 @php
-    $thuTrongTuan = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
     $daChon = collect(old('o', []));
+    $homNayStr = now()->toDateString();
+    $ngayMaiStr = now()->addDay()->toDateString();
+    $ngayToiDaStr = now()->addDays(\App\Services\DatSan\DatSanService::SO_NGAY_DAT_TRUOC_TOI_DA)->toDateString();
 @endphp
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
     <div>
         <h1 class="text-2xl font-bold text-gray-800">Đặt sân cầu lông</h1>
-        <p class="text-sm text-gray-500 mt-1">Chọn cơ sở và ngày, bấm vào các ô trống (mỗi ô 30 phút) rồi giữ chỗ. Sân được giữ {{ \App\Services\DatSan\DatSanService::SO_PHUT_GIU_CHO }} phút để bạn thanh toán.</p>
+        <p class="text-sm text-gray-500 mt-1">Chọn cơ sở và ngày chơi, chọn khung giờ (có thể chọn nhiều khung giờ trong ngày) rồi giữ chỗ. Sân được giữ {{ \App\Services\DatSan\DatSanService::SO_PHUT_GIU_CHO }} phút để bạn thanh toán.</p>
     </div>
 
     @include('partials.thong-bao')
@@ -19,9 +21,9 @@
     @if (! $coSo)
         <div class="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-500">Hiện chưa có cơ sở nào nhận đặt sân.</div>
     @else
-        {{-- Chọn cơ sở + ngày --}}
-        <form method="GET" action="{{ route('dat-san.index') }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
+        {{-- Chọn cơ sở + ngày bằng lịch Calendar --}}
+        <form method="GET" action="{{ route('dat-san.index') }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-5">
                 <label for="ma_co_so" class="block text-xs font-semibold text-gray-600 mb-1">Cơ sở</label>
                 <select id="ma_co_so" name="ma_co_so" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white" onchange="this.form.submit()">
                     @foreach ($danhSachCoSo as $cs)
@@ -29,18 +31,28 @@
                     @endforeach
                 </select>
             </div>
-            <div>
-                <label for="ngay" class="block text-xs font-semibold text-gray-600 mb-1">Ngày chơi</label>
-                <select id="ngay" name="ngay" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white" onchange="this.form.submit()">
-                    @foreach ($cacNgay as $d)
-                        <option value="{{ $d->toDateString() }}" @selected($d->toDateString() === $ngay)>
-                            {{ $thuTrongTuan[$d->dayOfWeek] }} {{ $d->format('d/m/Y') }}{{ $d->isToday() ? ' (hôm nay)' : '' }}
-                        </option>
-                    @endforeach
-                </select>
+            <div class="sm:col-span-5">
+                <div class="flex items-center justify-between mb-1">
+                    <label for="ngay" class="block text-xs font-semibold text-gray-600">Ngày chơi</label>
+                    <div class="flex items-center gap-1.5 text-[11px]">
+                        <button type="button" onclick="const el=document.getElementById('ngay'); el.value='{{ $homNayStr }}'; el.form.submit();" class="px-2 py-0.5 rounded border {{ $ngay === $homNayStr ? 'bg-emerald-600 text-white border-emerald-600 font-semibold' : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100' }} cursor-pointer">Hôm nay</button>
+                        <button type="button" onclick="const el=document.getElementById('ngay'); el.value='{{ $ngayMaiStr }}'; el.form.submit();" class="px-2 py-0.5 rounded border {{ $ngay === $ngayMaiStr ? 'bg-emerald-600 text-white border-emerald-600 font-semibold' : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100' }} cursor-pointer">Ngày mai</button>
+                    </div>
+                </div>
+                <input
+                    type="date"
+                    id="ngay"
+                    name="ngay"
+                    value="{{ $ngay }}"
+                    min="{{ $homNayStr }}"
+                    max="{{ $ngayToiDaStr }}"
+                    required
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                    onchange="this.form.submit()"
+                >
             </div>
-            <div class="flex items-end">
-                <button type="submit" class="w-full bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg text-sm font-medium cursor-pointer">Xem lịch sân</button>
+            <div class="sm:col-span-2">
+                <button type="submit" class="w-full bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg text-sm font-medium cursor-pointer">Xem lịch</button>
             </div>
         </form>
 

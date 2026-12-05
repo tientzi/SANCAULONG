@@ -16,13 +16,6 @@
         <a href="{{ route('quan-tri.dang-ky-thanh-vien.index') }}" class="inline-flex justify-center bg-white border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg text-sm font-medium">Đăng ký thành viên &rarr;</a>
     </div>
 
-    @if ($errors->any())
-        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-            @foreach ($errors->all() as $loi)
-                <div>{{ $loi }}</div>
-            @endforeach
-        </div>
-    @endif
 
     @if ($coTheSua && $danhSachCoSo->isNotEmpty())
         <form method="POST" action="{{ route('quan-tri.goi-thanh-vien.store') }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-4 items-end">

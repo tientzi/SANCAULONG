@@ -24,18 +24,14 @@
         </p>
     </div>
 
-    @if (session('loi'))
-        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ session('loi') }}</div>
-    @endif
     @if (! empty($loiXemTruoc))
-        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ $loiXemTruoc }}</div>
-    @endif
-    @if ($errors->any())
-        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 space-y-1">
-            @foreach ($errors->all() as $loi)
-                <div>{{ $loi }}</div>
-            @endforeach
-        </div>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                if (typeof window.hienThongBao === 'function') {
+                    window.hienThongBao(@json($loiXemTruoc, JSON_UNESCAPED_UNICODE), 'loi', 'Không thể đổi lịch');
+                }
+            });
+        </script>
     @endif
 
     {{-- Thông tin lịch hiện tại --}}

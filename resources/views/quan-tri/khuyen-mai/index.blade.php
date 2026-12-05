@@ -186,7 +186,7 @@
                                             action="{{ route('quan-tri.khuyen-mai.destroy', $km) }}"
                                             method="POST"
                                             class="inline"
-                                            onsubmit="return confirm('Bạn có chắc chắn muốn {{ $km->dang_hoat_dong ? 'ngừng hoạt động' : 'kích hoạt lại' }} mã \'{{ $km->ma_code }}\'?');"
+                                            data-confirm="Bạn có chắc chắn muốn {{ $km->dang_hoat_dong ? 'ngừng hoạt động' : 'kích hoạt lại' }} mã '{{ $km->ma_code }}'?" data-confirm-title="Xác nhận đổi trạng thái khuyến mãi" data-confirm-btn="{{ $km->dang_hoat_dong ? 'Ngừng hoạt động' : 'Kích hoạt lại' }}" data-confirm-variant="{{ $km->dang_hoat_dong ? 'warning' : 'primary' }}"
                                         >
                                             @csrf
                                             @method('DELETE')

@@ -120,5 +120,9 @@
             <p>&copy; {{ date('Y') }} Sân Cầu Lông Ngôi Sao. Hệ thống quản lý và đặt sân cầu lông chuyên nghiệp.</p>
         </div>
     </footer>
+
+    @include('partials.toast-thong-bao')
+    @include('partials.modal-xac-nhan')
+    @include('partials.rang-buoc-form')
 </body>
 </html>

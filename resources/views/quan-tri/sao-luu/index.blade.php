@@ -48,7 +48,7 @@
                                     <button type="submit" class="w-full py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-xs font-semibold cursor-pointer">Xác nhận khôi phục</button>
                                 </form>
                             </details>
-                            <form method="POST" action="{{ route('quan-tri.sao-luu.xoa', $item['ten_file']) }}" class="inline" onsubmit="return confirm('Xóa vĩnh viễn tệp sao lưu này?');">
+                            <form method="POST" action="{{ route('quan-tri.sao-luu.xoa', $item['ten_file']) }}" class="inline" data-confirm="Bạn chắc chắn muốn xóa vĩnh viễn tệp sao lưu '{{ $item['ten_file'] }}'? Thao tác không thể hoàn tác." data-confirm-title="Xác nhận xóa tệp sao lưu" data-confirm-btn="Xóa vĩnh viễn" data-confirm-variant="danger">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="inline-flex px-2.5 py-1 rounded bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium cursor-pointer">Xóa</button>

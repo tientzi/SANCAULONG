@@ -35,7 +35,7 @@
                 <form action="{{ route('quan-tri.khuyen-mai.destroy', $khuyenMai) }}" 
                       method="POST" 
                       class="inline"
-                      onsubmit="return confirm('Bạn có chắc muốn {{ $khuyenMai->dang_hoat_dong ? 'tạm ngừng' : 'kích hoạt lại' }} khuyến mãi này không?');">
+                      data-confirm="Bạn có chắc muốn {{ $khuyenMai->dang_hoat_dong ? 'tạm ngừng' : 'kích hoạt lại' }} khuyến mãi này không?" data-confirm-title="Xác nhận đổi trạng thái khuyến mãi" data-confirm-btn="{{ $khuyenMai->dang_hoat_dong ? 'Tạm ngừng' : 'Kích hoạt lại' }}" data-confirm-variant="{{ $khuyenMai->dang_hoat_dong ? 'warning' : 'primary' }}">
                     @csrf
                     @method('DELETE')
                     @if($khuyenMai->dang_hoat_dong)

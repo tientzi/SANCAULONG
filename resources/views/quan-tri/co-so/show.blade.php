@@ -44,7 +44,10 @@
                     action="{{ route('quan-tri.co-so.destroy', $coSo) }}"
                     method="POST"
                     class="inline"
-                    onsubmit="return confirm('Bạn có chắc chắn muốn {{ $coSo->dang_hoat_dong ? 'ngừng hoạt động' : 'kích hoạt lại' }} cơ sở này?');"
+                    data-confirm="Bạn có chắc chắn muốn {{ $coSo->dang_hoat_dong ? 'ngừng hoạt động' : 'kích hoạt lại' }} cơ sở này?"
+                    data-confirm-title="Xác nhận đổi trạng thái cơ sở"
+                    data-confirm-btn="{{ $coSo->dang_hoat_dong ? 'Ngừng hoạt động' : 'Kích hoạt lại' }}"
+                    data-confirm-variant="{{ $coSo->dang_hoat_dong ? 'danger' : 'primary' }}"
                 >
                     @csrf
                     @method('DELETE')

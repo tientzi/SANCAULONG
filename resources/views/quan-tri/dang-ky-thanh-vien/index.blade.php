@@ -16,13 +16,6 @@
         <a href="{{ route('quan-tri.goi-thanh-vien.index') }}" class="inline-flex justify-center bg-white border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg text-sm font-medium">Quản lý gói &rarr;</a>
     </div>
 
-    @if ($errors->any())
-        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-            @foreach ($errors->all() as $loi)
-                <div>{{ $loi }}</div>
-            @endforeach
-        </div>
-    @endif
 
     @if ($danhSachGoi->isNotEmpty())
         <form method="POST" action="{{ route('quan-tri.dang-ky-thanh-vien.store') }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
@@ -92,7 +85,7 @@
                         <td class="px-5 py-3">{{ $tenTrangThai[$dk->trang_thai] ?? $dk->trang_thai }}</td>
                         <td class="px-5 py-3 text-right whitespace-nowrap">
                             @if ($dk->trang_thai === 'CHO_THANH_TOAN')
-                                <form method="POST" action="{{ route('quan-tri.dang-ky-thanh-vien.xac-nhan', $dk) }}" class="inline-flex gap-1 items-center" onsubmit="return confirm('Đã nhận đủ {{ $tien($dk->muc_phi_da_chot) }}?');">
+                                <form method="POST" action="{{ route('quan-tri.dang-ky-thanh-vien.xac-nhan', $dk) }}" class="inline-flex gap-1 items-center" data-confirm="Xác nhận đã nhận đủ {{ $tien($dk->muc_phi_da_chot) }} phí thành viên?" data-confirm-title="Xác nhận thu phí thành viên" data-confirm-btn="Đã nhận đủ tiền" data-confirm-variant="primary">
                                     @csrf
                                     <select name="phuong_thuc" aria-label="Phương thức" class="px-2 py-1 border border-gray-300 rounded text-xs bg-white">
                                         <option value="TIEN_MAT">Tiền mặt</option>
@@ -101,7 +94,7 @@
                                     <input name="ma_giao_dich" maxlength="100" placeholder="Mã GD" aria-label="Mã giao dịch" class="w-20 px-2 py-1 border border-gray-300 rounded text-xs font-mono">
                                     <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Đã thu phí</button>
                                 </form>
-                                <form method="POST" action="{{ route('quan-tri.dang-ky-thanh-vien.huy', $dk) }}" class="inline" onsubmit="return confirm('Hủy đăng ký này?');">
+                                <form method="POST" action="{{ route('quan-tri.dang-ky-thanh-vien.huy', $dk) }}" class="inline" data-confirm="Bạn chắc chắn muốn hủy yêu cầu đăng ký thành viên này?" data-confirm-title="Xác nhận hủy đăng ký" data-confirm-btn="Hủy đăng ký" data-confirm-variant="danger">
                                     @csrf
                                     <button type="submit" class="text-rose-600 hover:text-rose-800 text-xs font-semibold ml-2 cursor-pointer">Hủy</button>
                                 </form>

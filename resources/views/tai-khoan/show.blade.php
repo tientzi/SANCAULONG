@@ -33,13 +33,13 @@
                 @if (empty($user->so_dien_thoai))
                     <div class="sm:col-span-2">
                         <label for="so_dien_thoai" class="block text-xs font-semibold text-gray-600 mb-1">Số điện thoại (tùy chọn)</label>
-                        <input id="so_dien_thoai" name="so_dien_thoai" type="tel" maxlength="20" value="{{ old('so_dien_thoai') }}" placeholder="VD: 0912345678" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                        <input id="so_dien_thoai" name="so_dien_thoai" type="tel" inputmode="numeric" maxlength="11" pattern="0[0-9]{9,10}" data-format="phone" data-format-msg="Số điện thoại phải gồm 10–11 chữ số và bắt đầu bằng số 0." value="{{ old('so_dien_thoai') }}" placeholder="VD: 0912345678" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
                     </div>
                 @endif
                 @if ($user->isCustomer())
                     <div>
                         <label for="ngay_sinh" class="block text-xs font-semibold text-gray-600 mb-1">Ngày sinh</label>
-                        <input id="ngay_sinh" name="ngay_sinh" type="date" value="{{ old('ngay_sinh', $hoSo?->ngay_sinh?->toDateString()) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                        <input id="ngay_sinh" name="ngay_sinh" type="date" max="{{ now()->subDay()->toDateString() }}" value="{{ old('ngay_sinh', $hoSo?->ngay_sinh?->toDateString()) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
                     </div>
                     <div>
                         <label for="gioi_tinh" class="block text-xs font-semibold text-gray-600 mb-1">Giới tính</label>

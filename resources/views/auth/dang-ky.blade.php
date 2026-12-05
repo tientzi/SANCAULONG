@@ -43,6 +43,11 @@
                     id="so_dien_thoai"
                     value="{{ old('so_dien_thoai') }}"
                     required
+                    inputmode="numeric"
+                    maxlength="11"
+                    pattern="0[0-9]{9,10}"
+                    data-format="phone"
+                    data-format-msg="Số điện thoại phải gồm 10–11 chữ số và bắt đầu bằng số 0."
                     placeholder="ví dụ: 0912345678 (10 số bắt đầu bằng 0)"
                     class="w-full px-4 py-2.5 rounded-lg border @error('so_dien_thoai') border-red-500 bg-red-50/30 @else border-gray-300 @enderror focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm text-gray-900"
                 >
@@ -80,6 +85,7 @@
                     name="mat_khau"
                     id="mat_khau"
                     required
+                    minlength="8"
                     autocomplete="new-password"
                     placeholder="Tối thiểu 8 ký tự"
                     class="w-full px-4 py-2.5 rounded-lg border @error('mat_khau') border-red-500 bg-red-50/30 @else border-gray-300 @enderror focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm text-gray-900"
@@ -99,6 +105,7 @@
                     name="mat_khau_confirmation"
                     id="mat_khau_confirmation"
                     required
+                    minlength="8"
                     autocomplete="new-password"
                     placeholder="Nhập lại mật khẩu ở trên"
                     class="w-full px-4 py-2.5 rounded-lg border @error('mat_khau_confirmation') border-red-500 bg-red-50/30 @else border-gray-300 @enderror focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition text-sm text-gray-900"

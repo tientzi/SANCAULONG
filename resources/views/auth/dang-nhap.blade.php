@@ -10,10 +10,6 @@
             <p class="text-sm text-gray-500 mt-2">Nhập email hoặc số điện thoại để tiếp tục</p>
         </div>
 
-        @if (session('thanh_cong'))
-            <div class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('thanh_cong') }}</div>
-        @endif
-
         <form action="{{ route('dang-nhap.xu-ly') }}" method="POST" class="space-y-5">
             @csrf
 

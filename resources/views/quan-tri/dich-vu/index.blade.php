@@ -13,13 +13,6 @@
         <p class="text-sm text-gray-500 mt-1">Thuê vợt, thuê đèn, dụng cụ đi kèm theo cơ sở (không quản lý tồn kho). Tiền dịch vụ tách riêng, không áp mã giảm giá tiền sân.</p>
     </div>
 
-    @if ($errors->any())
-        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 space-y-1">
-            @foreach ($errors->all() as $loi)
-                <div>{{ $loi }}</div>
-            @endforeach
-        </div>
-    @endif
 
     @if ($coQuyenSua && $danhSachCoSo->isNotEmpty())
         <form method="POST" action="{{ route('quan-tri.dich-vu.store') }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-4">

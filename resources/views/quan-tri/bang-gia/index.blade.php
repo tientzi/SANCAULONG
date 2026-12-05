@@ -212,7 +212,7 @@
                                                             <form action="{{ route('quan-tri.bang-gia.destroy', [$coSo, $san, $gia]) }}" 
                                                                   method="POST" 
                                                                   class="inline"
-                                                                  onsubmit="return confirm('Bạn có chắc muốn {{ $gia->dang_hoat_dong ? 'tạm ngừng' : 'kích hoạt lại' }} khung giá {{ $gia->gio_bat_dau_hien_thi }} - {{ $gia->gio_ket_thuc_hien_thi }}?');">
+                                                                  data-confirm="Bạn có chắc muốn {{ $gia->dang_hoat_dong ? 'tạm ngừng' : 'kích hoạt lại' }} khung giá {{ $gia->gio_bat_dau_hien_thi }} - {{ $gia->gio_ket_thuc_hien_thi }}?" data-confirm-title="Xác nhận đổi trạng thái khung giá" data-confirm-btn="{{ $gia->dang_hoat_dong ? 'Tạm ngừng' : 'Kích hoạt lại' }}" data-confirm-variant="{{ $gia->dang_hoat_dong ? 'warning' : 'primary' }}">
                                                                 @csrf
                                                                 @method('DELETE')
                                                                 <button type="submit" 

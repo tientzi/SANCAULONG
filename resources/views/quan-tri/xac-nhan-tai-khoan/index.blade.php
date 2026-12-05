@@ -48,12 +48,12 @@
                         <td class="px-5 py-3 font-mono">{{ $nd->so_dien_thoai }}</td>
                         <td class="px-5 py-3">{{ $nd->email }}</td>
                         <td class="px-5 py-3 text-right whitespace-nowrap space-x-2">
-                            <form method="POST" action="{{ route('quan-tri.xac-nhan-tai-khoan.xac-nhan', $nd) }}" class="inline" onsubmit="return confirm('Đã gọi và đúng chủ số {{ $nd->so_dien_thoai }}?');">
+                            <form method="POST" action="{{ route('quan-tri.xac-nhan-tai-khoan.xac-nhan', $nd) }}" class="inline" data-confirm="Xác nhận đã gọi điện kiểm tra và đúng chủ số điện thoại {{ $nd->so_dien_thoai }}?" data-confirm-title="Xác nhận tài khoản" data-confirm-btn="Xác nhận hợp lệ" data-confirm-variant="primary">
                                 @csrf
                                 <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Xác nhận</button>
                             </form>
                             @if ($loai === 'cho-kich-hoat')
-                                <form method="POST" action="{{ route('quan-tri.xac-nhan-tai-khoan.tu-choi', $nd) }}" class="inline" onsubmit="return confirm('Từ chối yêu cầu này?');">
+                                <form method="POST" action="{{ route('quan-tri.xac-nhan-tai-khoan.tu-choi', $nd) }}" class="inline" data-confirm="Bạn chắc chắn muốn từ chối yêu cầu xác nhận tài khoản này?" data-confirm-title="Xác nhận từ chối" data-confirm-btn="Từ chối" data-confirm-variant="danger">
                                     @csrf
                                     <button type="submit" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">Từ chối</button>
                                 </form>

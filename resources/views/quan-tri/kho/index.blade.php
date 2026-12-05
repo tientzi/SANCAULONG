@@ -23,11 +23,6 @@
         @endif
     </div>
 
-    @if ($errors->any())
-        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 space-y-1">
-            @foreach ($errors->all() as $loi)<div>{{ $loi }}</div>@endforeach
-        </div>
-    @endif
 
     @if ($coSo)
         <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">

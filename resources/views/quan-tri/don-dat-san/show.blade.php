@@ -34,13 +34,6 @@
         </div>
     @endif
 
-    @if ($errors->any())
-        <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-            @foreach ($errors->all() as $loi)
-                <div>{{ $loi }}</div>
-            @endforeach
-        </div>
-    @endif
 
     @if ($don->trang_thai === 'GIU_CHO')
         <div class="rounded-lg border px-4 py-3 text-sm {{ $quaHan ? 'border-gray-200 bg-gray-50 text-gray-700' : 'border-amber-200 bg-amber-50 text-amber-800' }}">
@@ -113,7 +106,7 @@
                                 <td class="px-5 py-2.5 text-right font-semibold">{{ $tien($dv->thanh_tien) }}</td>
                                 @if ($coTheThemDv)
                                     <td class="px-4 py-2.5 text-right">
-                                        <form method="POST" action="{{ route('quan-tri.don-dat-san.dich-vu.go', [$don, $dv]) }}" onsubmit="return confirm('Gỡ dịch vụ này khỏi đơn?');">
+                                        <form method="POST" action="{{ route('quan-tri.don-dat-san.dich-vu.go', [$don, $dv]) }}" data-confirm="Gỡ dịch vụ này khỏi đơn {{ $don->ma_don_code }}?" data-confirm-title="Xác nhận gỡ dịch vụ" data-confirm-btn="Gỡ dịch vụ" data-confirm-variant="danger">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="text-xs text-rose-600 hover:underline cursor-pointer">Gỡ</button>
@@ -165,7 +158,7 @@
                                         <td class="px-5 py-2.5 text-right font-semibold">{{ $tien($ctBan->thanh_tien) }}</td>
                                         @if ($coTheThemDv && ! $ctBan->da_go)
                                             <td class="px-4 py-2.5 text-right">
-                                                <form method="POST" action="{{ route('quan-tri.pos.go-hang', [$don, $ctBan]) }}" onsubmit="return confirm('Gỡ mặt hàng này và trả lại kho?');">
+                                                <form method="POST" action="{{ route('quan-tri.pos.go-hang', [$don, $ctBan]) }}" data-confirm="Gỡ mặt hàng này khỏi đơn và cộng trả số lượng lại kho?" data-confirm-title="Xác nhận gỡ mặt hàng POS" data-confirm-btn="Gỡ & trả kho" data-confirm-variant="danger">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="text-xs text-rose-600 hover:underline cursor-pointer">Gỡ</button>
@@ -404,7 +397,23 @@
             @endif
 
             @if ($coTheHuy)
-                <form method="POST" action="{{ route('quan-tri.don-dat-san.huy', $don) }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-3" onsubmit="return confirm('Hủy đơn {{ $don->ma_don_code }}?');">
+                @php
+                    $soTienDaTraQt = isset($daTra) ? (float) $daTra : (float) $don->tongDaTra();
+                    $thongTinHoanQt = $soTienDaTraQt > 0
+                        ? 'Khách đã thanh toán '.$tien($soTienDaTraQt).' — khoản này sẽ chuyển thành tiền phải hoàn cho khách.'
+                        : 'Đơn chưa có khoản thu nào. Sân sẽ được giải phóng ngay sau khi hủy.';
+                @endphp
+                <form
+                    method="POST"
+                    action="{{ route('quan-tri.don-dat-san.huy', $don) }}"
+                    class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-3"
+                    data-confirm="Bạn chắc chắn muốn hủy đơn {{ $don->ma_don_code }} của khách {{ $don->khachHang?->ho_ten }}?"
+                    data-confirm-title="Xác nhận hủy đơn đặt sân"
+                    data-confirm-btn="Xác nhận hủy đơn"
+                    data-confirm-variant="danger"
+                    data-confirm-reason-field="ly_do_huy"
+                    data-confirm-extra="{{ $thongTinHoanQt }}"
+                >
                     @csrf
                     <h3 class="font-semibold text-gray-800">Hủy đơn</h3>
                     <p class="text-xs text-gray-500">Tiền đã thu (kể cả tiền cọc) được giữ trong lịch sử và chuyển thành tiền phải hoàn cho khách.</p>

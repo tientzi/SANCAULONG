@@ -92,7 +92,7 @@
                             <a href="{{ route('quan-tri.nhan-vien.edit', $nv) }}" class="inline-flex px-2.5 py-1 rounded-md border border-gray-200 hover:bg-gray-100 text-xs font-medium text-gray-700">
                                 Sửa / Mật khẩu
                             </a>
-                            <form method="POST" action="{{ route('quan-tri.nhan-vien.doi-trang-thai', $nv) }}" class="inline" onsubmit="return confirm('Xác nhận {{ $nv->trang_thai === 'ACTIVE' ? 'khóa' : 'mở khóa' }} tài khoản {{ $nv->ho_ten }}?');">
+                            <form method="POST" action="{{ route('quan-tri.nhan-vien.doi-trang-thai', $nv) }}" class="inline" data-confirm="Xác nhận {{ $nv->trang_thai === 'ACTIVE' ? 'khóa' : 'mở khóa' }} tài khoản {{ $nv->ho_ten }}?" data-confirm-title="Xác nhận đổi trạng thái tài khoản" data-confirm-btn="{{ $nv->trang_thai === 'ACTIVE' ? 'Khóa tài khoản' : 'Mở khóa' }}" data-confirm-variant="{{ $nv->trang_thai === 'ACTIVE' ? 'danger' : 'primary' }}">
                                 @csrf
                                 <button type="submit" class="inline-flex px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer {{ $nv->trang_thai === 'ACTIVE' ? 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100' : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' }}">
                                     {{ $nv->trang_thai === 'ACTIVE' ? 'Khóa' : 'Mở khóa' }}
