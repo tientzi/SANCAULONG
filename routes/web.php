@@ -226,10 +226,16 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
     });
 
     // Lịch cố định hàng tuần, đóng tiền theo tháng
-    Route::prefix('lich-co-dinh')->name('lich-co-dinh.')->middleware('quyen:don.dat_quay')->group(function () {
-        Route::get('/', [LichCoDinhController::class, 'index'])->name('index');
-        Route::post('/', [LichCoDinhController::class, 'store'])->name('store');
-        Route::post('/{lichCoDinh}/dung', [LichCoDinhController::class, 'dung'])->whereNumber('lichCoDinh')->name('dung');
+    Route::prefix('lich-co-dinh')->name('lich-co-dinh.')->group(function () {
+        Route::post('/cau-hinh-giam', [LichCoDinhController::class, 'capNhatGiamGia'])
+            ->middleware('quyen:bang_gia.quan_ly')
+            ->name('cau-hinh-giam');
+
+        Route::middleware('quyen:don.dat_quay')->group(function () {
+            Route::get('/', [LichCoDinhController::class, 'index'])->name('index');
+            Route::post('/', [LichCoDinhController::class, 'store'])->name('store');
+            Route::post('/{lichCoDinh}/dung', [LichCoDinhController::class, 'dung'])->whereNumber('lichCoDinh')->name('dung');
+        });
     });
 
     // Gói thành viên theo cơ sở

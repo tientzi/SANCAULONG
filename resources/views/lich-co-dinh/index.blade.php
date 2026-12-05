@@ -1,6 +1,6 @@
 @extends('layouts.khach')
 
-@section('tieu-de', 'Đăng Ký Lịch Cố Định - Giảm 10%')
+@section('tieu-de', 'Đăng Ký Lịch Cố Định')
 
 @section('noi-dung')
 @php
@@ -8,6 +8,8 @@
     $ngayToiDaStr = now()->addDays(\App\Services\DatSan\DatSanService::SO_NGAY_DAT_TRUOC_TOI_DA)->toDateString();
     $cacThuCu = collect(old('cac_thu', [1, 2, 3, 4, 5, 6, 7]))->map(fn ($v) => (int) $v)->all();
     $coSoChonCu = (int) old('ma_co_so', $danhSachCoSo->first()?->ma_co_so);
+    $coSoMacDinh = $danhSachCoSo->firstWhere('ma_co_so', $coSoChonCu) ?? $danhSachCoSo->first();
+    $nhanGiamMacDinh = $coSoMacDinh ? $coSoMacDinh->nhanPhanTramGiamCoDinh() : '10';
     $sanChonCu = (string) old('ma_san', '');
     $gioBdCu = (string) old('gio_bat_dau', '05:00');
     $gioKtCu = (string) old('gio_ket_thuc', '07:00');
@@ -24,8 +26,8 @@
     {{-- Quyền lợi lịch cố định --}}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5">
-            <div class="font-bold text-emerald-900">Giảm 10% tổng hóa đơn</div>
-            <p class="text-emerald-700 mt-0.5">Tự động trừ 10% trên tổng tiền sân của toàn bộ các buổi trong gói cố định.</p>
+            <div class="font-bold text-emerald-900">Giảm <span class="lcd-pct-text">{{ $nhanGiamMacDinh }}</span>% tổng hóa đơn</div>
+            <p class="text-emerald-700 mt-0.5">Tự động trừ <span class="lcd-pct-text">{{ $nhanGiamMacDinh }}</span>% trên tổng tiền sân của toàn bộ các buổi trong gói cố định.</p>
         </div>
         <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5">
             <div class="font-bold text-indigo-900">Đồng giá ngày thường cả ngày lễ</div>
@@ -116,7 +118,7 @@
                     </div>
                     <div class="flex flex-wrap gap-x-6 gap-y-1 pt-1">
                         <span>Tạm tính gốc: <strong id="lcd-tong-goc">0 đ</strong></span>
-                        <span class="text-emerald-700">Ưu đãi cố định (-10%): <strong id="lcd-tien-giam">-0 đ</strong></span>
+                        <span class="text-emerald-700">Ưu đãi cố định (-<span class="lcd-pct-text">{{ $nhanGiamMacDinh }}</span>%): <strong id="lcd-tien-giam">-0 đ</strong></span>
                         <span class="text-sm font-bold text-emerald-900">Thanh toán dự kiến: <span id="lcd-thanh-toan">0 đ</span></span>
                     </div>
                     <p class="text-[11px] text-gray-500 pt-0.5">Nếu có ngày trùng lịch đã đặt trước, hệ thống sẽ tự động bỏ qua ngày đó và chỉ tính tiền các buổi trống thực tế.</p>
@@ -126,8 +128,8 @@
                         <a href="{{ route('dang-nhap') }}" class="block text-center w-full py-2.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Đăng nhập để đăng ký</a>
                     @else
                         @if (Auth::user()->isCustomer())
-                            <button type="submit" class="w-full py-2.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm cursor-pointer">
-                                Đăng ký lịch cố định (-10%)
+                            <button type="submit" id="btn-dang-ky-lcd" class="w-full py-2.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm cursor-pointer">
+                                Đăng ký lịch cố định (-<span class="lcd-pct-text">{{ $nhanGiamMacDinh }}</span>%)
                             </button>
                         @else
                             <a href="{{ route('quan-tri.lich-co-dinh.index') }}" class="block text-center w-full py-2.5 px-4 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold">Quản lý lịch cố định (Quản trị)</a>
@@ -237,10 +239,15 @@
             }
         }
 
+        const cs = coSoHienTai();
+        const phanTram = cs ? Number(cs.phan_tram_giam_co_dinh ?? 10) : 10;
+        const phanTramNhan = Number.isInteger(phanTram) ? String(phanTram) : String(Math.round(phanTram * 100) / 100);
+        document.querySelectorAll('.lcd-pct-text').forEach((el) => { el.textContent = phanTramNhan; });
+
         const gioMoiBuoi = Math.max(0, (denPhut - tuPhut) / 60);
         const giaMoiBuoi = tinhGia1Buoi(san, tuPhut, denPhut);
         const tongGoc = giaMoiBuoi * soBuoi;
-        const tienGiam = Math.round(tongGoc * 0.10);
+        const tienGiam = Math.round(tongGoc * (phanTram / 100));
         const thanhToan = Math.max(0, tongGoc - tienGiam);
 
         document.getElementById('lcd-so-buoi').textContent = `${soBuoi} buổi`;

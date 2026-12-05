@@ -158,6 +158,7 @@ CREATE TABLE co_so_san (
     so_dien_thoai VARCHAR(20) NULL,
     gio_mo_cua TIME NOT NULL,
     gio_dong_cua TIME NOT NULL,
+    phan_tram_giam_co_dinh DECIMAL(5,2) NOT NULL DEFAULT 10.00,
 
     mo_ta TEXT NULL,
     dang_hoat_dong BOOLEAN NOT NULL DEFAULT TRUE,

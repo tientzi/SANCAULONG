@@ -29,8 +29,13 @@
     </div>
 
     @if ($tomTatCd = $don->tomTatLichCoDinh())
+        @php
+            $pctGiamDonQt = (float) $don->tien_san > 0 && (float) $don->tien_giam > 0
+                ? rtrim(rtrim(number_format(((float) $don->tien_giam / (float) $don->tien_san) * 100, 1, '.', ''), '0'), '.')
+                : null;
+        @endphp
         <div class="rounded-lg border border-purple-200 bg-purple-50 px-4 py-3 text-sm text-purple-900">
-            <strong>Lịch cố định:</strong> {{ $tomTatCd['ten_san'] }} · Khung giờ <strong class="font-mono">{{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}</strong> · Từ <strong>{{ $tomTatCd['tu_ngay']->format('d/m/Y') }}</strong> đến <strong>{{ $tomTatCd['den_ngay']->format('d/m/Y') }}</strong> ({{ $tomTatCd['so_buoi'] }} buổi — đồng giá ngày thường cả dịp lễ, giảm 10%).
+            <strong>Lịch cố định:</strong> {{ $tomTatCd['ten_san'] }} · Khung giờ <strong class="font-mono">{{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}</strong> · Từ <strong>{{ $tomTatCd['tu_ngay']->format('d/m/Y') }}</strong> đến <strong>{{ $tomTatCd['den_ngay']->format('d/m/Y') }}</strong> ({{ $tomTatCd['so_buoi'] }} buổi — đồng giá ngày thường cả dịp lễ{{ $pctGiamDonQt ? ', giảm '.$pctGiamDonQt.'%' : '' }}).
         </div>
     @endif
 

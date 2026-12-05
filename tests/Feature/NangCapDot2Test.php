@@ -419,4 +419,39 @@ class NangCapDot2Test extends TestCase
         $res->assertDontSee('Bảng giá niêm yết');
         $res->assertDontSee('Ưu đãi thành viên');
     }
+
+    public function test_admin_cau_hinh_phan_tram_giam_lich_co_dinh_tuy_chinh(): void
+    {
+        $d = $this->taoSanGiaChuan60_80();
+
+        // Admin đổi % giảm lịch cố định của cơ sở thành 25% (thay vì mặc định 10%)
+        $this->actingAs($d['owner'])->post(route('quan-tri.lich-co-dinh.cau-hinh-giam'), [
+            'ma_co_so' => $d['coSo']->ma_co_so,
+            'phan_tram_giam_co_dinh' => 25,
+        ])->assertRedirect()->assertSessionHas('thanh_cong');
+
+        $this->assertEquals(25.0, $d['coSo']->fresh()->phanTramGiamCoDinh());
+
+        // Trang đăng ký lịch cố định của khách hiển thị đúng 25%
+        $this->actingAs($d['khach'])
+            ->get(route('lich-co-dinh.index'))
+            ->assertOk()
+            ->assertSee('25');
+
+        // Khách đăng ký 7 ngày 05:00-07:00 (7 * 120k = 840k; giảm 25% = 210k -> còn 630k)
+        $tuNgay = now()->addDay()->toDateString();
+        $this->actingAs($d['khach'])->post(route('lich-co-dinh.store'), [
+            'ma_san' => $d['san']->ma_san,
+            'tu_ngay' => $tuNgay,
+            'so_ngay' => 7,
+            'cac_thu' => [1, 2, 3, 4, 5, 6, 7],
+            'gio_bat_dau' => '05:00',
+            'gio_ket_thuc' => '07:00',
+        ]);
+
+        $don = DonDatSan::where('ma_khach_hang', $d['khach']->ma_nguoi_dung)->latest('ma_don_dat')->firstOrFail();
+        $this->assertEquals(840000.0, (float) $don->tien_san);
+        $this->assertEquals(210000.0, (float) $don->tien_giam);
+        $this->assertEquals(630000.0, (float) $don->tong_thanh_toan);
+    }
 }
