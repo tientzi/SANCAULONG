@@ -27,7 +27,7 @@ class CoSoSanController extends Controller
      * Danh sách cơ sở sân.
      * ADMIN và STAFF xem được tất cả; OWNER chỉ xem cơ sở của mình.
      */
-    public function index(Request $request): View
+    public function index(Request $request, DongGiaCoSoService $dongGiaService): View
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
@@ -53,7 +53,131 @@ class CoSoSanController extends Controller
 
         $danhSachCoSo = $query->orderByDesc('ma_co_so')->paginate(10)->withQueryString();
 
-        return view('quan-tri.co-so.index', compact('danhSachCoSo'));
+        $coSoQuanLy = CoSoSan::query()
+            ->when($user->isOwner(), fn ($q) => $q->where('ma_chu_san', $user->ma_nguoi_dung))
+            ->orderBy('ma_co_so')
+            ->get();
+
+        $coSoDau = $coSoQuanLy->first();
+        $dongGiaChung = $coSoDau
+            ? $dongGiaService->layDongGiaHienTai($coSoDau)
+            : [
+                'gio_mo_cua' => '05:00',
+                'gio_dong_cua' => '22:00',
+                'gio_bat_dau_cao_diem' => DongGiaCoSoService::GIO_CAO_DIEM_MAC_DINH,
+                'gia_gio_thuong' => DongGiaCoSoService::GIA_THUONG_MAC_DINH,
+                'gia_gio_cao_diem' => DongGiaCoSoService::GIA_CAO_DIEM_MAC_DINH,
+                'da_cau_hinh' => false,
+            ];
+
+        $danhSachMocChung = [];
+        for ($p = 6 * 60; $p <= 21 * 60; $p += 30) {
+            $danhSachMocChung[] = sprintf('%02d:%02d', intdiv($p, 60), $p % 60);
+        }
+
+        return view('quan-tri.co-so.index', compact(
+            'danhSachCoSo',
+            'coSoQuanLy',
+            'dongGiaChung',
+            'danhSachMocChung',
+        ));
+    }
+
+    /**
+     * Áp dụng cấu hình 2 mức giá (Giờ thường & Giờ cao điểm) cho toàn bộ cơ sở (hoặc 1 cơ sở được chọn).
+     */
+    public function capNhatDongGiaChung(Request $request, DongGiaCoSoService $dongGiaService, NhatKyService $nhatKy): RedirectResponse
+    {
+        /** @var NguoiDung $user */
+        $user = Auth::user();
+
+        $duLieu = $request->validate([
+            'ma_co_so' => ['nullable', 'integer'],
+            'gio_bat_dau_cao_diem' => ['required', 'regex:/^\d{2}:(00|30)$/'],
+            'gia_gio_thuong' => ['required', 'numeric', 'min:1000', 'max:10000000'],
+            'gia_gio_cao_diem' => ['required', 'numeric', 'min:1000', 'max:10000000'],
+        ], [
+            'gio_bat_dau_cao_diem.regex' => 'Mốc giờ cao điểm phải theo bước 30 phút (VD: 16:00).',
+            'gia_gio_thuong.required' => 'Vui lòng nhập giá giờ thường.',
+            'gia_gio_cao_diem.required' => 'Vui lòng nhập giá giờ cao điểm.',
+        ]);
+
+        $dsMucTieu = CoSoSan::query()
+            ->when($user->isOwner(), fn ($q) => $q->where('ma_chu_san', $user->ma_nguoi_dung))
+            ->when(! empty($duLieu['ma_co_so']), fn ($q) => $q->where('ma_co_so', (int) $duLieu['ma_co_so']))
+            ->get();
+
+        if ($dsMucTieu->isEmpty()) {
+            return back()->with('loi', 'Không tìm thấy cơ sở phù hợp để áp dụng bảng giá.');
+        }
+
+        $mocCaoDiem = $duLieu['gio_bat_dau_cao_diem'];
+        $giaThuong = (int) round((float) $duLieu['gia_gio_thuong']);
+        $giaCaoDiem = (int) round((float) $duLieu['gia_gio_cao_diem']);
+
+        $tongSan = 0;
+        $soCoSo = 0;
+
+        foreach ($dsMucTieu as $cs) {
+            $mocHopLe = $dongGiaService->danhSachMocCaoDiem($cs);
+            if (! in_array($mocCaoDiem, $mocHopLe, true)) {
+                return back()->withInput()->with(
+                    'loi',
+                    sprintf(
+                        'Mốc giờ cao điểm %s không nằm trong giờ hoạt động (%s–%s) của cơ sở %s.',
+                        $mocCaoDiem,
+                        substr((string) $cs->gio_mo_cua, 0, 5),
+                        substr((string) $cs->gio_dong_cua, 0, 5),
+                        $cs->ten_co_so
+                    )
+                );
+            }
+        }
+
+        foreach ($dsMucTieu as $cs) {
+            $daCapNhat = $dongGiaService->apDungDongGia($cs, $mocCaoDiem, $giaThuong, $giaCaoDiem);
+            if ($daCapNhat > 0) {
+                $tongSan += $daCapNhat;
+                $soCoSo++;
+
+                $nhatKy->ghi(
+                    hanhDong: NhatKyKiemToan::BANG_GIA_SUA,
+                    doiTuongLoai: 'co_so_san',
+                    doiTuongId: (int) $cs->ma_co_so,
+                    moTa: sprintf(
+                        'Áp dụng cấu hình giá chung cho %s (%d sân): Giờ thường %s đ/giờ, Cao điểm từ %s là %s đ/giờ.',
+                        $cs->ten_co_so,
+                        $daCapNhat,
+                        number_format($giaThuong, 0, ',', '.'),
+                        $mocCaoDiem,
+                        number_format($giaCaoDiem, 0, ',', '.'),
+                    ),
+                    nguoiThucHien: $user,
+                    maCoSo: (int) $cs->ma_co_so,
+                    duLieuMoi: [
+                        'gio_bat_dau_cao_diem' => $mocCaoDiem,
+                        'gia_gio_thuong' => $giaThuong,
+                        'gia_gio_cao_diem' => $giaCaoDiem,
+                    ],
+                );
+            }
+        }
+
+        if ($tongSan === 0) {
+            return back()->with('loi', 'Chưa có sân nào thuộc phạm vi đã chọn để áp dụng giá.');
+        }
+
+        return back()->with(
+            'thanh_cong',
+            sprintf(
+                'Đã áp dụng giá mới cho %d sân (%d cơ sở): Giờ thường %s đ/giờ, Cao điểm từ %s là %s đ/giờ.',
+                $tongSan,
+                $soCoSo,
+                number_format($giaThuong, 0, ',', '.'),
+                $mocCaoDiem,
+                number_format($giaCaoDiem, 0, ',', '.'),
+            )
+        );
     }
 
     /**

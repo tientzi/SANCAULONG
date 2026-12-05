@@ -177,12 +177,11 @@
                         <th class="px-5 py-3">Loại sân</th>
                         <th class="px-5 py-3">Mặt sân</th>
                         <th class="px-5 py-3 text-center">Trạng thái</th>
-                        <th class="px-5 py-3 text-right">Bảng giá</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200 text-gray-700">
                     @forelse ($coSo->sans as $san)
-                        <tr data-row-href="{{ route('quan-tri.bang-gia.index', [$coSo, $san]) }}" class="hover:bg-emerald-50/40 cursor-pointer transition">
+                        <tr data-row-href="{{ route('quan-tri.san.show', [$coSo, $san]) }}" class="hover:bg-emerald-50/40 cursor-pointer transition">
                             <td class="px-5 py-3.5 font-mono text-xs font-semibold text-gray-900">{{ $san->ma_san_code }}</td>
                             <td class="px-5 py-3.5 font-medium text-gray-800">{{ $san->ten_san }}</td>
                             <td class="px-5 py-3.5 text-center font-semibold text-gray-700">Sân {{ $san->so_san }}</td>
@@ -205,21 +204,10 @@
                                     </span>
                                 @endif
                             </td>
-                            <td class="px-5 py-3.5 text-right whitespace-nowrap">
-                                @if ((int) ($san->so_bang_gia_hieu_luc ?? 0) > 0)
-                                    <a href="{{ route('quan-tri.bang-gia.index', [$coSo, $san]) }}" class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition">
-                                        ✓ {{ $san->so_bang_gia_hieu_luc }} khung giá
-                                    </a>
-                                @else
-                                    <a href="{{ route('quan-tri.bang-gia.index', [$coSo, $san]) }}" class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold transition">
-                                        Chưa có giá &rarr;
-                                    </a>
-                                @endif
-                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-5 py-8 text-center text-gray-500 text-xs">
+                            <td colspan="6" class="px-5 py-8 text-center text-gray-500 text-xs">
                                 Cơ sở này hiện chưa có sân nào được tạo.
                             </td>
                         </tr>

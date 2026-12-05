@@ -31,6 +31,7 @@ class NangCapDot2Test extends TestCase
     {
         $owner = $this->taoNguoiDung(VaiTro::OWNER);
         $coSo = $this->taoCoSo($owner);
+        $this->moCa($owner, $coSo);
         $san = $this->taoSan($coSo);
         $khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
 
@@ -123,13 +124,28 @@ class NangCapDot2Test extends TestCase
             ]);
             app(XacNhanThanhToanService::class)->xacNhan($don, $d['owner'], 60000, XacNhanThanhToanService::TIEN_MAT);
 
+            // Đơn khác 11:00-12:00, sẽ qua giờ chơi mà chưa check-in
+            $donQuaGio = app(DatSanService::class)->taoDonGiuCho($d['khach'], [
+                new KhungGioDat($d['san']->ma_san, $homNay, '11:00', '12:00'),
+            ]);
+            app(XacNhanThanhToanService::class)->xacNhan($donQuaGio, $d['owner'], 60000, XacNhanThanhToanService::TIEN_MAT);
+
             // Chưa chơi & chưa check-in -> còn mã QR Check-in
             $this->actingAs($d['khach'])
                 ->get(route('don-cua-toi.show', $don))
                 ->assertOk()
                 ->assertSee('Mã QR Check-in nhận sân');
 
-            // Admin duyệt check-in -> báo khách & hủy mã QR
+            // Sớm hơn 60 phút trước giờ chơi -> chưa được nhận sân
+            try {
+                app(TrangThaiDonService::class)->nhanSan($don->fresh(), $d['owner']);
+                $this->fail('Phải chặn nhận sân sớm hơn 60 phút.');
+            } catch (\App\Exceptions\DatSan\TrangThaiDonKhongHopLeException $e) {
+                $this->assertStringContainsString('60 phút', $e->getMessage());
+            }
+
+            // Admin duyệt check-in (13:30, trong vòng 60 phút) -> báo khách & hủy mã QR
+            Carbon::setTestNow(Carbon::parse($homNay.' 13:30:00'));
             app(TrangThaiDonService::class)->nhanSan($don->fresh(), $d['owner']);
             $this->assertTrue($d['khach']->notifications()->where('data', 'like', '%DON_NHAN_SAN%')->exists());
 
@@ -139,13 +155,7 @@ class NangCapDot2Test extends TestCase
                 ->assertDontSee('alt="QR Check-in', false)
                 ->assertSee('Mã QR Check-in đã được sử dụng');
 
-            // Trường hợp đơn khác đã qua giờ chơi mà chưa check-in -> tự hủy QR
-            $donQuaGio = app(DatSanService::class)->taoDonGiuCho($d['khach'], [
-                new KhungGioDat($d['san']->ma_san, $homNay, '11:00', '12:00'),
-            ]);
-            app(XacNhanThanhToanService::class)->xacNhan($donQuaGio, $d['owner'], 60000, XacNhanThanhToanService::TIEN_MAT);
-
-            Carbon::setTestNow(Carbon::parse($homNay.' 13:00:00'));
+            // Đơn 11:00-12:00 đã qua giờ chơi mà chưa check-in -> tự hủy QR
             $this->actingAs($d['khach'])
                 ->get(route('don-cua-toi.show', $donQuaGio))
                 ->assertOk()
@@ -271,10 +281,47 @@ class NangCapDot2Test extends TestCase
         $this->assertTrue(Hash::check('MatKhauMoi2026!', $khach->fresh()->mat_khau_hash));
     }
 
+    public function test_cau_hinh_gia_chung_tren_trang_co_so_ap_dung_1_lan_cho_toan_bo(): void
+    {
+        $owner = $this->taoNguoiDung(VaiTro::OWNER);
+        $coSo1 = $this->taoCoSo($owner);
+        $coSo2 = $this->taoCoSo($owner);
+        $san1 = $this->taoSan($coSo1, ['so_san' => 1]);
+        $san2 = $this->taoSan($coSo2, ['so_san' => 1]);
+
+        $this->actingAs($owner)
+            ->get(route('quan-tri.co-so.index'))
+            ->assertOk()
+            ->assertSee('Cấu hình giá sân')
+            ->assertSee('Tất cả cơ sở');
+
+        // Set 1 phát cho toàn bộ cơ sở (ma_co_so rỗng)
+        $this->actingAs($owner)->post(route('quan-tri.co-so.dong-gia-chung'), [
+            'ma_co_so' => '',
+            'gio_bat_dau_cao_diem' => '16:30',
+            'gia_gio_thuong' => 70000,
+            'gia_gio_cao_diem' => 95000,
+        ])->assertRedirect()->assertSessionHas('thanh_cong');
+
+        foreach ([$san1, $san2] as $s) {
+            $gias = BangGiaSan::where('ma_san', $s->ma_san)
+                ->where('loai_ngay', 'NGAY_THUONG')
+                ->where('loai_khach', 'VANG_LAI')
+                ->where('dang_hoat_dong', true)
+                ->orderBy('gio_bat_dau')
+                ->get();
+            $this->assertCount(2, $gias);
+            $this->assertEquals(70000.0, (float) $gias[0]->gia_moi_gio);
+            $this->assertEquals(95000.0, (float) $gias[1]->gia_moi_gio);
+            $this->assertSame('16:30:00', $gias[1]->gio_bat_dau);
+        }
+    }
+
     public function test_admin_cau_hinh_dong_gia_2_khung_ap_dung_tat_ca_san_va_ma_tran_gon(): void
     {
         $owner = $this->taoNguoiDung(VaiTro::OWNER);
         $coSo = $this->taoCoSo($owner);
+        $this->moCa($owner, $coSo);
         $san1 = $this->taoSan($coSo, ['so_san' => 1, 'ten_san' => 'Sân 1']);
         $san2 = $this->taoSan($coSo, ['so_san' => 2, 'ten_san' => 'Sân 2']);
         $khach = $this->taoNguoiDung(VaiTro::CUSTOMER);

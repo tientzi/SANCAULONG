@@ -92,6 +92,7 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
         });
 
         Route::middleware('quyen:bang_gia.quan_ly')->group(function () {
+            Route::post('/dong-gia-chung', [CoSoSanController::class, 'capNhatDongGiaChung'])->name('dong-gia-chung');
             Route::post('/{coSo}/dong-gia', [CoSoSanController::class, 'capNhatDongGia'])->whereNumber('coSo')->name('dong-gia');
         });
 

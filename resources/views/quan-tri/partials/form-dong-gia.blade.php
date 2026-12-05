@@ -9,13 +9,8 @@
 @endphp
 
 <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-4">
-    <div class="flex flex-wrap items-start justify-between gap-2 border-b border-gray-100 pb-3">
-        <div>
-            <h3 class="text-base font-bold text-gray-900">Cấu hình đồng giá toàn cơ sở (2 mức giá)</h3>
-            <p class="text-xs text-gray-500 mt-0.5">
-                Áp dụng thống nhất cho tất cả sân thuộc {{ $coSo->ten_co_so }} (ngày thường &amp; cuối tuần như nhau). Ngày lễ tự động tăng 20%; lịch cố định giữ nguyên giá ngày thường và giảm 10%.
-            </p>
-        </div>
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+        <h3 class="text-base font-bold text-gray-900">Cấu hình giá sân</h3>
         <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
             {{ $gioMo }} – {{ $gioDong }}
         </span>
@@ -47,7 +42,7 @@
             @csrf
             <div>
                 <label class="block text-xs font-medium text-gray-700 mb-1">Giờ bắt đầu cao điểm</label>
-                <select name="gio_bat_dau_cao_diem" class="w-full rounded-lg border-gray-300 text-sm focus:border-emerald-500 focus:ring-emerald-500">
+                <select name="gio_bat_dau_cao_diem" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white focus:border-emerald-500 focus:ring-emerald-500">
                     @foreach ($danhSachMocCaoDiem as $moc)
                         <option value="{{ $moc }}" @selected($mocChon === $moc)>Từ {{ $moc }}</option>
                     @endforeach
@@ -65,7 +60,7 @@
                     step="1000"
                     required
                     data-label="Giá giờ thường"
-                    class="w-full rounded-lg border-gray-300 text-sm focus:border-emerald-500 focus:ring-emerald-500"
+                    class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:border-emerald-500 focus:ring-emerald-500"
                 >
             </div>
 
@@ -80,7 +75,7 @@
                     step="1000"
                     required
                     data-label="Giá giờ cao điểm"
-                    class="w-full rounded-lg border-gray-300 text-sm focus:border-emerald-500 focus:ring-emerald-500"
+                    class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:border-emerald-500 focus:ring-emerald-500"
                 >
             </div>
 
@@ -89,7 +84,7 @@
                     type="submit"
                     class="w-full px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer"
                 >
-                    Áp dụng đồng giá
+                    Áp dụng giá
                 </button>
             </div>
         </form>

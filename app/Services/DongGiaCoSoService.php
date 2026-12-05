@@ -203,6 +203,63 @@ class DongGiaCoSoService
         return $maSans->count();
     }
 
+    /**
+     * Tự động áp dụng cấu hình 2 mức giá hiện tại của cơ sở cho 1 sân mới tạo.
+     */
+    public function apDungChoMotSan(CoSoSan $coSo, int $maSan): void
+    {
+        $hienTai = $this->layDongGiaHienTai($coSo);
+        $gioMo = $hienTai['gio_mo_cua'].':00';
+        $gioDong = $hienTai['gio_dong_cua'].':00';
+        $mocCaoDiem = $hienTai['gio_bat_dau_cao_diem'].':00';
+        $giaThuong = $hienTai['gia_gio_thuong'];
+        $giaCaoDiem = $hienTai['gia_gio_cao_diem'];
+        $giaThuongLe = (int) round($giaThuong * 1.20);
+        $giaCaoDiemLe = (int) round($giaCaoDiem * 1.20);
+        $now = now();
+
+        if ($mocCaoDiem <= $gioMo || $mocCaoDiem >= $gioDong) {
+            return;
+        }
+
+        $rows = [];
+        foreach (['NGAY_THUONG', 'CUOI_TUAN', 'NGAY_LE'] as $loaiNgay) {
+            foreach (['VANG_LAI', 'THANH_VIEN', 'CO_DINH'] as $loaiKhach) {
+                $apGiaLe = $loaiNgay === 'NGAY_LE' && $loaiKhach !== 'CO_DINH';
+
+                $rows[] = [
+                    'ma_san' => $maSan,
+                    'loai_ngay' => $loaiNgay,
+                    'loai_khach' => $loaiKhach,
+                    'gio_bat_dau' => $gioMo,
+                    'gio_ket_thuc' => $mocCaoDiem,
+                    'gia_moi_gio' => $apGiaLe ? $giaThuongLe : $giaThuong,
+                    'tu_ngay' => null,
+                    'den_ngay' => null,
+                    'dang_hoat_dong' => true,
+                    'ngay_tao' => $now,
+                    'ngay_cap_nhat' => $now,
+                ];
+
+                $rows[] = [
+                    'ma_san' => $maSan,
+                    'loai_ngay' => $loaiNgay,
+                    'loai_khach' => $loaiKhach,
+                    'gio_bat_dau' => $mocCaoDiem,
+                    'gio_ket_thuc' => $gioDong,
+                    'gia_moi_gio' => $apGiaLe ? $giaCaoDiemLe : $giaCaoDiem,
+                    'tu_ngay' => null,
+                    'den_ngay' => null,
+                    'dang_hoat_dong' => true,
+                    'ngay_tao' => $now,
+                    'ngay_cap_nhat' => $now,
+                ];
+            }
+        }
+
+        DB::table('bang_gia_san')->insert($rows);
+    }
+
     private function mocCaoDiemHopLe(string $gioMo, string $gioDong, string $macDinh): string
     {
         $mo = $this->gioSangPhut($gioMo);

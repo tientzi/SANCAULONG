@@ -9,6 +9,7 @@ use App\Http\Requests\QuanTri\UpdateSanRequest;
 use App\Models\CoSoSan;
 use App\Models\NguoiDung;
 use App\Models\San;
+use App\Services\DongGiaCoSoService;
 use App\Services\KiemTraDonSapToiService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -80,7 +81,7 @@ class SanController extends Controller
      * Lưu sân mới vào cơ sở dữ liệu.
      * Tạo trực tiếp qua quan hệ $coSo->sans()->create().
      */
-    public function store(StoreSanRequest $request, CoSoSan $coSo): RedirectResponse
+    public function store(StoreSanRequest $request, CoSoSan $coSo, DongGiaCoSoService $dongGiaService): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
@@ -93,7 +94,8 @@ class SanController extends Controller
 
         $validated = $request->validated();
 
-        $coSo->sans()->create($validated);
+        $san = $coSo->sans()->create($validated);
+        $dongGiaService->apDungChoMotSan($coSo, (int) $san->ma_san);
 
         return redirect()
             ->route('quan-tri.san.index', $coSo)

@@ -21,6 +21,93 @@
         @endif
     </div>
 
+    <!-- Cấu hình giá sân dùng chung (áp dụng 1 lần cho toàn bộ hoặc từng cơ sở) -->
+    @if (Auth::user()->coQuyen('bang_gia.quan_ly') && $coSoQuanLy->isNotEmpty())
+        @php
+            $mocChungChon = old('gio_bat_dau_cao_diem', $dongGiaChung['gio_bat_dau_cao_diem']);
+            $giaThuongChung = old('gia_gio_thuong', $dongGiaChung['gia_gio_thuong']);
+            $giaCaoDiemChung = old('gia_gio_cao_diem', $dongGiaChung['gia_gio_cao_diem']);
+        @endphp
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-base font-bold text-gray-900">Cấu hình giá sân</h3>
+                <div class="flex flex-wrap items-center gap-3 text-xs">
+                    <span class="px-2.5 py-1 rounded-lg bg-gray-50 border border-gray-200 text-gray-700">
+                        Giờ thường: <strong class="text-emerald-700">{{ number_format($dongGiaChung['gia_gio_thuong'], 0, ',', '.') }} đ/giờ</strong>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-gray-50 border border-gray-200 text-gray-700">
+                        Cao điểm (từ {{ $dongGiaChung['gio_bat_dau_cao_diem'] }}): <strong class="text-amber-700">{{ number_format($dongGiaChung['gia_gio_cao_diem'], 0, ',', '.') }} đ/giờ</strong>
+                    </span>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ route('quan-tri.co-so.dong-gia-chung') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                @csrf
+                <div>
+                    <label for="dg_co_so" class="block text-xs font-medium text-gray-700 mb-1">Phạm vi áp dụng</label>
+                    <select id="dg_co_so" name="ma_co_so" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white focus:border-emerald-500 focus:ring-emerald-500">
+                        <option value="">Tất cả cơ sở ({{ $coSoQuanLy->count() }})</option>
+                        @foreach ($coSoQuanLy as $csItem)
+                            <option value="{{ $csItem->ma_co_so }}" @selected((string) old('ma_co_so') === (string) $csItem->ma_co_so)>
+                                {{ $csItem->ten_co_so }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="dg_moc" class="block text-xs font-medium text-gray-700 mb-1">Giờ bắt đầu cao điểm</label>
+                    <select id="dg_moc" name="gio_bat_dau_cao_diem" class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white focus:border-emerald-500 focus:ring-emerald-500">
+                        @foreach ($danhSachMocChung as $moc)
+                            <option value="{{ $moc }}" @selected($mocChungChon === $moc)>Từ {{ $moc }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="dg_thuong" class="block text-xs font-medium text-gray-700 mb-1">Giá giờ thường (đ/giờ)</label>
+                    <input
+                        id="dg_thuong"
+                        type="number"
+                        name="gia_gio_thuong"
+                        value="{{ $giaThuongChung }}"
+                        min="1000"
+                        max="10000000"
+                        step="1000"
+                        required
+                        data-label="Giá giờ thường"
+                        class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:border-emerald-500 focus:ring-emerald-500"
+                    >
+                </div>
+
+                <div>
+                    <label for="dg_cao_diem" class="block text-xs font-medium text-gray-700 mb-1">Giá giờ cao điểm (đ/giờ)</label>
+                    <input
+                        id="dg_cao_diem"
+                        type="number"
+                        name="gia_gio_cao_diem"
+                        value="{{ $giaCaoDiemChung }}"
+                        min="1000"
+                        max="10000000"
+                        step="1000"
+                        required
+                        data-label="Giá giờ cao điểm"
+                        class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:border-emerald-500 focus:ring-emerald-500"
+                    >
+                </div>
+
+                <div>
+                    <button
+                        type="submit"
+                        class="w-full px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer"
+                    >
+                        Áp dụng giá
+                    </button>
+                </div>
+            </form>
+        </div>
+    @endif
+
     <!-- Thanh tìm kiếm & lọc -->
     <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
         <form action="{{ route('quan-tri.co-so.index') }}" method="GET" class="flex flex-col sm:flex-row gap-3">

@@ -107,15 +107,16 @@ class ThongNhatLuongThaoTacTest extends TestCase
 
         $resCoSo = $this->actingAs($owner)->get(route('quan-tri.co-so.show', $coSo));
         $resCoSo->assertOk();
-        $resCoSo->assertSee('Cấu hình đồng giá toàn cơ sở (2 mức giá)');
+        $resCoSo->assertSee('Cấu hình giá sân');
         $resCoSo->assertDontSee('Tiến độ sẵn sàng nhận đặt sân');
-        $resCoSo->assertSee('Chưa có giá');
 
         $resBangGia = $this->actingAs($owner)->get(route('quan-tri.bang-gia.index', [$coSo, $san]));
         $resBangGia->assertOk();
         $resBangGia->assertSee('Cơ sở sân');
         $resBangGia->assertSee($coSo->ten_co_so);
         $resBangGia->assertSee('Danh sách sân');
+        $resBangGia->assertDontSee('Cảnh báo độ phủ bảng giá');
+        $resBangGia->assertDontSee('Thêm khung giá');
     }
 
     public function test_dat_san_tai_quay_tra_cuu_nhanh_khach_theo_sdt_dung_quyen(): void
