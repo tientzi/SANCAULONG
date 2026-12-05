@@ -30,7 +30,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && printf "opcache.enable=1\nopcache.memory_consumption=128\nopcache.interned_strings_buffer=16\nopcache.max_accelerated_files=10000\nopcache.validate_timestamps=0\nrealpath_cache_size=4096K\nrealpath_cache_ttl=600\n" > /usr/local/etc/php/conf.d/opcache-prod.ini \
     && printf "<IfModule mod_deflate.c>\n  AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml\n</IfModule>\n<IfModule mod_expires.c>\n  ExpiresActive On\n  ExpiresByType text/css \"access plus 1 year\"\n  ExpiresByType application/javascript \"access plus 1 year\"\n  ExpiresByType font/woff2 \"access plus 1 year\"\n  ExpiresByType font/woff \"access plus 1 year\"\n  ExpiresByType image/svg+xml \"access plus 1 month\"\n</IfModule>\n<Directory /var/www/html/public/build>\n  Header set Cache-Control \"public, max-age=31536000, immutable\"\n</Directory>\n" > /etc/apache2/conf-available/perf-tuning.conf \
-    && a2enconf perf-tuning
+    && a2enconf perf-tuning \
+    && printf "# Gioi han tien trinh Apache cho may 512MB RAM va so ket noi CSDL (moi tien trinh giu toi da 1 ket noi khi DB_PERSISTENT=true)\n<IfModule mpm_prefork_module>\n  StartServers 2\n  MinSpareServers 2\n  MaxSpareServers 4\n  MaxRequestWorkers 8\n  MaxConnectionsPerChild 1000\n</IfModule>\nKeepAlive On\nMaxKeepAliveRequests 100\nKeepAliveTimeout 2\n" > /etc/apache2/conf-available/mpm-tuning.conf \
+    && a2enconf mpm-tuning
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 

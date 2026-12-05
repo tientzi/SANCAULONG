@@ -62,8 +62,14 @@ return [
             // Múi giờ phiên MySQL phải khớp APP_TIMEZONE: hạn giữ chỗ ghi bằng giờ PHP
             // nhưng sp_giai_phong_giu_cho_het_han so với NOW() của MySQL.
             'timezone' => env('DB_TIMEZONE', '+07:00'),
+            // DB_PERSISTENT=true: giữ kết nối MySQL giữa các request (bỏ bắt tay TCP/SSL mỗi lần).
+            // Mặc định TẮT => array_filter bỏ hẳn tùy chọn, không đổi hành vi.
+            // CẢNH BÁO: đã thử bật và gặp lỗi "There is no active transaction" khi nhiều lượt dùng chung
+            // một kết nối, do sp_huy_don_dat_san / sp_giai_phong_giu_cho_het_han tự COMMIT. Không bật
+            // khi chưa xử lý được vấn đề này.
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                \PDO::ATTR_PERSISTENT => filter_var(env('DB_PERSISTENT', false), FILTER_VALIDATE_BOOLEAN),
             ]) : [],
         ],
 
