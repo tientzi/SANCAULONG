@@ -17,7 +17,7 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --no-progress --no-scripts \
     --prefer-dist --optimize-autoloader --ignore-platform-reqs
 
-# ---- Giai đoạn 3: image chạy thật ----
+# ---- Giai đoạn 3: image chạy thật (tương thích cả Hugging Face Spaces non-root UID 1000 & Render) ----
 FROM php:8.3-apache
 
 RUN apt-get update \
@@ -30,16 +30,25 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
-RUN sed -ri "s!/var/www/html!${APACHE_DOCUMENT_ROOT}!g" /etc/apache2/sites-available/*.conf /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
+
+RUN sed -ri "s!/var/www/html!${APACHE_DOCUMENT_ROOT}!g" /etc/apache2/sites-available/*.conf /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf \
+    && printf 'Listen ${PORT}\n' > /etc/apache2/ports.conf \
+    && sed -ri 's/<VirtualHost \*:80>/<VirtualHost *:${PORT}>/' /etc/apache2/sites-available/000-default.conf \
+    && sed -ri 's!ErrorLog .*!ErrorLog /dev/stderr!' /etc/apache2/sites-available/000-default.conf \
+    && sed -ri 's!CustomLog .*!CustomLog /dev/stdout combined!' /etc/apache2/sites-available/000-default.conf \
+    && echo "ServerName localhost" >> /etc/apache2/apache2.conf \
+    && mkdir -p /var/run/apache2 /var/lock/apache2 /var/log/apache2 \
+    && chmod -R 777 /var/run/apache2 /var/lock/apache2 /var/log/apache2
 
 WORKDIR /var/www/html
 COPY . .
 COPY --from=vendor /app/vendor ./vendor
 COPY --from=assets /app/public/build ./public/build
 
-RUN mkdir -p storage/framework/{cache,sessions,views} storage/logs storage/app/backups storage/app/public/danh-gia bootstrap/cache \
-    && chown -R www-data:www-data storage bootstrap/cache \
+RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs storage/app/backups storage/app/public/danh-gia bootstrap/cache \
+    && ln -sfn /var/www/html/storage/app/public /var/www/html/public/storage \
+    && chmod -R a+rwX storage bootstrap/cache \
     && chmod +x docker/start.sh
 
-EXPOSE 10000
+EXPOSE 7860 10000
 CMD ["docker/start.sh"]
