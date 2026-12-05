@@ -5,7 +5,6 @@ namespace App\Console\Commands;
 use App\Services\ChamSoc\NhacLichService;
 use App\Services\DatSan\KhuyenMaiService;
 use App\Services\DatSan\LichCoDinhService;
-use App\Services\DatSan\ThanhVienService;
 use App\Services\Kho\PosService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +25,6 @@ class GiaiPhongGiuChoCommand extends Command
 
     public function handle(
         KhuyenMaiService $khuyenMaiService,
-        ThanhVienService $thanhVienService,
         LichCoDinhService $lichCoDinhService,
         NhacLichService $nhacLichService,
     ): int {
@@ -52,16 +50,13 @@ class GiaiPhongGiuChoCommand extends Command
         // Hàng POS gộp vào các đơn vừa hết hạn / đã hủy được nhập trả kho.
         app(PosService::class)->traKhoHangGopCuaDonDaKetThuc();
 
-        // Gói thành viên quá hạn => HET_HAN (giá thành viên vốn đã chỉ áp trong tu_ngay..den_ngay)
-        $soGoi = $thanhVienService->chuyenHetHan();
-
         // Lịch cố định: đồng bộ trạng thái theo đơn tháng, tạo đơn tháng sau khi còn ≤ 7 ngày.
         $lichCoDinh = $lichCoDinhService->chayDinhKy();
 
         // Nhắc lịch (trước giờ chơi 30 phút, nhắc chốt hóa đơn khi hết giờ)
         $nhac = $nhacLichService->chayDinhKy();
 
-        $this->info("Đã giải phóng khoảng {$soDon} đơn giữ chỗ, {$soGoi} gói TV, gia hạn {$lichCoDinh['giaHan']} lịch cố định, nhắc {$nhac['nhacTruocGio']} giờ chơi & {$nhac['nhacChot']} chốt đơn.");
+        $this->info("Đã giải phóng khoảng {$soDon} đơn giữ chỗ, gia hạn {$lichCoDinh['giaHan']} lịch cố định, nhắc {$nhac['nhacTruocGio']} giờ chơi & {$nhac['nhacChot']} chốt đơn.");
 
         return self::SUCCESS;
     }

@@ -5,7 +5,6 @@ namespace App\Services\DatSan;
 use App\Exceptions\DatSan\DatSanException;
 use App\Exceptions\DatSan\DuLieuDatSanKhongHopLeException;
 use App\Exceptions\DatSan\KhongCoQuyenDatSanException;
-use App\Models\DangKyThanhVien;
 use App\Models\DonDatSan;
 use App\Models\LichDatCoDinh;
 use App\Models\NguoiDung;
@@ -30,12 +29,11 @@ class LichCoDinhService
     /** Tạo đơn tháng sau trước khi hết tháng bao nhiêu ngày (đã chốt). */
     public const SO_NGAY_GIA_HAN_TRUOC = 7;
 
-    /** Thành viên của đúng cơ sở được giảm thêm 10% tiền sân mỗi tháng (đề xuất đã chốt). */
+    /** Mức giảm mặc định cho lịch cố định khi cơ sở chưa cấu hình riêng (10%). */
     public const TY_LE_GIAM_THANH_VIEN = 0.10;
 
     public function __construct(
         private DatSanService $datSan,
-        private ThanhVienService $thanhVien,
         private HuyDonService $huyDon,
     ) {}
 
@@ -94,7 +92,6 @@ class LichCoDinhService
         }
 
         $lich->den_ngay = $ky->copy()->endOfMonth()->toDateString();
-        $lich->ma_dang_ky_thanh_vien = $this->goiThanhVien($khach, $san, $ngays)?->ma_dang_ky;
         $lich->save();
 
         $hanGiuCho = $kieuGiuCho === DatSanService::GIU_CHO_15_PHUT || $ngays === []
@@ -357,7 +354,6 @@ class LichCoDinhService
     private function taoDonThang(LichDatCoDinh $lich, San $san, NguoiDung $khach, Carbon $ky, array $ngays, Carbon $hanGiuCho, ?NguoiDung $nhanVien, ?string $maCodeKhuyenMai): array
     {
         $san->loadMissing('coSo');
-        $laThanhVien = $this->goiThanhVien($khach, $san, $ngays) !== null;
         $tyLeGiamCoSo = $san->coSo?->tyLeGiamCoDinh() ?? self::TY_LE_GIAM_THANH_VIEN;
 
         return $this->datSan->taoDonThangLichCoDinh(
@@ -370,18 +366,8 @@ class LichCoDinhService
             $ky,
             $hanGiuCho,
             $nhanVien,
-            $laThanhVien ? $tyLeGiamCoSo : 0.0,
+            $tyLeGiamCoSo,
             $maCodeKhuyenMai,
         );
-    }
-
-    /** Gói thành viên còn hiệu lực tại cơ sở của sân vào buổi đầu tiên của tháng. */
-    private function goiThanhVien(NguoiDung $khach, San $san, array $ngays): ?DangKyThanhVien
-    {
-        if ($ngays === []) {
-            return null;
-        }
-
-        return $this->thanhVien->goiHieuLuc($khach, (int) $san->ma_co_so, $ngays[0], $ngays[0]);
     }
 }

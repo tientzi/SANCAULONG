@@ -296,50 +296,6 @@ class DatSanServiceTest extends TestCase
         $this->datPhaiLoi(DuLieuDatSanKhongHopLeException::class, [$this->khung($this->san1, '08:00', '09:00')], null, $khachBiKhoa);
     }
 
-    // ----------------------------- THÀNH VIÊN -----------------------------
-
-    private function taoGoiHoatDong(CoSoSan $coSo): void
-    {
-        DB::table('dang_ky_thanh_vien')->insert([
-            'ma_khach_hang' => $this->khach->ma_nguoi_dung,
-            'ma_goi' => $this->taoGoiThanhVien($coSo)->ma_goi,
-            'tu_ngay' => now()->toDateString(),
-            'den_ngay' => now()->addMonth()->toDateString(),
-            'muc_phi_da_chot' => 500000,
-            'trang_thai' => 'HOAT_DONG',
-        ]);
-    }
-
-    public function test_khach_co_goi_thanh_vien_con_han_duoc_gia_thanh_vien(): void
-    {
-        $this->taoGoiHoatDong($this->coSo);
-
-        $don = $this->dat([$this->khung($this->san1, '08:00', '09:00')]);
-
-        $this->assertSame('THANH_VIEN', $don->loai_khach_ap_dung);
-        $this->assertSame('50000.00', $don->tien_san); // 60.000 - 10.000
-    }
-
-    public function test_goi_cua_co_so_khac_khong_duoc_gia_thanh_vien(): void
-    {
-        $this->taoGoiHoatDong($this->taoCoSo($this->chuSan));
-
-        $don = $this->dat([$this->khung($this->san1, '08:00', '09:00')]);
-
-        $this->assertSame('VANG_LAI', $don->loai_khach_ap_dung);
-        $this->assertSame('60000.00', $don->tien_san);
-    }
-
-    public function test_thanh_vien_dat_sat_gio_duoi_8_tieng_thi_tinh_gia_vang_lai(): void
-    {
-        $this->taoGoiHoatDong($this->coSo);
-        $this->travelTo(Carbon::parse($this->ngay.' 00:30'));
-
-        // 08:00 cách 7 tiếng 30 phút => vãng lai; 09:00 cách 8 tiếng 30 phút => thành viên
-        $this->assertSame('VANG_LAI', $this->dat([$this->khung($this->san1, '08:00', '08:30')])->loai_khach_ap_dung);
-        $this->assertSame('THANH_VIEN', $this->dat([$this->khung($this->san1, '09:00', '09:30')])->loai_khach_ap_dung);
-    }
-
     // ----------------------------- KHUYẾN MÃI -----------------------------
 
     public function test_khuyen_mai_phan_tram_co_tran_va_tang_luot_dung(): void

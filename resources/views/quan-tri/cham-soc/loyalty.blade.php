@@ -1,15 +1,19 @@
 @extends('layouts.quan-tri')
 
-@section('tieu-de', 'Hạng & Phần Thưởng Loyalty - Quản Trị')
+@section('tieu-de', 'Khuyến Mãi & Tích Điểm - Quản Trị')
 
 @section('noi-dung')
 @php
     $tien = fn ($so) => number_format((float) $so, 0, ',', '.').' đ';
+    $tabHienTai = request('tab', 'phan-thuong') === 'hang' ? 'hang' : 'phan-thuong';
 @endphp
 <div class="space-y-6">
+    @include('quan-tri.partials.tabs-khuyen-mai-tich-diem')
+
+    @if ($tabHienTai === 'phan-thuong')
     <div>
-        <h2 class="text-2xl font-bold text-gray-800">Hạng thành viên & Danh mục đổi thưởng</h2>
-        <p class="text-sm text-gray-500 mt-1">Cấu hình các phần thưởng voucher để khách dùng điểm tích lũy đổi thưởng và mốc điểm xét hạng tự động.</p>
+        <h2 class="text-2xl font-bold text-gray-800">Phần thưởng đổi điểm</h2>
+        <p class="text-sm text-gray-500 mt-1">Cấu hình voucher giảm giá sân và dịch vụ để khách dùng điểm tích lũy đổi thưởng.</p>
     </div>
 
 
@@ -143,7 +147,13 @@
         </div>
     </div>
 
-    {{-- Mốc hạng thành viên --}}
+    @else
+    <div>
+        <h2 class="text-2xl font-bold text-gray-800">Hạng khách hàng</h2>
+        <p class="text-sm text-gray-500 mt-1">Cấu hình mốc điểm tích lũy tự động thăng hạng (1 điểm / 10.000đ thanh toán hoàn tất).</p>
+    </div>
+
+    {{-- Mốc hạng khách hàng --}}
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
         <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
             <span class="font-semibold text-gray-800">Mốc điểm thăng hạng tự động</span>
@@ -188,5 +198,6 @@
             </tbody>
         </table>
     </div>
+    @endif
 </div>
 @endsection

@@ -49,11 +49,6 @@ class ThanhToan extends Model
         return $this->belongsTo(DonDatSan::class, 'ma_don_dat', 'ma_don_dat');
     }
 
-    public function dangKyThanhVien(): BelongsTo
-    {
-        return $this->belongsTo(DangKyThanhVien::class, 'ma_dang_ky_thanh_vien', 'ma_dang_ky');
-    }
-
     public function lichDatCoDinh(): BelongsTo
     {
         return $this->belongsTo(LichDatCoDinh::class, 'ma_lich_co_dinh', 'ma_lich_co_dinh');

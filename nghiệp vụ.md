@@ -20,13 +20,13 @@ Tài liệu đã được chốt lại theo các ghi chú, **loại bỏ hoàn t
 | :-: | :--- | :--- |
 | 4 | **Sản phẩm, Kho & Nhà cung cấp** | Quản lý sản phẩm bán lẻ (SKU, giá bán, tồn kho, giá vốn), danh mục nhà cung cấp theo cơ sở, lập **phiếu nhập kho** (cộng tồn kho + tự tính **giá vốn bình quân gia quyền**) và điều chỉnh tồn kho có ghi chú. |
 | 5 | **Bán hàng POS & Gộp hóa đơn sân** | Hai chế độ bán hàng: (1) Bán lẻ thanh toán ngay (tiền mặt/chuyển khoản) trừ kho; (2) **Gộp vào hóa đơn sân đang mở** để chốt thu phần còn thiếu cuối buổi. Hỗ trợ **gỡ hàng chưa thanh toán** khỏi đơn sân và **đổi hàng ngang/cao giá** (chỉ thu chênh lệch) cho đơn POS lẻ. |
-| 6 | **Quản lý Ca tiền mặt (`cash_shifts`)** | Nhân viên/thu ngân mở ca (nhập tiền đầu ca + chụp mốc giao dịch), hệ thống tính **tiền mặt kỳ vọng cuối ca** (chỉ tính dòng tiền mặt, loại trừ chuyển khoản), chốt ca bắt buộc nhập lý do nếu có chênh lệch. *(Công thức điều chỉnh do không làm Chi phí/Lương: `Tiền đầu ca + Thu TM đặt sân + Thu TM POS & Gói TV - Hoàn TM - Nhập hàng TM`)*. |
+| 6 | **Quản lý Ca tiền mặt (`cash_shifts`)** | Nhân viên/thu ngân mở ca (nhập tiền đầu ca + chụp mốc giao dịch), hệ thống tính **tiền mặt kỳ vọng cuối ca** (chỉ tính dòng tiền mặt, loại trừ chuyển khoản), chốt ca bắt buộc nhập lý do nếu có chênh lệch. *(Công thức điều chỉnh do không làm Chi phí/Lương: `Tiền đầu ca + Thu TM đặt sân + Thu TM bán lẻ POS - Hoàn TM - Nhập hàng TM`)*. |
 
 ### Giai đoạn 3 — Giữ chân Khách hàng & Hỗ trợ
 
 | # | Hạng mục | Phạm vi nghiệp vụ cần làm cho `DOAN_SANCAULONG` |
 | :-: | :--- | :--- |
-| 7 | **Danh sách chờ (`waitlist`) & Thông báo trong app** | Khách đăng ký danh sách chờ khi sân/giờ mong muốn đang bận (chỉ gửi thông báo khi có chỗ, không tự đặt). Hệ thống thông báo trong app (`notifications`) cho: xác nhận đơn, hủy/đổi lịch, sân chờ vừa trống, **nhắc lịch trước giờ chơi 30 phút** và **nhắc chốt hóa đơn khi hết giờ** (chạy qua Scheduler). |
+| 7 | **Thông báo trong app (`notifications`)** | Hệ thống thông báo trong app (`notifications`) cho: xác nhận đơn, nhận sân, hủy/đổi lịch, **nhắc lịch trước giờ chơi 30 phút** và **nhắc chốt hóa đơn khi hết giờ** (chạy qua Scheduler). *(Đã bỏ chức năng danh sách chờ / waitlist)*. |
 | 8 | **Tích điểm & Đổi thưởng (Loyalty)** | Tích điểm khi đơn đặt sân hoàn thành (`HOAN_THANH`) hoặc mua POS lẻ (ví dụ: 1 điểm / 10.000đ). Tự động xét thăng hạng thành viên theo tổng điểm tích lũy; dùng điểm khả dụng để **đổi mã giảm giá / voucher hoặc ưu đãi** *(điều chỉnh thay cho cộng Ví nội bộ vì không làm Ví)*. |
 | 9 | **Đánh giá sân (`reviews`) & Phiếu hỗ trợ (`support_tickets`)** | Khách đánh giá sao + nhận xét + ảnh sau khi hoàn thành buổi chơi, cơ sở phản hồi đánh giá. Khách gửi phiếu yêu cầu hỗ trợ (gắn mã đơn nếu có) và nhân viên/quản lý theo dõi, trả lời. |
 

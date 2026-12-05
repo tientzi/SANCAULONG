@@ -7,33 +7,14 @@
     $tien = fn ($so) => number_format((float) $so, 0, ',', '.').' đ';
 @endphp
 <div class="space-y-6">
-    <!-- Lời chào & Thao tác nhanh chính -->
-    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-            <h2 class="text-2xl font-bold text-gray-900">
-                Xin chào {{ Auth::user()->ho_ten }}, vai trò {{ Auth::user()->vaiTro?->ten_vai_tro }}
-            </h2>
-            <p class="text-sm text-gray-500 mt-1">
-                Trung tâm điều hành ngày <strong>{{ now()->format('d/m/Y') }}</strong> · {{ $coSos->count() }} cơ sở · {{ $sansHoatDong->count() }} sân đang hoạt động.
-            </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-            @if (Auth::user()->coQuyen('don.dat_quay'))
-                <a href="{{ route('quan-tri.dat-san-quay.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
-                    <span>+ Đặt sân tại quầy</span>
-                </a>
-            @endif
-            @if (Auth::user()->coQuyen('don.van_hanh'))
-                <a href="{{ route('quan-tri.check-in.index') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium transition">
-                    <span>QR Check-in</span>
-                </a>
-            @endif
-            @if (Auth::user()->coQuyen('don.xem'))
-                <a href="{{ route('quan-tri.don-dat-san.index', ['ngay' => $homNay]) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium transition">
-                    <span>Đơn hôm nay</span>
-                </a>
-            @endif
-        </div>
+    <!-- Tiêu đề tổng quan -->
+    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+        <h2 class="text-2xl font-bold text-gray-900">
+            Xin chào {{ Auth::user()->ho_ten }}, vai trò {{ Auth::user()->vaiTro?->ten_vai_tro }}
+        </h2>
+        <p class="text-sm text-gray-500 mt-1">
+            Trung tâm điều hành ngày <strong>{{ now()->format('d/m/Y') }}</strong> · {{ $coSos->count() }} cơ sở · {{ $sansHoatDong->count() }} sân đang hoạt động.
+        </p>
     </div>
 
     <!-- 4 thẻ số liệu thực tế trong ngày (bấm vào mở đúng bộ lọc) -->

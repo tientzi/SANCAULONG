@@ -348,11 +348,6 @@ class NguoiDung extends Authenticatable
         return $this->hasMany(CoSoSan::class, 'ma_chu_san', 'ma_nguoi_dung');
     }
 
-    public function dangKyThanhViens(): HasMany
-    {
-        return $this->hasMany(DangKyThanhVien::class, 'ma_khach_hang', 'ma_nguoi_dung');
-    }
-
     public function lichDatCoDinhs(): HasMany
     {
         return $this->hasMany(LichDatCoDinh::class, 'ma_khach_hang', 'ma_nguoi_dung');

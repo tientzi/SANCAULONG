@@ -4,7 +4,6 @@ namespace Tests\Support;
 
 use App\Models\CaThuNgan;
 use App\Models\CoSoSan;
-use App\Models\GoiThanhVien;
 use App\Models\KhuyenMai;
 use App\Models\NgayDacBiet;
 use App\Models\NguoiDung;
@@ -43,9 +42,6 @@ trait TaoDuLieuTest
             ->orWhereIn('ma_don_dat', DB::table('chi_tiet_dat_san')->whereIn('ma_san', $sans)->select('ma_don_dat'))
             ->pluck('ma_don_dat');
         DB::table('don_dat_san')->whereIn('ma_don_dat', $donIds)->delete(); // xóa lây chi tiết, chi tiết giá, thanh toán
-        DB::table('dang_ky_thanh_vien')->whereIn('ma_khach_hang', $nguoiDungs)->delete(); // xóa lây thanh toán phí
-        DB::table('dang_ky_thanh_vien')->whereIn('ma_goi', $this->daTao['goi_thanh_vien'] ?? [])->delete();
-        DB::table('goi_thanh_vien')->whereIn('ma_goi', $this->daTao['goi_thanh_vien'] ?? [])->delete();
         DB::table('khuyen_mai')->whereIn('ma_khuyen_mai', $this->daTao['khuyen_mai'] ?? [])->delete();
         DB::table('ngay_dac_biet')->whereIn('ma_ngay_dac_biet', $this->daTao['ngay_dac_biet'] ?? [])->delete();
         DB::table('lich_dat_co_dinh')->whereIn('ma_khach_hang', $nguoiDungs)->orWhereIn('ma_san', $sans)->delete();
@@ -62,7 +58,6 @@ trait TaoDuLieuTest
         DB::table('co_so_san')->whereIn('ma_co_so', $coSos)->delete();
         DB::table('ho_so_khach_hang')->whereIn('ma_nguoi_dung', $nguoiDungs)->delete();
         DB::table('khuyen_mai')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
-        DB::table('danh_sach_cho')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
         DB::table('giao_dich_diem')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
         DB::table('danh_gia')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
         DB::table('phieu_ho_tro')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
@@ -229,16 +224,4 @@ trait TaoDuLieuTest
         }
     }
 
-    /** Tạo gói thành viên của một cơ sở (mặc định 500.000 đ/tháng, đặt trước 8 giờ). */
-    protected function taoGoiThanhVien(CoSoSan $coSo, array $them = []): GoiThanhVien
-    {
-        return tap(GoiThanhVien::create(array_merge([
-            'ma_co_so' => $coSo->ma_co_so,
-            'ma_code' => 'GOI'.strtoupper($this->duyNhat()),
-            'ten_goi' => 'Gói test',
-            'phi_hang_thang' => 500000,
-            'so_gio_dat_truoc_toi_thieu' => 8,
-            'dang_hoat_dong' => true,
-        ], $them)), fn (GoiThanhVien $g) => $this->ghiNho('goi_thanh_vien', $g->ma_goi));
-    }
 }

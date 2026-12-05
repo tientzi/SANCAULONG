@@ -36,8 +36,7 @@
         <tbody>
             <tr><td>Doanh thu đặt sân (thực nhận)</td><td class="right bold">{{ $tien($baoCao['tongDaThu']) }}</td></tr>
             <tr><td>Doanh thu bán lẻ POS</td><td class="right">{{ $tien($baoCao['doanhThuPos'] ?? 0) }}</td></tr>
-            <tr><td>Phí gói thành viên</td><td class="right">{{ $tien($baoCao['phiThanhVien']) }}</td></tr>
-            <tr><td>Tổng thực nhận (đặt sân + POS + thành viên)</td><td class="right bold">{{ $tien((float) $baoCao['tongDaThu'] + (float) ($baoCao['doanhThuPos'] ?? 0) + (float) $baoCao['phiThanhVien']) }}</td></tr>
+            <tr><td>Tổng thực nhận (đặt sân + POS)</td><td class="right bold">{{ $tien((float) $baoCao['tongDaThu'] + (float) ($baoCao['doanhThuPos'] ?? 0)) }}</td></tr>
             <tr><td>Thu bằng tiền mặt</td><td class="right">{{ $tien($baoCao['theoPhuongThuc']['TIEN_MAT'] ?? 0) }}</td></tr>
             <tr><td>Thu bằng chuyển khoản</td><td class="right">{{ $tien($baoCao['theoPhuongThuc']['CHUYEN_KHOAN'] ?? 0) }}</td></tr>
             <tr><td>Đã hoàn tiền trong kỳ</td><td class="right">{{ $tien($baoCao['daHoan']) }}</td></tr>

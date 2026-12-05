@@ -92,8 +92,7 @@ class XuatFileService
             ['Chỉ số', 'Giá trị'],
             ['Doanh thu đặt sân (thực nhận)', (float) $baoCao['tongDaThu']],
             ['Doanh thu bán lẻ POS', $doanhThuPos],
-            ['Phí gói thành viên', (float) $baoCao['phiThanhVien']],
-            ['Tổng thực nhận (sân + POS + thành viên)', (float) $baoCao['tongDaThu'] + $doanhThuPos + (float) $baoCao['phiThanhVien']],
+            ['Tổng thực nhận (sân + POS)', (float) $baoCao['tongDaThu'] + $doanhThuPos],
             ['Thu bằng tiền mặt (đặt sân)', (float) ($baoCao['theoPhuongThuc']['TIEN_MAT'] ?? 0)],
             ['Thu bằng chuyển khoản (đặt sân)', (float) ($baoCao['theoPhuongThuc']['CHUYEN_KHOAN'] ?? 0)],
             ['Đã hoàn tiền trong kỳ', (float) $baoCao['daHoan']],
@@ -202,7 +201,6 @@ class XuatFileService
         fputcsv($stream, ['Chỉ số tổng hợp', 'Giá trị']);
         fputcsv($stream, ['Doanh thu đặt sân (thực nhận)', $baoCao['tongDaThu']]);
         fputcsv($stream, ['Doanh thu bán lẻ POS', $baoCao['doanhThuPos'] ?? 0]);
-        fputcsv($stream, ['Phí gói thành viên', $baoCao['phiThanhVien']]);
         fputcsv($stream, ['Tiền mặt', $baoCao['theoPhuongThuc']['TIEN_MAT'] ?? 0]);
         fputcsv($stream, ['Chuyển khoản', $baoCao['theoPhuongThuc']['CHUYEN_KHOAN'] ?? 0]);
         fputcsv($stream, ['Đã hoàn tiền trong kỳ', $baoCao['daHoan']]);

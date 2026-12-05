@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * Quản lý Ca tiền mặt (cash_shifts).
  *
  * Công thức tiền mặt kỳ vọng cuối ca (theo nghiệp vụ.md, loại trừ chuyển khoản):
- *   Tiền đầu ca + Thu TM đặt sân + Thu TM POS & Gói TV - Hoàn TM - Nhập hàng TM
+ *   Tiền đầu ca + Thu TM đặt sân + Thu TM bán lẻ POS - Hoàn TM - Nhập hàng TM
  */
 class CaThuNganService
 {
@@ -109,11 +109,11 @@ class CaThuNganService
             ->whereNotNull('ma_don_dat')
             ->sum('so_tien'), 2);
 
-        $thuTmPosVaTv = round((float) DB::table('thanh_toan')
+        $thuTmPos = round((float) DB::table('thanh_toan')
             ->where('ma_ca', $ca->ma_ca)
             ->where('phuong_thuc', 'TIEN_MAT')
             ->where('trang_thai', 'DA_THANH_TOAN')
-            ->where(fn ($q) => $q->whereNotNull('ma_don_ban')->orWhereNotNull('ma_dang_ky_thanh_vien'))
+            ->whereNotNull('ma_don_ban')
             ->sum('so_tien'), 2);
 
         $hoanTm = round((float) DB::table('hoan_tien')
@@ -133,12 +133,12 @@ class CaThuNganService
             ->sum('so_tien'), 2);
 
         $tienDauCa = round((float) $ca->tien_dau_ca, 2);
-        $tienKyVong = round($tienDauCa + $thuTmDatSan + $thuTmPosVaTv - $hoanTm - $nhapHangTm, 2);
+        $tienKyVong = round($tienDauCa + $thuTmDatSan + $thuTmPos - $hoanTm - $nhapHangTm, 2);
 
         return [
             'tien_dau_ca' => $tienDauCa,
             'thu_tm_dat_san' => $thuTmDatSan,
-            'thu_tm_pos_va_tv' => $thuTmPosVaTv,
+            'thu_tm_pos' => $thuTmPos,
             'hoan_tm' => $hoanTm,
             'nhap_hang_tm' => $nhapHangTm,
             'tien_ky_vong' => $tienKyVong,

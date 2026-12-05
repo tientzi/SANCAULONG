@@ -83,7 +83,7 @@ class DatSanService
             throw new KhongCoQuyenDatSanException('Bạn không có quyền đặt sân cho cơ sở này.');
         }
 
-        $loaiKhach = $this->xacDinhLoaiKhach($khachHang, $doanDat, $coSo);
+        $loaiKhach = 'VANG_LAI';
         $hanGiuCho = $kieuGiuCho === self::GIU_CHO_DEN_GIO_CHOI
             ? $this->gioBatDauSomNhat($doanDat)->addMinutes(self::SO_PHUT_AN_HAN_SAU_GIO_CHOI)
             : now()->addMinutes(self::SO_PHUT_GIU_CHO);
@@ -437,26 +437,6 @@ class DatSanService
                 throw new DuLieuDatSanKhongHopLeException("Giờ bắt đầu {$this->phutSangGio($d['bat_dau'], false)} hôm nay đã qua.");
             }
         }
-    }
-
-    /**
-     * THANH_VIEN khi (đã chốt 2026-12-02):
-     *   - khách có gói thành viên HOAT_DONG của ĐÚNG cơ sở này, phủ mọi ngày chơi của đơn, và
-     *   - giờ chơi sớm nhất cách hiện tại ít nhất so_gio_dat_truoc_toi_thieu giờ (mặc định 8).
-     * Không thỏa thì tính giá VANG_LAI (không báo lỗi). CO_DINH dành cho lịch cố định.
-     */
-    private function xacDinhLoaiKhach(NguoiDung $khachHang, Collection $doanDat, CoSoSan $coSo): string
-    {
-        $dangKy = app(ThanhVienService::class)->goiHieuLuc($khachHang, $coSo->ma_co_so, $doanDat->min('ngay'), $doanDat->max('ngay'));
-
-        if (! $dangKy) {
-            return 'VANG_LAI';
-        }
-
-        $soGio = (int) $dangKy->goiThanhVien->so_gio_dat_truoc_toi_thieu;
-        $duSom = $this->gioBatDauSomNhat($doanDat)->gte(now()->addHours($soGio));
-
-        return $duSom ? 'THANH_VIEN' : 'VANG_LAI';
     }
 
     private function gioBatDauSomNhat(Collection $doanDat): Carbon

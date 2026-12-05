@@ -10,7 +10,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Quản lý Ca tiền mặt</h2>
-            <p class="text-sm text-gray-500 mt-1">Công thức tiền mặt kỳ vọng: Tiền đầu ca + Thu TM đặt sân + Thu TM POS & Gói TV − Hoàn TM − Nhập hàng TM (không tính chuyển khoản).</p>
+            <p class="text-sm text-gray-500 mt-1">Công thức tiền mặt kỳ vọng: Tiền đầu ca + Thu TM đặt sân + Thu TM bán lẻ POS − Hoàn TM − Nhập hàng TM (không tính chuyển khoản).</p>
         </div>
         @if ($danhSachCoSo->count() > 1)
             <form method="GET" action="{{ route('quan-tri.ca-thu-ngan.index') }}">
@@ -48,7 +48,7 @@
                     </div>
                     <div class="flex justify-between"><span class="text-gray-600">Tiền đầu ca</span><strong>{{ $tien($chiTietCa['tien_dau_ca']) }}</strong></div>
                     <div class="flex justify-between"><span class="text-gray-600">+ Thu tiền mặt đặt sân</span><span class="text-emerald-700">+{{ $tien($chiTietCa['thu_tm_dat_san']) }}</span></div>
-                    <div class="flex justify-between"><span class="text-gray-600">+ Thu tiền mặt POS & Gói TV</span><span class="text-emerald-700">+{{ $tien($chiTietCa['thu_tm_pos_va_tv']) }}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-600">+ Thu tiền mặt bán lẻ POS</span><span class="text-emerald-700">+{{ $tien($chiTietCa['thu_tm_pos']) }}</span></div>
                     <div class="flex justify-between"><span class="text-gray-600">− Hoàn tiền mặt cho khách</span><span class="text-rose-700">-{{ $tien($chiTietCa['hoan_tm']) }}</span></div>
                     <div class="flex justify-between"><span class="text-gray-600">− Nhập hàng tiền mặt</span><span class="text-rose-700">-{{ $tien($chiTietCa['nhap_hang_tm']) }}</span></div>
                     <div class="flex justify-between font-bold text-base border-t border-gray-200 pt-2">

@@ -91,12 +91,6 @@ class CoSoSan extends Model
         return $this->hasMany(NgayDacBiet::class, 'ma_co_so', 'ma_co_so');
     }
 
-    /** Các gói thành viên của cơ sở này. */
-    public function goiThanhViens(): HasMany
-    {
-        return $this->hasMany(GoiThanhVien::class, 'ma_co_so', 'ma_co_so');
-    }
-
     /** Nhân viên (STAFF) được gắn vào cơ sở này. */
     public function nhanVien(): HasMany
     {

@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\BangGiaSan;
 use App\Models\CoSoSan;
 use App\Models\DichVu;
-use App\Models\GoiThanhVien;
 use App\Models\HoSoChuSan;
 use App\Models\HoSoKhachHang;
 use App\Models\KhuyenMai;
@@ -175,19 +174,6 @@ class SampleDataSeeder extends Seeder
                 'gio_mo_cua' => '05:00:00',
                 'gio_dong_cua' => '22:00:00',
                 'mo_ta' => 'Cơ sở hiện đại 4 sân tiêu chuẩn, đèn chống chói, bãi đỗ xe rộng rãi.',
-                'dang_hoat_dong' => true,
-            ]
-        );
-
-        // Gói thành viên của cơ sở (mỗi cơ sở có gói riêng; đặt trước tối thiểu 8 giờ)
-        GoiThanhVien::updateOrCreate(
-            ['ma_co_so' => $coSo->ma_co_so, 'ma_code' => 'MEMBER_MONTHLY'],
-            [
-                'ten_goi' => 'Thành viên tháng',
-                'phi_hang_thang' => 500000,
-                'so_gio_dat_truoc_toi_thieu' => 8,
-                'cho_phep_dat_co_dinh' => true,
-                'mo_ta' => 'Được áp dụng bảng giá THANH_VIEN khi đặt sân trước giờ chơi ít nhất 8 tiếng.',
                 'dang_hoat_dong' => true,
             ]
         );

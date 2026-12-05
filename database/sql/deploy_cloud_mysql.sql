@@ -1309,27 +1309,8 @@ ALTER TABLE hoan_tien
     ADD INDEX idx_hoan_tien_ca (ma_ca, phuong_thuc);
 
 -- =====================================================================
--- 32-38. GIAI ĐOẠN 3: DANH SÁCH CHỜ, LOYALTY, ĐÁNH GIÁ & PHIẾU HỖ TRỢ
+-- 32-38. GIAI ĐOẠN 3: LOYALTY, ĐÁNH GIÁ & PHIẾU HỖ TRỢ
 -- =====================================================================
-CREATE TABLE danh_sach_cho (
-    ma_cho BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    ma_khach_hang BIGINT UNSIGNED NOT NULL,
-    ma_co_so BIGINT UNSIGNED NOT NULL,
-    ma_san BIGINT UNSIGNED NULL,
-    ngay_choi DATE NOT NULL,
-    gio_bat_dau TIME NOT NULL,
-    gio_ket_thuc TIME NOT NULL,
-    trang_thai ENUM('DANG_CHO','DA_BAO','HET_HAN','DA_HUY') NOT NULL DEFAULT 'DANG_CHO',
-    da_bao_luc DATETIME NULL,
-    ghi_chu VARCHAR(500) NULL,
-    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_cho_khach FOREIGN KEY (ma_khach_hang) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE CASCADE,
-    CONSTRAINT fk_cho_co_so FOREIGN KEY (ma_co_so) REFERENCES co_so_san(ma_co_so) ON DELETE CASCADE,
-    CONSTRAINT fk_cho_san FOREIGN KEY (ma_san) REFERENCES san(ma_san) ON DELETE SET NULL,
-    CONSTRAINT ck_cho_gio CHECK (gio_ket_thuc > gio_bat_dau),
-    INDEX idx_cho_tra_cuu (trang_thai, ngay_choi, ma_co_so)
-) ENGINE=InnoDB;
-
 CREATE TABLE hang_khach_hang (
     ma_hang BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     ma_code VARCHAR(30) NOT NULL UNIQUE,

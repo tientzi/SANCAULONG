@@ -100,26 +100,6 @@ class DoanhThuService
     }
 
     /**
-     * Phí gói thành viên đã thu (thanh_toan gắn với dang_ky_thanh_vien), theo thời điểm nhận tiền.
-     * Tách riêng khỏi doanh thu đặt sân.
-     *
-     * @param  int|array<int, int>|null  $maCoSo
-     */
-    public function tongPhiThanhVien(CarbonInterface $tu, CarbonInterface $den, int|array|null $maCoSo = null): float
-    {
-        $maCoSos = $this->danhSachCoSo($maCoSo);
-
-        return round((float) DB::table('thanh_toan as tt')
-            ->join('dang_ky_thanh_vien as dk', 'dk.ma_dang_ky', '=', 'tt.ma_dang_ky_thanh_vien')
-            ->join('goi_thanh_vien as g', 'g.ma_goi', '=', 'dk.ma_goi')
-            ->where('tt.trang_thai', 'DA_THANH_TOAN')
-            ->where('dk.trang_thai', '<>', 'DA_HUY')
-            ->whereBetween('tt.thoi_gian_thanh_toan', [$tu, $den])
-            ->when($maCoSos !== null, fn ($q) => $q->whereIn('g.ma_co_so', $maCoSos))
-            ->sum('tt.so_tien'), 2);
-    }
-
-    /**
      * Doanh thu bán lẻ POS đã thu (thanh_toan gắn với don_ban_hang), theo thời điểm nhận tiền.
      * Tách riêng khỏi doanh thu đặt sân (hàng POS gộp vào đơn sân nằm trong doanh thu đặt sân khi thu tiền đơn).
      *

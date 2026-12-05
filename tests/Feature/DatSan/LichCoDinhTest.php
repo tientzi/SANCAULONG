@@ -14,7 +14,6 @@ use App\Services\DatSan\DatSanService;
 use App\Services\DatSan\HuyDonService;
 use App\Services\DatSan\KhungGioDat;
 use App\Services\DatSan\LichCoDinhService;
-use App\Services\DatSan\ThanhVienService;
 use App\Services\DatSan\XacNhanThanhToanService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -121,21 +120,18 @@ class LichCoDinhTest extends TestCase
         $this->assertSame(['10/03/2027 (đã có người đặt)', '12/03/2027 (sân bảo trì)'], $kq['boQua']);
     }
 
-    public function test_thanh_vien_giam_10_phan_tram_ma_khuyen_mai_lon_hon_thi_dung_ma_khong_cong_don(): void
+    public function test_giam_co_dinh_mac_dinh_ma_khuyen_mai_lon_hon_thi_dung_ma_khong_cong_don(): void
     {
-        $tv = app(ThanhVienService::class);
-        $tv->xacNhanThanhToan($tv->dangKy($this->khach, $this->taoGoiThanhVien($this->coSo), 1), $this->staff, XacNhanThanhToanService::TIEN_MAT);
-
         $kmNho = $this->taoKhuyenMai($this->coSo, ['gia_tri_giam' => 5, 'giam_toi_da' => null, 'tu_luc' => now()->subDay(), 'den_luc' => now()->addMonth()]);
         $kq = $this->taoLich($kmNho->ma_code);
-        $this->assertSame('208000.00', $kq['don']->tien_giam, 'Thành viên 10% > mã 5% => dùng giảm thành viên.');
+        $this->assertSame('208000.00', $kq['don']->tien_giam, 'Giảm lịch cố định 10% > mã 5% => dùng giảm cố định.');
         $this->assertNull($kq['don']->ma_khuyen_mai);
         $this->assertSame(0, (int) $kmNho->fresh()->so_luong_da_dung, 'Không dùng mã thì không trừ lượt.');
 
         app(HuyDonService::class)->huy($kq['don'], $this->staff, 'Tạo lại');
         $kmLon = $this->taoKhuyenMai($this->coSo, ['gia_tri_giam' => 20, 'giam_toi_da' => null, 'ap_dung_cho' => 'CO_DINH', 'tu_luc' => now()->subDay(), 'den_luc' => now()->addMonth()]);
         $kq2 = $this->service->tao($this->khach, $this->san, [1, 3, 5], '18:00', '20:00', '2027-03-03', $this->staff, DatSanService::GIU_CHO_DEN_GIO_CHOI, $kmLon->ma_code);
-        $this->assertSame('416000.00', $kq2['don']->tien_giam, 'Mã 20% > thành viên 10% => dùng mã.');
+        $this->assertSame('416000.00', $kq2['don']->tien_giam, 'Mã 20% > giảm cố định 10% => dùng mã.');
         $this->assertSame($kmLon->ma_khuyen_mai, $kq2['don']->ma_khuyen_mai);
     }
 

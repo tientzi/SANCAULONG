@@ -3,7 +3,6 @@
 namespace App\Services\DatSan;
 
 use App\Models\CoSoSan;
-use App\Models\DangKyThanhVien;
 use App\Models\DonDatSan;
 use App\Models\HoSoChuSan;
 
@@ -24,16 +23,6 @@ class VietQrService
     public function thongTinChuyenKhoan(DonDatSan $don, float $soTien): ?array
     {
         return $this->taoChoCoSo($don->coSo(), $soTien, XacNhanThanhToanService::noiDungChuyenKhoan($don));
-    }
-
-    /**
-     * Mã QR cho phí gói thành viên: nội dung "THANHVIEN <mã đăng ký>".
-     *
-     * @return array{url: string, nganHang: string, soTaiKhoan: string, tenTaiKhoan: string, noiDung: string, soTien: float}|null
-     */
-    public function thongTinPhiThanhVien(DangKyThanhVien $dangKy): ?array
-    {
-        return $this->taoChoCoSo($dangKy->goiThanhVien?->coSo, (float) $dangKy->muc_phi_da_chot, ThanhVienService::noiDungChuyenKhoan($dangKy));
     }
 
     /**

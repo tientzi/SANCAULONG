@@ -8,17 +8,14 @@ use App\Http\Controllers\KhachHang\ChamSocController as KhachChamSocController;
 use App\Http\Controllers\KhachHang\DatSanController as KhachDatSanController;
 use App\Http\Controllers\KhachHang\DonCuaToiController;
 use App\Http\Controllers\KhachHang\LichCoDinhController as KhachLichCoDinhController;
-use App\Http\Controllers\KhachHang\ThanhVienController;
 use App\Http\Controllers\QuanTri\BaoCaoDoanhThuController;
 use App\Http\Controllers\QuanTri\CaThuNganController;
 use App\Http\Controllers\QuanTri\ChamSocController as QuanTriChamSocController;
 use App\Http\Controllers\QuanTri\CheckInQrController;
-use App\Http\Controllers\QuanTri\DangKyThanhVienController;
 use App\Http\Controllers\QuanTri\DashboardController;
 use App\Http\Controllers\QuanTri\DatSanQuayController;
 use App\Http\Controllers\QuanTri\DichVuController;
 use App\Http\Controllers\QuanTri\DonDatSanController;
-use App\Http\Controllers\QuanTri\GoiThanhVienController;
 use App\Http\Controllers\QuanTri\KhoController;
 use App\Http\Controllers\QuanTri\LichCoDinhController;
 use App\Http\Controllers\QuanTri\LichKhoaSanController;
@@ -163,7 +160,7 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
             Route::delete('/{khuyenMai}', [KhuyenMaiController::class, 'destroy'])->whereNumber('khuyenMai')->name('destroy');
         });
 
-        Route::middleware('quyen:bang_gia.quan_ly,don.van_hanh')->group(function () {
+        Route::middleware('quyen:bang_gia.quan_ly,don.van_hanh,cham_soc.xu_ly')->group(function () {
             Route::get('/', [KhuyenMaiController::class, 'index'])->name('index');
             Route::get('/{khuyenMai}', [KhuyenMaiController::class, 'show'])->whereNumber('khuyenMai')->name('show');
         });
@@ -237,27 +234,6 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
             Route::post('/', [LichCoDinhController::class, 'store'])->name('store');
             Route::post('/{lichCoDinh}/dung', [LichCoDinhController::class, 'dung'])->whereNumber('lichCoDinh')->name('dung');
         });
-    });
-
-    // Gói thành viên theo cơ sở
-    Route::prefix('goi-thanh-vien')->name('goi-thanh-vien.')->group(function () {
-        Route::get('/', [GoiThanhVienController::class, 'index'])->middleware('quyen:bang_gia.quan_ly,don.van_hanh')->name('index');
-        Route::middleware('quyen:bang_gia.quan_ly')->group(function () {
-            Route::post('/', [GoiThanhVienController::class, 'store'])->name('store');
-            Route::get('/{goiThanhVien}/chinh-sua', [GoiThanhVienController::class, 'edit'])->whereNumber('goiThanhVien')->name('edit');
-            Route::put('/{goiThanhVien}', [GoiThanhVienController::class, 'update'])->whereNumber('goiThanhVien')->name('update');
-            Route::post('/{goiThanhVien}/doi-trang-thai', [GoiThanhVienController::class, 'doiTrangThai'])->whereNumber('goiThanhVien')->name('doi-trang-thai');
-        });
-    });
-
-    // Đăng ký thành viên: đăng ký hộ tại quầy, xác nhận thu phí, hủy
-    Route::prefix('dang-ky-thanh-vien')->name('dang-ky-thanh-vien.')->group(function () {
-        Route::middleware('quyen:don.van_hanh')->group(function () {
-            Route::get('/', [DangKyThanhVienController::class, 'index'])->name('index');
-            Route::post('/', [DangKyThanhVienController::class, 'store'])->name('store');
-            Route::post('/{dangKy}/huy', [DangKyThanhVienController::class, 'huy'])->whereNumber('dangKy')->name('huy');
-        });
-        Route::post('/{dangKy}/xac-nhan', [DangKyThanhVienController::class, 'xacNhan'])->whereNumber('dangKy')->middleware('quyen:don.thanh_toan')->name('xac-nhan');
     });
 
     // Xác nhận tài khoản khách thay OTP
@@ -384,13 +360,6 @@ Route::get('/lich-co-dinh', [KhachLichCoDinhController::class, 'index'])->name('
 Route::post('/lich-co-dinh', [KhachLichCoDinhController::class, 'store'])
     ->middleware(['auth', 'vai_tro:CUSTOMER', 'throttle:10,1'])
     ->name('lich-co-dinh.store');
-
-// Gói thành viên cho khách: ai cũng xem được, khách hàng đăng nhập mới đăng ký / hủy
-Route::get('/thanh-vien', [ThanhVienController::class, 'index'])->name('thanh-vien.index');
-Route::middleware(['auth', 'vai_tro:CUSTOMER'])->prefix('thanh-vien')->name('thanh-vien.')->group(function () {
-    Route::post('/', [ThanhVienController::class, 'store'])->middleware('throttle:10,1')->name('store');
-    Route::post('/{dangKy}/huy', [ThanhVienController::class, 'huy'])->whereNumber('dangKy')->name('huy');
-});
 
 // Đơn của tôi (khách hàng)
 Route::middleware(['auth', 'vai_tro:CUSTOMER'])->prefix('don-cua-toi')->name('don-cua-toi.')->group(function () {

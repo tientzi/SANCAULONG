@@ -1,14 +1,16 @@
 @extends('layouts.quan-tri')
 
-@section('tieu-de', 'Quản Lý Khuyến Mãi - Quản Trị')
+@section('tieu-de', 'Khuyến Mãi & Tích Điểm - Quản Trị')
 
 @section('noi-dung')
 <div class="space-y-6">
+    @include('quan-tri.partials.tabs-khuyen-mai-tich-diem')
+
     <!-- Tiêu đề & Nút thêm mới -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <h2 class="text-2xl font-bold text-gray-800">Quản Lý Mã Khuyến Mãi</h2>
-            <p class="text-sm text-gray-500 mt-1">Danh sách các chương trình và mã giảm giá áp dụng khi khách đặt sân.</p>
+            <h2 class="text-2xl font-bold text-gray-800">Mã khuyến mãi</h2>
+            <p class="text-sm text-gray-500 mt-1">Danh sách các mã giảm giá và voucher đổi điểm áp dụng khi khách đặt sân.</p>
         </div>
 
         @if (Auth::user()->isAdmin() || Auth::user()->isOwner())
@@ -44,7 +46,6 @@
                     <option value="">-- Tất cả đối tượng --</option>
                     <option value="TAT_CA" {{ request('ap_dung_cho') === 'TAT_CA' ? 'selected' : '' }}>Mọi loại khách</option>
                     <option value="VANG_LAI" {{ request('ap_dung_cho') === 'VANG_LAI' ? 'selected' : '' }}>Khách vãng lai</option>
-                    <option value="THANH_VIEN" {{ request('ap_dung_cho') === 'THANH_VIEN' ? 'selected' : '' }}>Thành viên</option>
                     <option value="CO_DINH" {{ request('ap_dung_cho') === 'CO_DINH' ? 'selected' : '' }}>Đặt cố định</option>
                 </select>
             </div>

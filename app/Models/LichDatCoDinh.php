@@ -77,11 +77,6 @@ class LichDatCoDinh extends Model
         return $this->belongsTo(NguoiDung::class, 'ma_khach_hang', 'ma_nguoi_dung');
     }
 
-    public function dangKyThanhVien(): BelongsTo
-    {
-        return $this->belongsTo(DangKyThanhVien::class, 'ma_dang_ky_thanh_vien', 'ma_dang_ky');
-    }
-
     public function san(): BelongsTo
     {
         return $this->belongsTo(San::class, 'ma_san', 'ma_san');

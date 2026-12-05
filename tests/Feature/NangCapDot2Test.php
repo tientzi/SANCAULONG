@@ -454,4 +454,39 @@ class NangCapDot2Test extends TestCase
         $this->assertEquals(210000.0, (float) $don->tien_giam);
         $this->assertEquals(630000.0, (float) $don->tong_thanh_toan);
     }
+
+    public function test_go_goi_thanh_vien_va_gop_menu_qr_khuyen_mai_tich_diem_dashboard(): void
+    {
+        $owner = $this->taoNguoiDung(VaiTro::OWNER);
+        $this->taoCoSo($owner);
+
+        // Các route gói thành viên & đăng ký thành viên đã bị gỡ hoàn toàn (404)
+        $this->get('/thanh-vien')->assertNotFound();
+        $this->actingAs($owner)->get('/quan-tri/goi-thanh-vien')->assertNotFound();
+        $this->actingAs($owner)->get('/quan-tri/dang-ky-thanh-vien')->assertNotFound();
+
+        // Dashboard không còn khối lối tắt vận hành nhanh thừa
+        $this->actingAs($owner)->get(route('quan-tri.dashboard'))
+            ->assertOk()
+            ->assertDontSee('+ Đặt sân tại quầy')
+            ->assertDontSee('QR Check-in');
+
+        // Đơn đặt sân giữ nút Quét QR và bỏ tab riêng QR Check-in
+        $this->actingAs($owner)->get(route('quan-tri.don-dat-san.index'))
+            ->assertOk()
+            ->assertSee('Quét QR')
+            ->assertDontSee('>QR Check-in<', false);
+
+        // Khuyến mãi & Tích điểm gộp thành 1 mục với 3 tab Mã khuyến mãi / Phần thưởng / Hạng khách
+        $this->actingAs($owner)->get(route('quan-tri.khuyen-mai.index'))
+            ->assertOk()
+            ->assertSee('Khuyến mãi &amp; Tích điểm', false)
+            ->assertSee('Mã khuyến mãi')
+            ->assertSee('Phần thưởng')
+            ->assertSee('Hạng khách');
+
+        $this->actingAs($owner)->get(route('quan-tri.loyalty.index', ['tab' => 'hang']))
+            ->assertOk()
+            ->assertSee('Hạng khách hàng');
+    }
 }

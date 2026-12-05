@@ -32,19 +32,12 @@ class TaiKhoanController extends Controller
             ->get()
             ->reject(fn (DonDatSan $don) => $don->daQuaHanGiuCho());
 
-        $goiThanhVien = $user->dangKyThanhViens()
-            ->with('goiThanhVien')
-            ->where('trang_thai', 'HOAT_DONG')
-            ->whereDate('den_ngay', '>=', now()->toDateString())
-            ->orderByDesc('den_ngay')
-            ->first();
-
         $lichCoDinh = LichDatCoDinh::with('san.coSo')
             ->where('ma_khach_hang', $user->ma_nguoi_dung)
             ->whereIn('trang_thai', ['CHO_THANH_TOAN', 'HOAT_DONG'])
             ->get();
 
-        return view('tai-khoan.show', compact('user', 'donSapToi', 'goiThanhVien', 'lichCoDinh'));
+        return view('tai-khoan.show', compact('user', 'donSapToi', 'lichCoDinh'));
     }
 
     public function capNhatThongTin(CapNhatThongTinRequest $request): RedirectResponse
