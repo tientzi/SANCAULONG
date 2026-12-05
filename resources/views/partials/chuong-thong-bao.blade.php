@@ -1,7 +1,17 @@
 @php
     $nguoiDungHienTai = Auth::user();
-    $soThongBaoChuaDoc = $nguoiDungHienTai ? $nguoiDungHienTai->unreadNotifications()->count() : 0;
-    $thongBaoGanDay = $nguoiDungHienTai ? $nguoiDungHienTai->notifications()->limit(5)->get() : collect();
+    $duLieuChuong = $nguoiDungHienTai
+        ? \Illuminate\Support\Facades\Cache::remember(
+            \App\Services\ThongBaoService::cacheKey((int) $nguoiDungHienTai->ma_nguoi_dung),
+            20,
+            fn () => [
+                'chuaDoc' => $nguoiDungHienTai->unreadNotifications()->count(),
+                'ganDay' => $nguoiDungHienTai->notifications()->limit(5)->get(),
+            ]
+        )
+        : ['chuaDoc' => 0, 'ganDay' => collect()];
+    $soThongBaoChuaDoc = $duLieuChuong['chuaDoc'];
+    $thongBaoGanDay = $duLieuChuong['ganDay'];
 @endphp
 
 @if ($nguoiDungHienTai)

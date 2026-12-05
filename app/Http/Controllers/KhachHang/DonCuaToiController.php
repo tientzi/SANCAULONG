@@ -40,7 +40,7 @@ class DonCuaToiController extends Controller
     {
         $this->chiChuDon($request, $don);
 
-        $don->load(['chiTietDatSans.san.coSo', 'donDichVus', 'donBanHangs.chiTiets', 'lichSuDoiLichs.sanCu', 'lichSuDoiLichs.sanMoi', 'thanhToans', 'hoanTiens', 'khuyenMai']);
+        $don->load(['chiTietDatSans.san.coSo.chuSan', 'donDichVus', 'donBanHangs.chiTiets', 'lichSuDoiLichs.sanCu', 'lichSuDoiLichs.sanMoi', 'thanhToans', 'hoanTiens', 'khuyenMai']);
         $daTra = $don->soTienDaTra();
         $conLai = $don->soTienConLai();
         $tienSanSauGiam = $don->tienSanSauGiam();

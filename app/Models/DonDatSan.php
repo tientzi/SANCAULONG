@@ -149,6 +149,10 @@ class DonDatSan extends Model
      */
     public function soTienDaTra(): float
     {
+        if ($this->relationLoaded('thanhToans')) {
+            return round((float) $this->thanhToans->where('trang_thai', 'DA_THANH_TOAN')->sum('so_tien'), 2);
+        }
+
         return round((float) $this->thanhToans()->where('trang_thai', 'DA_THANH_TOAN')->sum('so_tien'), 2);
     }
 
@@ -180,6 +184,10 @@ class DonDatSan extends Model
 
     public function soTienDaHoan(): float
     {
+        if ($this->relationLoaded('hoanTiens')) {
+            return round((float) $this->hoanTiens->sum('so_tien'), 2);
+        }
+
         return round((float) $this->hoanTiens()->sum('so_tien'), 2);
     }
 
@@ -196,6 +204,13 @@ class DonDatSan extends Model
     /** Cơ sở của đơn (một đơn chỉ gồm sân của 1 cơ sở - DatSanService đảm bảo). */
     public function coSo(): ?CoSoSan
     {
+        if ($this->relationLoaded('chiTietDatSans')) {
+            $ctDau = $this->chiTietDatSans->first();
+            if ($ctDau && $ctDau->relationLoaded('san') && $ctDau->san && $ctDau->san->relationLoaded('coSo')) {
+                return $ctDau->san->coSo;
+            }
+        }
+
         return $this->chiTietDatSans()->with('san.coSo')->first()?->san?->coSo;
     }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\NguoiDung;
+use App\Services\ThongBaoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -34,6 +35,7 @@ class ThongBaoController extends Controller
 
         if ($thongBao->read_at === null) {
             $thongBao->markAsRead();
+            ThongBaoService::xoaCache((int) $user->ma_nguoi_dung);
         }
 
         $lienKet = $thongBao->data['lien_ket'] ?? null;
@@ -49,6 +51,7 @@ class ThongBaoController extends Controller
         /** @var NguoiDung $user */
         $user = $request->user();
         $user->unreadNotifications()->update(['read_at' => now()]);
+        ThongBaoService::xoaCache((int) $user->ma_nguoi_dung);
 
         return back()->with('thanh_cong', 'Đã đánh dấu tất cả thông báo là đã đọc.');
     }

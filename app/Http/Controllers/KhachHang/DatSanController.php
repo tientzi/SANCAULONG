@@ -37,7 +37,15 @@ class DatSanController extends Controller
             ? DichVu::where('ma_co_so', $coSo->ma_co_so)->where('dang_hoat_dong', true)->orderBy('ten_dich_vu')->get()
             : collect();
 
-        $danhGiaCongKhai = $coSo
+        $thongKeDanhGia = $coSo
+            ? DanhGia::where('ma_co_so', $coSo->ma_co_so)
+                ->where('bi_an', false)
+                ->selectRaw('COUNT(*) as tong, AVG(so_sao) as trung_binh')
+                ->first()
+            : null;
+        $tongDanhGia = (int) ($thongKeDanhGia->tong ?? 0);
+        $diemTrungBinh = $tongDanhGia > 0 ? round((float) $thongKeDanhGia->trung_binh, 1) : null;
+        $danhGiaCongKhai = ($coSo && $tongDanhGia > 0)
             ? DanhGia::with(['khachHang', 'nguoiPhanHoi'])
                 ->where('ma_co_so', $coSo->ma_co_so)
                 ->where('bi_an', false)
@@ -45,12 +53,6 @@ class DatSanController extends Controller
                 ->limit(8)
                 ->get()
             : collect();
-        $tongDanhGia = $coSo
-            ? DanhGia::where('ma_co_so', $coSo->ma_co_so)->where('bi_an', false)->count()
-            : 0;
-        $diemTrungBinh = $tongDanhGia > 0
-            ? round((float) DanhGia::where('ma_co_so', $coSo->ma_co_so)->where('bi_an', false)->avg('so_sao'), 1)
-            : null;
 
         return view('dat-san.index', compact('danhSachCoSo', 'coSo', 'ngay', 'luoi', 'cacNgay', 'danhSachDichVu', 'danhGiaCongKhai', 'tongDanhGia', 'diemTrungBinh'));
     }
