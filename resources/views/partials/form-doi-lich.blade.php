@@ -92,7 +92,7 @@
         @endphp
         <div class="pt-3 border-t border-gray-100 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600">
-                <span class="font-semibold text-gray-700">Lịch trống ngày {{ \Carbon\Carbon::parse($ngayChon)->format('d/m/Y') }} (bấm ô trống để điền nhanh sân & giờ bắt đầu):</span>
+                <span class="font-semibold text-gray-700">Lịch trống ngày {{ \Carbon\Carbon::parse($ngayChon)->format('d/m/Y') }} (bấm khung giờ trống để điền nhanh sân &amp; giờ bắt đầu):</span>
                 <span class="flex items-center gap-3">
                     <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded border border-emerald-400 bg-white"></span>Trống</span>
                     <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-100"></span>Đã đặt</span>

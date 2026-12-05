@@ -44,9 +44,9 @@ class DatSanQuayRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'o.required' => 'Bạn chưa chọn ô giờ nào.',
-            'o.min' => 'Bạn chưa chọn ô giờ nào.',
-            'o.*.regex' => 'Ô giờ được chọn không hợp lệ.',
+            'o.required' => 'Bạn chưa chọn khung giờ nào.',
+            'o.min' => 'Bạn chưa chọn khung giờ nào.',
+            'o.*.regex' => 'Khung giờ được chọn không hợp lệ.',
             'so_dien_thoai.required' => 'Vui lòng nhập số điện thoại khách.',
             'kieu_giu_cho.in' => 'Kiểu giữ chỗ không hợp lệ.',
         ];

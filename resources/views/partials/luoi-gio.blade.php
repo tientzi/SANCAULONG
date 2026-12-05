@@ -121,7 +121,7 @@
 {{-- Chú thích trạng thái --}}
 <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-gray-600 mt-2">
     <div class="flex flex-wrap gap-3.5">
-        <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded border border-emerald-300 bg-white"></span>Trống (mỗi ô = 30 phút)</span>
+        <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded border border-emerald-300 bg-white"></span>Trống (mỗi khung 30 phút)</span>
         <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-emerald-600"></span>Đang chọn</span>
         <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-purple-100 border border-purple-200"></span>Lịch cố định</span>
         <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-rose-100 border border-rose-200"></span>Đã đặt</span>
@@ -129,7 +129,7 @@
         <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-gray-200"></span>Bảo trì</span>
         <span class="flex items-center gap-1.5"><span class="w-4 h-4 rounded bg-gray-100 border border-gray-200"></span>Qua giờ</span>
     </div>
-    <span class="text-[11px] text-gray-500">Mẹo: Bấm chọn từng ô hoặc giữ chuột kéo dọc trên 1 cột sân</span>
+    <span class="text-[11px] text-gray-500">Mẹo: Bấm chọn khung giờ hoặc giữ chuột kéo dọc trên 1 cột sân</span>
 </div>
 
 {{-- Danh sách tóm tắt các khung giờ đã chọn theo [Bắt đầu – Kết thúc] + giá chính xác --}}
@@ -215,7 +215,6 @@
             const soO = oDaChon.length;
             const tongTienSan = oDaChon.reduce((sum, o) => sum + (parseFloat(o.dataset.giaO) || 0), 0);
 
-            document.querySelectorAll('[data-so-o]').forEach((el) => { el.textContent = soO; });
             document.querySelectorAll('[data-so-gio]').forEach((el) => { el.textContent = (soO / 2).toString().replace('.', ','); });
             document.querySelectorAll('[data-tong-tien-san]').forEach((el) => { el.textContent = dinhDangTien(tongTienSan); });
 
@@ -289,7 +288,7 @@
                 if (!cb) {
                     if (!daCanhBaoKeo) {
                         daCanhBaoKeo = true;
-                        baoLoi('Khoảng kéo bị gián đoạn bởi ô đã đặt/lịch cố định/bảo trì. Chỉ chọn được các ô trống liên tục.', 'Khoảng giờ bị chắn');
+                        baoLoi('Khoảng kéo bị gián đoạn bởi khung giờ đã đặt, lịch cố định hoặc bảo trì. Chỉ chọn được các khung giờ trống liên tục.', 'Khoảng giờ bị chắn');
                     }
                     break;
                 }

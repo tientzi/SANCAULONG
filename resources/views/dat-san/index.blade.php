@@ -76,7 +76,7 @@
                 <div class="space-y-2 bg-emerald-50/60 border border-emerald-200 rounded-xl p-3.5">
                     <div class="flex justify-between text-xs text-gray-700">
                         <span>Thời lượng đã chọn:</span>
-                        <strong><span data-so-o>0</span> ô (<span data-so-gio>0</span> giờ)</strong>
+                        <strong><span data-so-gio>0</span> giờ</strong>
                     </div>
                     <div class="flex justify-between text-xs text-gray-700">
                         <span>Tiền sân niêm yết:</span>

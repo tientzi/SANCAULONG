@@ -41,10 +41,10 @@ class DatSanRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'o.required' => 'Bạn chưa chọn ô giờ nào.',
-            'o.min' => 'Bạn chưa chọn ô giờ nào.',
-            'o.max' => 'Bạn chọn quá nhiều ô giờ trong một đơn.',
-            'o.*.regex' => 'Ô giờ được chọn không hợp lệ.',
+            'o.required' => 'Bạn chưa chọn khung giờ nào.',
+            'o.min' => 'Bạn chưa chọn khung giờ nào.',
+            'o.max' => 'Bạn chọn quá nhiều giờ chơi trong một đơn.',
+            'o.*.regex' => 'Khung giờ được chọn không hợp lệ.',
             'ngay.date_format' => 'Ngày không hợp lệ.',
             'ma_co_so.exists' => 'Cơ sở không tồn tại.',
         ];

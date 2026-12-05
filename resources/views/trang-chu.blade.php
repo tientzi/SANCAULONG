@@ -163,9 +163,9 @@
                                         <div class="flex justify-between gap-2">
                                             <span class="text-gray-500">Hôm nay</span>
                                             @if ($soTrong > 0)
-                                                <span class="font-medium text-emerald-700">Còn {{ $soTrong }} khung trống</span>
+                                                <span class="font-medium text-emerald-700">Còn sân</span>
                                             @else
-                                                <span class="text-gray-500">Hết khung hôm nay</span>
+                                                <span class="text-gray-500">Hết sân</span>
                                             @endif
                                         </div>
                                     </div>
