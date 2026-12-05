@@ -245,7 +245,7 @@
                 <tbody class="divide-y divide-gray-100">
                     @forelse ($bienDongs as $bd)
                         <tr>
-                            <td class="px-4 py-2 text-gray-500">{{ $bd->ngay_tao?->format('H:i d/m') }}</td>
+                            <td class="px-4 py-2 text-gray-500">{{ $bd->ngay_tao?->format('d/m/Y H:i') }}</td>
                             <td class="px-4 py-2 font-medium">{{ $bd->sanPham?->ten_san_pham }}</td>
                             <td class="px-4 py-2 font-mono">{{ $bd->loai }}</td>
                             <td class="px-4 py-2 text-right font-semibold {{ $bd->so_luong_thay_doi > 0 ? 'text-emerald-700' : 'text-rose-700' }}">{{ $bd->so_luong_thay_doi > 0 ? '+'.$bd->so_luong_thay_doi : $bd->so_luong_thay_doi }}</td>

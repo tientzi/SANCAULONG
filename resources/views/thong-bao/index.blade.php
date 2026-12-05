@@ -49,7 +49,7 @@
                         <h2 class="font-semibold text-gray-900 text-sm sm:text-base">{{ $tb->data['tieu_de'] ?? 'Thông báo' }}</h2>
                     </div>
                     <p class="text-sm text-gray-600">{{ $tb->data['noi_dung'] ?? '' }}</p>
-                    <div class="text-xs text-gray-400">{{ $tb->created_at?->format('H:i d/m/Y') }}</div>
+                    <div class="text-xs text-gray-400">{{ $tb->created_at?->format('d/m/Y H:i') }}</div>
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">

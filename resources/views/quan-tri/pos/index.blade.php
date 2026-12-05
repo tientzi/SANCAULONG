@@ -108,7 +108,7 @@
                 <tbody class="divide-y divide-gray-100">
                     @forelse ($donBanGanDay as $db)
                         <tr>
-                            <td class="px-4 py-3 font-mono font-semibold">{{ $db->ma_don_code }}<div class="text-[11px] font-sans text-gray-400">{{ $db->ngay_tao?->format('H:i d/m/Y') }}</div></td>
+                            <td class="px-4 py-3 font-mono font-semibold">{{ $db->ma_don_code }}<div class="text-[11px] font-sans text-gray-400">{{ $db->ngay_tao?->format('d/m/Y H:i') }}</div></td>
                             <td class="px-4 py-3 text-xs">
                                 @if ($db->loai_ban === 'GOP_DON_SAN')
                                     <a href="{{ route('quan-tri.don-dat-san.show', $db->ma_don_dat) }}" class="text-blue-700 font-semibold underline">Gộp {{ $db->donDatSan?->ma_don_code }}</a>

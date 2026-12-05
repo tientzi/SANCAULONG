@@ -87,7 +87,7 @@
                                 <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">Đã khóa</span>
                             @endif
                         </td>
-                        <td class="px-4 py-3 text-xs text-gray-500">{{ $nv->lan_dang_nhap_cuoi?->format('H:i d/m/Y') ?? 'Chưa đăng nhập' }}</td>
+                        <td class="px-4 py-3 text-xs text-gray-500">{{ $nv->lan_dang_nhap_cuoi?->format('d/m/Y H:i') ?? 'Chưa đăng nhập' }}</td>
                         <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
                             <a href="{{ route('quan-tri.nhan-vien.edit', $nv) }}" class="inline-flex px-2.5 py-1 rounded-md border border-gray-200 hover:bg-gray-100 text-xs font-medium text-gray-700">
                                 Sửa / Mật khẩu

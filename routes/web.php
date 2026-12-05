@@ -301,13 +301,7 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
         Route::delete('/{tenFile}', [SaoLuuController::class, 'xoa'])->where('tenFile', '[A-Za-z0-9._-]+')->name('xoa');
     });
 
-    // Đánh giá sân, Phiếu hỗ trợ & Hạng/Phần thưởng Loyalty
-    Route::prefix('danh-gia')->name('danh-gia.')->middleware('quyen:cham_soc.xu_ly')->group(function () {
-        Route::get('/', [QuanTriChamSocController::class, 'danhGia'])->name('index');
-        Route::post('/{danhGia}/phan-hoi', [QuanTriChamSocController::class, 'phanHoiDanhGia'])->whereNumber('danhGia')->name('phan-hoi');
-        Route::post('/{danhGia}/an-hien', [QuanTriChamSocController::class, 'anHienDanhGia'])->whereNumber('danhGia')->name('an-hien');
-    });
-
+    // Phiếu hỗ trợ & Hạng/Phần thưởng Loyalty
     Route::prefix('ho-tro')->name('ho-tro.')->middleware('quyen:cham_soc.xu_ly')->group(function () {
         Route::get('/', [QuanTriChamSocController::class, 'hoTro'])->name('index');
         Route::get('/{phieu}', [QuanTriChamSocController::class, 'xemHoTro'])->whereNumber('phieu')->name('show');
@@ -369,7 +363,6 @@ Route::middleware(['auth', 'vai_tro:CUSTOMER'])->prefix('don-cua-toi')->name('do
     Route::get('/{don}/hoa-don-pdf', [DonCuaToiController::class, 'hoaDonPdf'])->whereNumber('don')->name('hoa-don-pdf');
     Route::get('/{don}/doi-lich/{chiTiet}', [DonCuaToiController::class, 'formDoiLich'])->whereNumber(['don', 'chiTiet'])->name('doi-lich.form');
     Route::post('/{don}/doi-lich/{chiTiet}', [DonCuaToiController::class, 'xuLyDoiLich'])->whereNumber(['don', 'chiTiet'])->name('doi-lich.xu-ly');
-    Route::post('/{don}/danh-gia', [KhachChamSocController::class, 'guiDanhGia'])->whereNumber('don')->name('danh-gia');
     Route::post('/{don}/huy', [DonCuaToiController::class, 'huy'])->whereNumber('don')->name('huy');
 });
 

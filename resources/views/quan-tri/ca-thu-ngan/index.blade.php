@@ -44,7 +44,7 @@
                 <div class="bg-white rounded-xl border-2 border-emerald-200 shadow-sm p-5 space-y-2 text-sm">
                     <div class="flex items-center justify-between pb-2 border-b border-gray-100">
                         <span class="font-semibold text-emerald-800">Ca đang mở #{{ $caDangMo->ma_ca }}</span>
-                        <span class="text-xs text-gray-500">Mở lúc {{ $caDangMo->mo_luc?->format('H:i d/m/Y') }}</span>
+                        <span class="text-xs text-gray-500">Mở lúc {{ $caDangMo->mo_luc?->format('d/m/Y H:i') }}</span>
                     </div>
                     <div class="flex justify-between"><span class="text-gray-600">Tiền đầu ca</span><strong>{{ $tien($chiTietCa['tien_dau_ca']) }}</strong></div>
                     <div class="flex justify-between"><span class="text-gray-600">+ Thu tiền mặt đặt sân</span><span class="text-emerald-700">+{{ $tien($chiTietCa['thu_tm_dat_san']) }}</span></div>
@@ -94,7 +94,7 @@
                         <tr>
                             <td class="px-4 py-2.5 font-mono">#{{ $c->ma_ca }}</td>
                             <td class="px-4 py-2.5">{{ $c->nhanVien?->ho_ten }}</td>
-                            <td class="px-4 py-2.5 text-xs text-gray-500">{{ $c->mo_luc?->format('H:i d/m') }} → {{ $c->dong_luc?->format('H:i d/m') ?? 'Đang mở' }}</td>
+                            <td class="px-4 py-2.5 text-xs text-gray-500">{{ $c->mo_luc?->format('d/m/Y H:i') }} → {{ $c->dong_luc?->format('d/m/Y H:i') ?? 'Đang mở' }}</td>
                             <td class="px-4 py-2.5 text-right">{{ $tien($c->tien_dau_ca) }}</td>
                             <td class="px-4 py-2.5 text-right">{{ $c->tien_ky_vong !== null ? $tien($c->tien_ky_vong) : '—' }}</td>
                             <td class="px-4 py-2.5 text-right">{{ $c->tien_thuc_te !== null ? $tien($c->tien_thuc_te) : '—' }}</td>

@@ -60,7 +60,7 @@
                 @forelse ($danhSachNhatKy as $nk)
                     <tr class="hover:bg-gray-50 align-top">
                         <td class="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">
-                            {{ $nk->ngay_tao?->format('H:i:s d/m/Y') }}
+                            {{ $nk->ngay_tao?->format('d/m/Y H:i:s') }}
                             @if ($nk->dia_chi_ip)<div class="font-mono text-[10px]">{{ $nk->dia_chi_ip }}</div>@endif
                         </td>
                         <td class="px-4 py-3 text-xs whitespace-nowrap">

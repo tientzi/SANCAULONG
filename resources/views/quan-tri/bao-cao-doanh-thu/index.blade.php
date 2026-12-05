@@ -95,7 +95,7 @@
                     <tbody>
                         @foreach (array_reverse($baoCao['theoNgay'], true) as $ngay => $soTien)
                             <tr class="hover:bg-gray-50" title="{{ \Carbon\Carbon::parse($ngay)->format('d/m/Y') }}: {{ $tien($soTien) }}">
-                                <th scope="row" class="px-5 py-1 text-left font-normal text-gray-600 whitespace-nowrap w-24">{{ \Carbon\Carbon::parse($ngay)->format('d/m') }}</th>
+                                <th scope="row" class="px-5 py-1 text-left font-normal text-gray-600 whitespace-nowrap w-28">{{ \Carbon\Carbon::parse($ngay)->format('d/m/Y') }}</th>
                                 <td class="py-1">
                                     <div class="h-4 bg-emerald-600 rounded-r" style="width: {{ $maxNgay > 0 ? max(round($soTien / $maxNgay * 100, 1), $soTien > 0 ? 1 : 0) : 0 }}%"></div>
                                 </td>

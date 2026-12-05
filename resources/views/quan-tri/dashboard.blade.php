@@ -102,7 +102,7 @@
                                     @if ($tomTatCd)
                                         {{ $tomTatCd['ten_san'] }} ({{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}), {{ $tomTatCd['tu_ngay']->format('d/m/Y') }} – {{ $tomTatCd['den_ngay']->format('d/m/Y') }} -
                                     @elseif ($ctDau)
-                                        {{ $ctDau->san?->ten_san }} - {{ $ctDau->ngay_choi?->format('d/m') }} {{ substr($ctDau->gio_bat_dau, 0, 5) }}–{{ substr($ctDau->gio_ket_thuc, 0, 5) }} -
+                                        {{ $ctDau->san?->ten_san }} - {{ $ctDau->ngay_choi?->format('d/m/Y') }} {{ substr($ctDau->gio_bat_dau, 0, 5) }}–{{ substr($ctDau->gio_ket_thuc, 0, 5) }} -
                                     @endif
                                     <span>{{ $item['goi_y'] }}</span>
                                 </div>

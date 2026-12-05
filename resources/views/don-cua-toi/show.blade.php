@@ -40,7 +40,7 @@
             <div class="text-sm text-emerald-900">
                 <div class="font-semibold">Đang giữ chỗ — Vui lòng thanh toán hoặc đặt cọc</div>
                 <p class="text-xs text-emerald-800 mt-0.5">
-                    Giữ đến <strong>{{ $don->thoi_gian_het_han_giu_cho->format('H:i d/m/Y') }}</strong>
+                    Giữ đến <strong>{{ $don->thoi_gian_het_han_giu_cho->format('d/m/Y H:i') }}</strong>
                     (<span id="dem-nguoc-giu-cho" class="font-mono font-bold"></span>). Quá hạn sân sẽ tự động trả lại.
                 </p>
             </div>
@@ -86,10 +86,10 @@
             <div class="font-semibold">Đang trong buổi chơi</div>
             <p class="text-xs text-emerald-700 mt-0.5">Nhân viên sẽ chốt hóa đơn và hoàn thành đơn khi bạn kết thúc.</p>
         </div>
-    @elseif ($don->trang_thai === 'HOAN_THANH' && ! $don->danhGia)
+    @elseif ($don->trang_thai === 'HOAN_THANH')
         <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm text-emerald-900">
             <div class="font-semibold">Buổi chơi đã hoàn thành</div>
-            <p class="text-xs text-emerald-700 mt-0.5">Bạn có thể gửi đánh giá chất lượng sân ở khung bên phải.</p>
+            <p class="text-xs text-emerald-700 mt-0.5">Cảm ơn bạn đã đặt sân và sử dụng dịch vụ.</p>
         </div>
     @elseif ($don->daQuaHanGiuCho() || $don->trang_thai === 'HET_HAN')
         <div class="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
@@ -245,7 +245,7 @@
                         @foreach ($don->lichSuDoiLichs->sortByDesc('ma_lich_su') as $ls)
                             <div class="px-4 py-2.5 flex flex-col sm:flex-row sm:justify-between gap-1">
                                 <div>
-                                    <span class="text-gray-500">{{ $ls->ngay_tao?->format('H:i d/m/Y') }}:</span>
+                                    <span class="text-gray-500">{{ $ls->ngay_tao?->format('d/m/Y H:i') }}:</span>
                                     {{ $ls->sanCu?->ten_san }} ({{ $ls->ngay_cu?->format('d/m/Y') }} {{ substr($ls->gio_bat_dau_cu, 0, 5) }}–{{ substr($ls->gio_ket_thuc_cu, 0, 5) }})
                                     &rarr;
                                     <strong>{{ $ls->sanMoi?->ten_san }} ({{ $ls->ngay_moi?->format('d/m/Y') }} {{ substr($ls->gio_bat_dau_moi, 0, 5) }}–{{ substr($ls->gio_ket_thuc_moi, 0, 5) }})</strong>
@@ -419,36 +419,6 @@
                 </form>
             @elseif ($don->trang_thai === 'DA_HUY' && $don->ly_do_huy)
                 <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 text-sm text-gray-600">Lý do hủy: {{ $don->ly_do_huy }}</div>
-            @endif
-
-            {{-- Đánh giá sau khi hoàn thành --}}
-            @if ($don->trang_thai === 'HOAN_THANH')
-                @php $danhGia = $don->danhGia; @endphp
-                @if ($danhGia)
-                    <div class="bg-white rounded-xl border border-emerald-200 shadow-sm p-5 space-y-2 text-sm">
-                        <h2 class="font-semibold text-emerald-800">Đánh giá của bạn</h2>
-                        <div class="text-amber-500 font-bold">{{ str_repeat('★', $danhGia->so_sao) }}{{ str_repeat('☆', 5 - $danhGia->so_sao) }} ({{ $danhGia->so_sao }}/5)</div>
-                        @if ($danhGia->nhan_xet)<p class="text-gray-700">{{ $danhGia->nhan_xet }}</p>@endif
-                        @if ($danhGia->phan_hoi)
-                            <div class="bg-emerald-50 rounded-lg p-2.5 text-xs text-emerald-900"><strong>Cơ sở phản hồi:</strong> {{ $danhGia->phan_hoi }}</div>
-                        @endif
-                    </div>
-                @else
-                    <form method="POST" action="{{ route('don-cua-toi.danh-gia', $don) }}" enctype="multipart/form-data" class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-3">
-                        @csrf
-                        <h2 class="font-semibold text-gray-800">Đánh giá buổi chơi</h2>
-                        <select name="so_sao" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
-                            <option value="5">★★★★★ — Rất hài lòng (5 sao)</option>
-                            <option value="4">★★★★☆ — Hài lòng (4 sao)</option>
-                            <option value="3">★★★☆☆ — Bình thường (3 sao)</option>
-                            <option value="2">★★☆☆☆ — Chưa tốt (2 sao)</option>
-                            <option value="1">★☆☆☆☆ — Rất tệ (1 sao)</option>
-                        </select>
-                        <textarea name="nhan_xet" rows="2" maxlength="1000" placeholder="Nhận xét về sân bãi, ánh sáng, phục vụ..." class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"></textarea>
-                        <input type="file" name="hinh_anhs[]" multiple accept="image/*" class="block w-full text-xs text-gray-500">
-                        <button type="submit" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg text-sm cursor-pointer">Gửi đánh giá</button>
-                    </form>
-                @endif
             @endif
         </div>
     </div>

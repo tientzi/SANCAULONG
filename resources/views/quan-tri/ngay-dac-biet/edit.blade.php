@@ -49,7 +49,7 @@
                     Ngày đặc biệt
                 </label>
                 <div class="px-3.5 py-2.5 bg-gray-100 border border-gray-300 rounded-lg text-sm font-mono text-gray-700 font-bold flex items-center justify-between">
-                    <span>{{ \Carbon\Carbon::parse($ngayDacBiet->ngay)->format('d/m/Y') }} ({{ $ngayDacBiet->getRawOriginal('ngay') }})</span>
+                    <span>{{ \Carbon\Carbon::parse($ngayDacBiet->ngay)->format('d/m/Y') }}</span>
                     <span class="text-xs font-semibold text-gray-500 bg-white border border-gray-200 px-2 py-0.5 rounded">Cố định</span>
                 </div>
                 <p class="text-xs text-gray-500 mt-1">Ngày không được phép thay đổi sau khi đã lưu.</p>

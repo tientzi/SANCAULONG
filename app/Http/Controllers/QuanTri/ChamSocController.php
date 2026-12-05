@@ -5,7 +5,6 @@ namespace App\Http\Controllers\QuanTri;
 use App\Exceptions\DatSan\DatSanException;
 use App\Http\Controllers\Controller;
 use App\Models\CoSoSan;
-use App\Models\DanhGia;
 use App\Models\HangKhachHang;
 use App\Models\NguoiDung;
 use App\Models\PhanThuong;
@@ -18,51 +17,10 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Quản trị Đánh giá sân & Phiếu hỗ trợ khách hàng.
+ * Quản trị Phiếu hỗ trợ & Loyalty khách hàng.
  */
 class ChamSocController extends Controller
 {
-    public function danhGia(Request $request): View
-    {
-        /** @var NguoiDung $user */
-        $user = Auth::user();
-        $maCoSos = $user->coSoDuocQuanLy()->pluck('ma_co_so');
-
-        $danhSach = DanhGia::with(['khachHang', 'coSo', 'donDatSan', 'nguoiPhanHoi'])
-            ->whereIn('ma_co_so', $maCoSos)
-            ->latest('ma_danh_gia')
-            ->paginate(15);
-
-        return view('quan-tri.cham-soc.danh-gia', compact('danhSach'));
-    }
-
-    public function phanHoiDanhGia(Request $request, DanhGia $danhGia, DanhGiaVaHoTroService $service): RedirectResponse
-    {
-        $duLieu = $request->validate(['phan_hoi' => ['required', 'string', 'max:1000']]);
-
-        try {
-            $service->phanHoiDanhGia($danhGia, $request->user(), $duLieu['phan_hoi']);
-        } catch (DatSanException $e) {
-            return back()->with('loi', $e->getMessage());
-        }
-
-        return back()->with('thanh_cong', 'Đã gửi phản hồi đánh giá cho khách.');
-    }
-
-    public function anHienDanhGia(Request $request, DanhGia $danhGia): RedirectResponse
-    {
-        /** @var NguoiDung $user */
-        $user = $request->user();
-        $danhGia->loadMissing('coSo');
-        if (! $danhGia->coSo || ! $user->coQuyenTrenCoSo($danhGia->coSo)) {
-            abort(403);
-        }
-
-        $danhGia->update(['bi_an' => ! $danhGia->bi_an]);
-
-        return back()->with('thanh_cong', $danhGia->bi_an ? 'Đã ẩn đánh giá.' : 'Đã hiện lại đánh giá.');
-    }
-
     public function hoTro(Request $request): View
     {
         /** @var NguoiDung $user */

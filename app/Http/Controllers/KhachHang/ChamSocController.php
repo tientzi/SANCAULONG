@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Các chức năng chăm sóc & giữ chân khách hàng: Tích điểm & Đổi thưởng, Đánh giá sân, Phiếu hỗ trợ.
+ * Các chức năng chăm sóc & giữ chân khách hàng: Tích điểm & Đổi thưởng, Phiếu hỗ trợ.
  */
 class ChamSocController extends Controller
 {
@@ -47,34 +47,7 @@ class ChamSocController extends Controller
         return redirect()->route('tich-diem.index')->with('thanh_cong', "Đổi thưởng thành công! Mã voucher của bạn là {$voucher->ma_code}.");
     }
 
-    // ---- 3. Đánh giá sân ----
-
-    public function guiDanhGia(Request $request, DonDatSan $don, DanhGiaVaHoTroService $service): RedirectResponse
-    {
-        $duLieu = $request->validate([
-            'so_sao' => ['required', 'integer', 'between:1,5'],
-            'nhan_xet' => ['nullable', 'string', 'max:1000'],
-            'hinh_anhs' => ['nullable', 'array', 'max:3'],
-            'hinh_anhs.*' => ['image', 'max:3072'],
-        ]);
-
-        $anhPaths = [];
-        if ($request->hasFile('hinh_anhs')) {
-            foreach ($request->file('hinh_anhs') as $file) {
-                $anhPaths[] = $file->store('danh-gia', 'public');
-            }
-        }
-
-        try {
-            $service->taoDanhGia($don, $request->user(), (int) $duLieu['so_sao'], $duLieu['nhan_xet'] ?? null, $anhPaths);
-        } catch (DatSanException $e) {
-            return back()->with('loi', $e->getMessage());
-        }
-
-        return redirect()->route('don-cua-toi.show', $don)->with('thanh_cong', 'Cảm ơn bạn đã gửi đánh giá cho cơ sở!');
-    }
-
-    // ---- 4. Phiếu hỗ trợ ----
+    // ---- 2. Phiếu hỗ trợ ----
 
     public function hoTro(Request $request): View
     {

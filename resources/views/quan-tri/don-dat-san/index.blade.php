@@ -96,7 +96,7 @@
                                     </div>
                                 @else
                                     @foreach ($don->chiTietDatSans->sortBy([['ngay_choi', 'asc'], ['gio_bat_dau', 'asc']]) as $ct)
-                                        <div>{{ $ct->san?->ten_san }} - {{ $ct->ngay_choi->format('d/m') }} {{ substr($ct->gio_bat_dau, 0, 5) }}–{{ substr($ct->gio_ket_thuc, 0, 5) }}</div>
+                                        <div>{{ $ct->san?->ten_san }} - {{ $ct->ngay_choi->format('d/m/Y') }} {{ substr($ct->gio_bat_dau, 0, 5) }}–{{ substr($ct->gio_ket_thuc, 0, 5) }}</div>
                                     @endforeach
                                 @endif
                             </td>

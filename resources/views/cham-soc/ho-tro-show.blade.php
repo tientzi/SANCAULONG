@@ -17,7 +17,7 @@
             <div class="rounded-xl p-4 border {{ $tn->la_nhan_vien ? 'bg-emerald-50 border-emerald-200 ml-6' : 'bg-white border-gray-200 mr-6' }}">
                 <div class="flex justify-between text-xs text-gray-500 mb-1">
                     <strong>{{ $tn->nguoiGui?->ho_ten }} {{ $tn->la_nhan_vien ? '(Nhân viên sân)' : '(Bạn)' }}</strong>
-                    <span>{{ $tn->ngay_tao?->format('H:i d/m/Y') }}</span>
+                    <span>{{ $tn->ngay_tao?->format('d/m/Y H:i') }}</span>
                 </div>
                 <p class="text-sm text-gray-800 whitespace-pre-line">{{ $tn->noi_dung }}</p>
             </div>

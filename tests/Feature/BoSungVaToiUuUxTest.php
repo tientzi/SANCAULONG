@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\DanhGia;
 use App\Models\DichVu;
 use App\Models\DonDatSan;
 use App\Models\HoSoChuSan;
@@ -227,22 +226,14 @@ class BoSungVaToiUuUxTest extends TestCase
         ])->assertRedirect();
         $this->assertSame('Voucher 45k Updated', $pt->fresh()->ten_phan_thuong);
 
-        // 2. Đánh giá công khai hiện trên trang đặt sân
+        // 2. Chức năng đánh giá sân đã gỡ: trang đặt sân không còn khối đánh giá và route đánh giá trả 404
         $ngay = now()->addDays(4)->next(Carbon::THURSDAY)->toDateString();
-        $don = app(DatSanService::class)->taoDonGiuCho($khach, [new KhungGioDat($san->ma_san, $ngay, '16:00', '17:00')]);
-        DanhGia::create([
-            'ma_don_dat' => $don->ma_don_dat,
-            'ma_co_so' => $coSo->ma_co_so,
-            'ma_khach_hang' => $khach->ma_nguoi_dung,
-            'so_sao' => 5,
-            'nhan_xet' => 'Mặt thảm cực êm và đèn rất sáng!',
-            'bi_an' => false,
-        ]);
+        app(DatSanService::class)->taoDonGiuCho($khach, [new KhungGioDat($san->ma_san, $ngay, '16:00', '17:00')]);
 
         $this->get(route('dat-san.index', ['ma_co_so' => $coSo->ma_co_so]))
             ->assertOk()
-            ->assertSee('Mặt thảm cực êm và đèn rất sáng!')
-            ->assertSee('5.0/5');
+            ->assertDontSee('Đánh giá từ người chơi');
+        $this->actingAs($owner)->get('/quan-tri/danh-gia')->assertNotFound();
 
         // 3. Giao diện gộp danh mục + thanh tab + click cả dòng ở Đơn đặt sân
         $this->actingAs($owner)->get(route('quan-tri.don-dat-san.index'))

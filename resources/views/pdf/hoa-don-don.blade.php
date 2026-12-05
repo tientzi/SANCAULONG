@@ -40,7 +40,7 @@
             <td style="width: 55%;">
                 <div><span class="bold">Mã đơn:</span> {{ $don->ma_don_code }}</div>
                 <div><span class="bold">Trạng thái:</span> {{ $don->trang_thai }}</div>
-                <div><span class="bold">Ngày tạo:</span> {{ $don->ngay_tao?->format('H:i d/m/Y') }}</div>
+                <div><span class="bold">Ngày tạo:</span> {{ $don->ngay_tao?->format('d/m/Y H:i') }}</div>
             </td>
             <td style="width: 45%;">
                 <div><span class="bold">Khách hàng:</span> {{ $don->khachHang?->ho_ten }}</div>
@@ -162,7 +162,7 @@
             <tbody>
                 @foreach ($don->thanhToans as $tt)
                     <tr>
-                        <td>{{ $tt->thoi_gian_thanh_toan?->format('H:i d/m/Y') }}</td>
+                        <td>{{ $tt->thoi_gian_thanh_toan?->format('d/m/Y H:i') }}</td>
                         <td>{{ $tt->phuong_thuc === 'TIEN_MAT' ? 'Tiền mặt' : 'Chuyển khoản' }}</td>
                         <td>{{ $tt->ma_giao_dich ?? '-' }}</td>
                         <td class="right">{{ $tien($tt->so_tien) }}</td>
@@ -173,7 +173,7 @@
     @endif
 
     <div class="footer">
-        Xuất lúc {{ now()->format('H:i d/m/Y') }} - Cảm ơn quý khách đã sử dụng dịch vụ!
+        Xuất lúc {{ now()->format('d/m/Y H:i') }} - Cảm ơn quý khách đã sử dụng dịch vụ!
     </div>
 </body>
 </html>

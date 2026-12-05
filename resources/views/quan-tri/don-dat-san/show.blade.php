@@ -46,13 +46,13 @@
     {{-- Trạng thái hiện tại của đơn --}}
     @if ($don->trang_thai === 'GIU_CHO' && $quaHan)
         <div class="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
-            Đơn đã quá hạn giữ chỗ ({{ $don->thoi_gian_het_han_giu_cho->format('H:i d/m/Y') }}) và sẽ được hệ thống trả sân. Không ghi nhận tiền cho đơn này — nếu khách vẫn muốn chơi, hãy tạo đơn mới.
+            Đơn đã quá hạn giữ chỗ ({{ $don->thoi_gian_het_han_giu_cho->format('d/m/Y H:i') }}) và sẽ được hệ thống trả sân. Không ghi nhận tiền cho đơn này — nếu khách vẫn muốn chơi, hãy tạo đơn mới.
         </div>
     @elseif ($don->trang_thai === 'GIU_CHO')
         <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="text-sm text-emerald-900">
                 <div class="font-semibold">Đang chờ xác nhận thanh toán / đặt cọc</div>
-                <p class="text-xs text-emerald-800 mt-0.5">Giữ chỗ đến <strong>{{ $don->thoi_gian_het_han_giu_cho->format('H:i d/m/Y') }}</strong>, cọc tối thiểu: <strong>{{ $tien($cocToiThieu) }}</strong>.</p>
+                <p class="text-xs text-emerald-800 mt-0.5">Giữ chỗ đến <strong>{{ $don->thoi_gian_het_han_giu_cho->format('d/m/Y H:i') }}</strong>, cọc tối thiểu: <strong>{{ $tien($cocToiThieu) }}</strong>.</p>
             </div>
             <a href="#khung-thu-tien" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 transition">Thu tiền &darr;</a>
         </div>
@@ -278,7 +278,7 @@
                         @foreach ($don->lichSuDoiLichs->sortByDesc('ma_lich_su') as $ls)
                             <div class="px-5 py-2.5 flex flex-col sm:flex-row sm:justify-between gap-1">
                                 <div>
-                                    <span class="text-gray-500">{{ $ls->ngay_tao?->format('H:i d/m/Y') }} ({{ $ls->nguoiThucHien?->ho_ten }}):</span>
+                                    <span class="text-gray-500">{{ $ls->ngay_tao?->format('d/m/Y H:i') }} ({{ $ls->nguoiThucHien?->ho_ten }}):</span>
                                     {{ $ls->sanCu?->ten_san }} ({{ $ls->ngay_cu?->format('d/m/Y') }} {{ substr($ls->gio_bat_dau_cu, 0, 5) }}–{{ substr($ls->gio_ket_thuc_cu, 0, 5) }})
                                     &rarr;
                                     <strong>{{ $ls->sanMoi?->ten_san }} ({{ $ls->ngay_moi?->format('d/m/Y') }} {{ substr($ls->gio_bat_dau_moi, 0, 5) }}–{{ substr($ls->gio_ket_thuc_moi, 0, 5) }})</strong>
@@ -340,7 +340,7 @@
                     <tbody class="divide-y divide-gray-100">
                         @forelse ($don->thanhToans->sortBy('ma_thanh_toan') as $tt)
                             <tr>
-                                <td class="px-5 py-2.5">{{ $tt->thoi_gian_thanh_toan?->format('H:i d/m/Y') }}</td>
+                                <td class="px-5 py-2.5">{{ $tt->thoi_gian_thanh_toan?->format('d/m/Y H:i') }}</td>
                                 <td class="px-5 py-2.5">{{ $tt->phuong_thuc === 'TIEN_MAT' ? 'Tiền mặt' : 'Chuyển khoản' }} @if ($tt->ma_giao_dich) <span class="text-xs text-gray-500 font-mono">({{ $tt->ma_giao_dich }})</span> @endif</td>
                                 <td class="px-5 py-2.5 text-xs text-gray-500">{{ $tt->nguoiXacNhan?->ho_ten }}</td>
                                 <td class="px-5 py-2.5 text-right font-semibold">{{ $tien($tt->so_tien) }}</td>
@@ -359,7 +359,7 @@
                         <tbody class="divide-y divide-gray-100">
                             @foreach ($don->hoanTiens->sortBy('ma_hoan_tien') as $ht)
                                 <tr>
-                                    <td class="px-5 py-2.5">{{ $ht->thoi_gian_hoan?->format('H:i d/m/Y') }}</td>
+                                    <td class="px-5 py-2.5">{{ $ht->thoi_gian_hoan?->format('d/m/Y H:i') }}</td>
                                     <td class="px-5 py-2.5">
                                         {{ $ht->phuong_thuc === 'TIEN_MAT' ? 'Tiền mặt' : 'Chuyển khoản' }}
                                         @if ($ht->ma_giao_dich) <span class="text-xs text-gray-500 font-mono">({{ $ht->ma_giao_dich }})</span> @endif

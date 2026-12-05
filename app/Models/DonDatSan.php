@@ -119,11 +119,6 @@ class DonDatSan extends Model
         return $this->hasMany(DonBanHang::class, 'ma_don_dat', 'ma_don_dat');
     }
 
-    public function danhGia(): HasOne
-    {
-        return $this->hasOne(DanhGia::class, 'ma_don_dat', 'ma_don_dat');
-    }
-
     public function getRouteKeyName(): string
     {
         return 'ma_don_dat';

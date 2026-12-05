@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\BangGiaSan;
 use App\Models\CoSoSan;
-use App\Models\DanhGia;
 use App\Models\DichVu;
 use App\Models\San;
 use App\Services\DatSan\LuoiGioService;
@@ -74,29 +73,6 @@ class TrangChuController extends Controller
             ->where('trang_thai', San::TRANG_THAI_HOAT_DONG)
             ->count();
 
-        $tongDanhGia = 0;
-        $diemTrungBinh = 0.0;
-        $danhGiaMoi = collect();
-        if ($coSoChinh) {
-            $thongKeDg = DanhGia::query()
-                ->where('ma_co_so', $coSoChinh->ma_co_so)
-                ->where('bi_an', false)
-                ->selectRaw('COUNT(*) as tong, COALESCE(AVG(so_sao), 0) as diem_tb')
-                ->first();
-            $tongDanhGia = (int) ($thongKeDg?->tong ?? 0);
-            $diemTrungBinh = round((float) ($thongKeDg?->diem_tb ?? 0), 1);
-
-            if ($tongDanhGia > 0) {
-                $danhGiaMoi = DanhGia::query()
-                    ->where('ma_co_so', $coSoChinh->ma_co_so)
-                    ->where('bi_an', false)
-                    ->with('khachHang')
-                    ->latest('ngay_tao')
-                    ->limit(3)
-                    ->get();
-            }
-        }
-
         return view('trang-chu', compact(
             'danhSachCoSo',
             'coSoChinh',
@@ -104,9 +80,6 @@ class TrangChuController extends Controller
             'soKhungTrongHomNay',
             'dichVus',
             'tongSanHoatDong',
-            'tongDanhGia',
-            'diemTrungBinh',
-            'danhGiaMoi',
         ));
     }
 }

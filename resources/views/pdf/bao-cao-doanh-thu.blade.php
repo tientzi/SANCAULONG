@@ -22,7 +22,7 @@
 @endphp
     <div class="header">
         <p class="title">BÁO CÁO DOANH THU & TỶ LỆ LẤP ĐẦY</p>
-        <div class="sub">Phạm vi: {{ $tenPhamVi }} | Kỳ báo cáo: {{ $tu->format('d/m/Y') }} – {{ $den->format('d/m/Y') }} | Xuất lúc {{ now()->format('H:i d/m/Y') }}</div>
+        <div class="sub">Phạm vi: {{ $tenPhamVi }} | Kỳ báo cáo: {{ $tu->format('d/m/Y') }} – {{ $den->format('d/m/Y') }} | Xuất lúc {{ now()->format('d/m/Y H:i') }}</div>
     </div>
 
     <div class="section">1. Tổng hợp chỉ số</div>

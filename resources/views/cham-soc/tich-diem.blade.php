@@ -92,7 +92,7 @@
             <tbody class="divide-y divide-gray-100">
                 @forelse ($lichSuDiem as $gd)
                     <tr>
-                        <td class="px-5 py-2.5 text-xs text-gray-500">{{ $gd->ngay_tao?->format('H:i d/m/Y') }}</td>
+                        <td class="px-5 py-2.5 text-xs text-gray-500">{{ $gd->ngay_tao?->format('d/m/Y H:i') }}</td>
                         <td class="px-5 py-2.5">{{ $gd->mo_ta }}</td>
                         <td class="px-5 py-2.5 text-right font-semibold {{ $gd->so_diem > 0 ? 'text-emerald-700' : 'text-rose-700' }}">
                             {{ $gd->so_diem > 0 ? '+'.$gd->so_diem : $gd->so_diem }}

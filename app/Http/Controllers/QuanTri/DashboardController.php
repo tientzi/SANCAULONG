@@ -143,7 +143,7 @@ class DashboardController extends Controller
                     'don' => $d,
                     'nhan' => 'Chờ xác nhận tiền',
                     'mau' => 'bg-amber-100 text-amber-800',
-                    'goi_y' => 'Hết hạn giữ lúc '.$d->thoi_gian_het_han_giu_cho?->format('H:i d/m'),
+                    'goi_y' => 'Hết hạn giữ lúc '.$d->thoi_gian_het_han_giu_cho?->format('d/m/Y H:i'),
                     'nut' => 'Thu tiền / Duyệt',
                 ]);
 

@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\DatSan\DatSanRequest;
 use App\Models\BangGiaSan;
 use App\Models\CoSoSan;
-use App\Models\DanhGia;
 use App\Models\DichVu;
 use App\Models\DonDatSan;
 use App\Services\DatSan\DatSanService;
@@ -56,24 +55,7 @@ class DatSanController extends Controller
             }
         }
 
-        $thongKeDanhGia = $coSo
-            ? DanhGia::where('ma_co_so', $coSo->ma_co_so)
-                ->where('bi_an', false)
-                ->selectRaw('COUNT(*) as tong, AVG(so_sao) as trung_binh')
-                ->first()
-            : null;
-        $tongDanhGia = (int) ($thongKeDanhGia->tong ?? 0);
-        $diemTrungBinh = $tongDanhGia > 0 ? round((float) $thongKeDanhGia->trung_binh, 1) : null;
-        $danhGiaCongKhai = ($coSo && $tongDanhGia > 0)
-            ? DanhGia::with(['khachHang', 'nguoiPhanHoi'])
-                ->where('ma_co_so', $coSo->ma_co_so)
-                ->where('bi_an', false)
-                ->latest('ma_danh_gia')
-                ->limit(8)
-                ->get()
-            : collect();
-
-        return view('dat-san.index', compact('danhSachCoSo', 'coSo', 'ngay', 'luoi', 'cacNgay', 'danhSachDichVu', 'khoangGiaSan', 'danhGiaCongKhai', 'tongDanhGia', 'diemTrungBinh'));
+        return view('dat-san.index', compact('danhSachCoSo', 'coSo', 'ngay', 'luoi', 'cacNgay', 'danhSachDichVu', 'khoangGiaSan'));
     }
 
     public function store(DatSanRequest $request, DatSanService $datSan): RedirectResponse

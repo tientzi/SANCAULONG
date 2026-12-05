@@ -142,7 +142,7 @@ class XuatFileService
         $this->toMauHeader($sheet2, 'A1:B1');
         $r = 2;
         foreach ($baoCao['theoNgay'] ?? [] as $ngay => $soTien) {
-            $sheet2->setCellValue("A{$r}", $ngay);
+            $sheet2->setCellValue("A{$r}", \Carbon\Carbon::parse($ngay)->format('d/m/Y'));
             $sheet2->setCellValue("B{$r}", (float) $soTien);
             $sheet2->getStyle("B{$r}")->getNumberFormat()->setFormatCode('#,##0');
             $r++;
@@ -210,7 +210,7 @@ class XuatFileService
 
         fputcsv($stream, ['Ngày', 'Doanh thu thực nhận (đ)']);
         foreach ($baoCao['theoNgay'] ?? [] as $ngay => $soTien) {
-            fputcsv($stream, [$ngay, $soTien]);
+            fputcsv($stream, [\Carbon\Carbon::parse($ngay)->format('d/m/Y'), $soTien]);
         }
 
         rewind($stream);

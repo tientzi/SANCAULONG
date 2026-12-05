@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Exceptions\DatSan\KhuyenMaiKhongHopLeException;
 use App\Models\CoSoSan;
-use App\Models\DanhGia;
 use App\Models\NguoiDung;
 use App\Models\PhanThuong;
 use App\Models\San;
@@ -147,9 +146,8 @@ class GiaiDoan3ChamSocTest extends TestCase
         $this->assertSame(75000.0, (float) $donMoi->tong_thanh_toan);
     }
 
-    public function test_danh_gia_san_va_phieu_ho_tro_khach_hang(): void
+    public function test_phieu_ho_tro_khach_hang_va_da_go_chuc_nang_danh_gia(): void
     {
-        // Hoàn thành đơn -> gửi đánh giá 5 sao -> nhân viên phản hồi
         $don = app(DatSanService::class)->taoDonGiuCho($this->khach1, [new KhungGioDat($this->san->ma_san, $this->ngay, '16:00', '17:00')]);
         app(XacNhanThanhToanService::class)->xacNhan($don, $this->staff, 100000, XacNhanThanhToanService::TIEN_MAT);
 
@@ -161,13 +159,11 @@ class GiaiDoan3ChamSocTest extends TestCase
             Carbon::setTestNow();
         }
 
-        $service = app(DanhGiaVaHoTroService::class);
-        $dg = $service->taoDanhGia($don->fresh(), $this->khach1, 5, 'Sân rất đẹp và thoáng!');
-        $this->assertSame(5, $dg->so_sao);
+        // Route đánh giá đã gỡ
+        $this->actingAs($this->khach1)->post("/don-cua-toi/{$don->ma_don_dat}/danh-gia", ['so_sao' => 5])->assertNotFound();
+        $this->actingAs($this->staff)->get('/quan-tri/danh-gia')->assertNotFound();
 
-        $service->phanHoiDanhGia($dg, $this->staff, 'Cảm ơn quý khách đã ủng hộ!');
-        $this->assertSame('Cảm ơn quý khách đã ủng hộ!', $dg->fresh()->phan_hoi);
-        $this->assertSame(1, DanhGia::where('ma_don_dat', $don->ma_don_dat)->count());
+        $service = app(DanhGiaVaHoTroService::class);
 
         // Tạo phiếu hỗ trợ gắn mã đơn -> nhân viên trả lời & đổi trạng thái DA_GIAI_QUYET
         $phieu = $service->taoPhieuHoTro($this->khach1, 'Quên vợt tại sân', 'Mình để quên 1 cây vợt ở sân 1.', $don->fresh());

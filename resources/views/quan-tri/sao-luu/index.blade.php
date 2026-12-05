@@ -36,7 +36,7 @@
                     <tr class="hover:bg-gray-50">
                         <td class="px-4 py-3 font-mono text-xs font-semibold text-gray-800">{{ $item['ten_file'] }}</td>
                         <td class="px-4 py-3 text-right text-xs text-gray-600">{{ number_format($item['kich_thuoc'] / 1024, 1) }} KB</td>
-                        <td class="px-4 py-3 text-xs text-gray-500">{{ date('H:i:s d/m/Y', $item['ngay_tao']) }}</td>
+                        <td class="px-4 py-3 text-xs text-gray-500">{{ date('d/m/Y H:i:s', $item['ngay_tao']) }}</td>
                         <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
                             <a href="{{ route('quan-tri.sao-luu.tai-ve', $item['ten_file']) }}" class="inline-flex px-2.5 py-1 rounded border border-gray-200 hover:bg-gray-100 text-xs font-medium text-gray-700">Tải về</a>
                             <details class="inline-block text-left">

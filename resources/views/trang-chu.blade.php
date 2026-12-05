@@ -25,9 +25,6 @@
                         </span>
                     @endif
                     <span>{{ $tongSanHoatDong }} sân đang hoạt động</span>
-                    @if ($tongDanhGia > 0)
-                        <span>| <strong class="text-amber-600">★ {{ number_format($diemTrungBinh, 1) }}/5</strong> ({{ $tongDanhGia }} đánh giá)</span>
-                    @endif
                 </div>
 
                 <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-gray-900">
@@ -238,30 +235,6 @@
                         <div class="text-sm font-semibold text-emerald-700 whitespace-nowrap">
                             {{ $tien($dv->don_gia) }}/{{ $dv->don_vi }}
                         </div>
-                    </div>
-                @endforeach
-            </div>
-        </section>
-    @endif
-
-    {{-- 4. Đánh giá gần đây từ người chơi thật (chỉ hiển thị khi đã có đánh giá) --}}
-    @if ($danhGiaMoi->isNotEmpty())
-        <section class="space-y-4">
-            <div class="flex items-center justify-between">
-                <h2 class="text-lg font-bold text-gray-900">Đánh giá từ người chơi</h2>
-                <span class="text-xs text-gray-500">★ {{ number_format($diemTrungBinh, 1) }}/5 từ {{ $tongDanhGia }} lượt</span>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                @foreach ($danhGiaMoi as $dg)
-                    <div class="bg-white rounded-xl border border-gray-200 p-4 space-y-2 text-sm">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="font-semibold text-gray-900 truncate">{{ $dg->khachHang?->ho_ten ?? 'Người chơi' }}</span>
-                            <span class="text-xs font-bold text-amber-500 shrink-0">{{ str_repeat('★', $dg->so_sao) }}{{ str_repeat('☆', 5 - $dg->so_sao) }}</span>
-                        </div>
-                        @if ($dg->nhan_xet)
-                            <p class="text-xs text-gray-600 leading-relaxed line-clamp-3">{{ $dg->nhan_xet }}</p>
-                        @endif
-                        <div class="text-[11px] text-gray-400">{{ $dg->ngay_tao?->format('d/m/Y') }}</div>
                     </div>
                 @endforeach
             </div>
