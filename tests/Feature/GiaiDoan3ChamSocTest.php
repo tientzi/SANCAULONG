@@ -11,7 +11,6 @@ use App\Models\San;
 use App\Models\SanPham;
 use App\Models\VaiTro;
 use App\Services\ChamSoc\DanhGiaVaHoTroService;
-use App\Services\ChamSoc\DanhSachChoService;
 use App\Services\ChamSoc\NhacLichService;
 use App\Services\ChamSoc\TichDiemService;
 use App\Services\DatSan\DatSanService;
@@ -69,28 +68,8 @@ class GiaiDoan3ChamSocTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_danh_sach_cho_gui_thong_bao_khi_san_trong_va_nhac_lich_30_phut_va_chot_don(): void
+    public function test_nhac_lich_30_phut_va_chot_don(): void
     {
-        // Khách 1 đặt 16:00-17:00 -> sân bận
-        $don = app(DatSanService::class)->taoDonGiuCho($this->khach1, [new KhungGioDat($this->san->ma_san, $this->ngay, '16:00', '17:00')]);
-        app(XacNhanThanhToanService::class)->xacNhan($don, $this->staff, 100000, XacNhanThanhToanService::TIEN_MAT);
-
-        // Khách 2 đăng ký danh sách chờ đúng khung giờ đó
-        $waitlist = app(DanhSachChoService::class);
-        $cho = $waitlist->dangKy($this->khach2, $this->coSo, $this->san, $this->ngay, '16:00', '17:00');
-
-        // Chưa trống => không báo
-        $kq1 = $waitlist->kiemTraVaThongBao();
-        $this->assertSame(0, $kq1['daBao']);
-        $this->assertSame('DANG_CHO', $cho->fresh()->trang_thai);
-
-        // Khách 1 hủy đơn => sân trống => báo ngay cho Khách 2 (chỉ báo, không tự đặt)
-        app(HuyDonService::class)->huy($don->fresh(), $this->khach1, 'Bận việc');
-        $kq2 = $waitlist->kiemTraVaThongBao();
-        $this->assertSame(1, $kq2['daBao']);
-        $this->assertSame('DA_BAO', $cho->fresh()->trang_thai);
-        $this->assertSame(1, $this->khach2->unreadNotifications()->count());
-
         // Test nhắc lịch trước 30 phút & nhắc chốt hóa đơn khi hết giờ
         $don2 = app(DatSanService::class)->taoDonGiuCho($this->khach2, [new KhungGioDat($this->san->ma_san, $this->ngay, '18:00', '19:00')]);
         app(XacNhanThanhToanService::class)->xacNhan($don2, $this->staff, 100000, XacNhanThanhToanService::TIEN_MAT);

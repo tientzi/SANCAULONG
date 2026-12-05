@@ -5,78 +5,24 @@ namespace App\Http\Controllers\KhachHang;
 use App\Exceptions\DatSan\DatSanException;
 use App\Http\Controllers\Controller;
 use App\Models\CoSoSan;
-use App\Models\DanhSachCho;
 use App\Models\DonDatSan;
 use App\Models\GiaoDichDiem;
 use App\Models\HangKhachHang;
 use App\Models\KhuyenMai;
 use App\Models\PhanThuong;
 use App\Models\PhieuHoTro;
-use App\Models\San;
 use App\Services\ChamSoc\DanhGiaVaHoTroService;
-use App\Services\ChamSoc\DanhSachChoService;
 use App\Services\ChamSoc\TichDiemService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Các chức năng chăm sóc & giữ chân khách hàng: Danh sách chờ, Tích điểm & Đổi thưởng, Đánh giá sân, Phiếu hỗ trợ.
+ * Các chức năng chăm sóc & giữ chân khách hàng: Tích điểm & Đổi thưởng, Đánh giá sân, Phiếu hỗ trợ.
  */
 class ChamSocController extends Controller
 {
-    // ---- 1. Danh sách chờ (Waitlist) ----
-
-    public function danhSachCho(Request $request): View
-    {
-        $danhSachCoSo = CoSoSan::with(['sans' => fn ($q) => $q->where('trang_thai', San::TRANG_THAI_HOAT_DONG)->orderBy('so_san')])
-            ->where('dang_hoat_dong', true)
-            ->orderBy('ten_co_so')
-            ->get();
-
-        $danhSach = DanhSachCho::with(['coSo', 'san'])
-            ->where('ma_khach_hang', $request->user()->ma_nguoi_dung)
-            ->latest('ma_cho')
-            ->paginate(15);
-
-        return view('cham-soc.danh-sach-cho', compact('danhSachCoSo', 'danhSach'));
-    }
-
-    public function dangKyCho(Request $request, DanhSachChoService $service): RedirectResponse
-    {
-        $duLieu = $request->validate([
-            'ma_co_so' => ['required', 'integer', 'exists:co_so_san,ma_co_so'],
-            'ma_san' => ['nullable', 'integer', 'exists:san,ma_san'],
-            'ngay_choi' => ['required', 'date_format:Y-m-d'],
-            'gio_bat_dau' => ['required', 'regex:/^\d{2}:(00|30)$/'],
-            'gio_ket_thuc' => ['required', 'regex:/^\d{2}:(00|30)$/'],
-            'ghi_chu' => ['nullable', 'string', 'max:500'],
-        ]);
-
-        $coSo = CoSoSan::findOrFail((int) $duLieu['ma_co_so']);
-        $san = ! empty($duLieu['ma_san']) ? San::find((int) $duLieu['ma_san']) : null;
-
-        try {
-            $service->dangKy($request->user(), $coSo, $san, $duLieu['ngay_choi'], $duLieu['gio_bat_dau'], $duLieu['gio_ket_thuc'], $duLieu['ghi_chu'] ?? null);
-        } catch (DatSanException $e) {
-            return back()->withInput()->with('loi', $e->getMessage());
-        }
-
-        return redirect()->route('danh-sach-cho.index')->with('thanh_cong', 'Đã đăng ký danh sách chờ! Hệ thống sẽ gửi thông báo ngay khi có sân trống.');
-    }
-
-    public function huyCho(Request $request, DanhSachCho $cho, DanhSachChoService $service): RedirectResponse
-    {
-        try {
-            $service->huy($cho, $request->user());
-        } catch (DatSanException $e) {
-            return back()->with('loi', $e->getMessage());
-        }
-
-        return back()->with('thanh_cong', 'Đã hủy yêu cầu chờ.');
-    }
-
-    // ---- 2. Tích điểm & Đổi thưởng (Loyalty) ----
+    // ---- 1. Tích điểm & Đổi thưởng (Loyalty) ----
 
     public function tichDiem(Request $request, TichDiemService $service): View
     {

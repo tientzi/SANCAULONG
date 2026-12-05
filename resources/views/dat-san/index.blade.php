@@ -68,17 +68,6 @@
 
             @include('partials.luoi-gio', ['luoi' => $luoi, 'daChon' => $daChon])
 
-            <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
-                <span>Khung giờ bạn muốn đang bận (đã có người đặt)? Đăng ký danh sách chờ để nhận thông báo ngay khi có sân trống.</span>
-                @auth
-                    @if (Auth::user()->isCustomer())
-                        <a href="{{ route('danh-sach-cho.index', ['ma_co_so' => $coSo->ma_co_so, 'ngay_choi' => $ngay]) }}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Đăng ký danh sách chờ</a>
-                    @endif
-                @else
-                    <a href="{{ route('dang-nhap') }}" class="font-semibold underline">Đăng nhập để đăng ký chờ</a>
-                @endauth
-            </div>
-
             @include('partials.chon-dich-vu', ['danhSachDichVu' => $danhSachDichVu])
 
             <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-end">

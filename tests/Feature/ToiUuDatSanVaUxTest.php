@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\BangGiaSan;
 use App\Models\ChiTietDatSan;
-use App\Models\DanhSachCho;
 use App\Models\DonDatSan;
 use App\Models\VaiTro;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -124,28 +123,18 @@ class ToiUuDatSanVaUxTest extends TestCase
         $showRes->assertDontSee('return confirm(', false);
     }
 
-    public function test_danh_sach_cho_dung_dropdown_gio_va_popup_huy_cho(): void
+    public function test_chuc_nang_cho_san_da_duoc_go_bo(): void
     {
         $duLieu = $this->taoDuLieuCoBan();
-        $ngay = now()->addDay()->toDateString();
 
-        DanhSachCho::create([
-            'ma_khach_hang' => $duLieu['khach']->ma_nguoi_dung,
+        $this->actingAs($duLieu['khach'])->get('/danh-sach-cho')->assertNotFound();
+
+        $datSanRes = $this->actingAs($duLieu['khach'])->get(route('dat-san.index', [
             'ma_co_so' => $duLieu['coSo']->ma_co_so,
-            'ma_san' => $duLieu['san1']->ma_san,
-            'ngay_choi' => $ngay,
-            'gio_bat_dau' => '18:00:00',
-            'gio_ket_thuc' => '19:00:00',
-            'trang_thai' => 'DANG_CHO',
-        ]);
-
-        $res = $this->actingAs($duLieu['khach'])->get(route('danh-sach-cho.index'));
-
-        $res->assertOk();
-        $res->assertSee('<select id="cho_gio_bat_dau" name="gio_bat_dau"', false);
-        $res->assertSee('<select id="cho_gio_ket_thuc" name="gio_ket_thuc"', false);
-        $res->assertDontSee('<input type="text" name="gio_bat_dau"', false);
-        $res->assertSee('data-confirm-title="Xác nhận hủy chờ sân"', false);
+        ]));
+        $datSanRes->assertOk();
+        $datSanRes->assertDontSee('danh-sach-cho');
+        $datSanRes->assertDontSee('Chờ sân');
     }
 
     public function test_khong_con_hop_thoai_confirm_mac_dinh_trong_blade_views(): void

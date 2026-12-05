@@ -375,12 +375,8 @@ Route::middleware(['auth', 'vai_tro:CUSTOMER'])->prefix('don-cua-toi')->name('do
     Route::post('/{don}/huy', [DonCuaToiController::class, 'huy'])->whereNumber('don')->name('huy');
 });
 
-// Danh sách chờ, Tích điểm & Đổi thưởng, Phiếu hỗ trợ (khách hàng)
+// Tích điểm & Đổi thưởng, Phiếu hỗ trợ (khách hàng)
 Route::middleware(['auth', 'vai_tro:CUSTOMER'])->group(function () {
-    Route::get('/danh-sach-cho', [KhachChamSocController::class, 'danhSachCho'])->name('danh-sach-cho.index');
-    Route::post('/danh-sach-cho', [KhachChamSocController::class, 'dangKyCho'])->name('danh-sach-cho.store');
-    Route::post('/danh-sach-cho/{cho}/huy', [KhachChamSocController::class, 'huyCho'])->whereNumber('cho')->name('danh-sach-cho.huy');
-
     Route::get('/tich-diem', [KhachChamSocController::class, 'tichDiem'])->name('tich-diem.index');
     Route::post('/tich-diem/{phanThuong}/doi', [KhachChamSocController::class, 'doiThuong'])->whereNumber('phanThuong')->name('tich-diem.doi-thuong');
 

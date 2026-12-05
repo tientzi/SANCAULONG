@@ -35,9 +35,6 @@
                                 <a href="{{ route('don-cua-toi.index') }}" class="{{ request()->routeIs('don-cua-toi.*') ? 'text-emerald-700 bg-emerald-50/70' : 'text-gray-600' }} hover:text-emerald-600 font-medium px-2.5 py-1.5 rounded-md text-sm whitespace-nowrap transition">
                                     Đơn của tôi
                                 </a>
-                                <a href="{{ route('danh-sach-cho.index') }}" class="{{ request()->routeIs('danh-sach-cho.*') ? 'text-emerald-700 bg-emerald-50/70' : 'text-gray-600' }} hover:text-emerald-600 font-medium px-2.5 py-1.5 rounded-md text-sm whitespace-nowrap transition">
-                                    Chờ sân
-                                </a>
                                 <a href="{{ route('tich-diem.index') }}" class="{{ request()->routeIs('tich-diem.*') ? 'text-emerald-700 bg-emerald-50/70' : 'text-gray-600' }} hover:text-emerald-600 font-medium px-2.5 py-1.5 rounded-md text-sm whitespace-nowrap transition">
                                     Tích điểm
                                 </a>
@@ -100,7 +97,6 @@
                 @auth
                     @if (Auth::user()->isCustomer())
                         <a href="{{ route('don-cua-toi.index') }}" class="{{ request()->routeIs('don-cua-toi.*') ? 'text-emerald-700 bg-emerald-50' : 'text-gray-600' }} font-medium px-2.5 py-1.5 rounded-md whitespace-nowrap">Đơn của tôi</a>
-                        <a href="{{ route('danh-sach-cho.index') }}" class="{{ request()->routeIs('danh-sach-cho.*') ? 'text-emerald-700 bg-emerald-50' : 'text-gray-600' }} font-medium px-2.5 py-1.5 rounded-md whitespace-nowrap">Chờ sân</a>
                         <a href="{{ route('tich-diem.index') }}" class="{{ request()->routeIs('tich-diem.*') ? 'text-emerald-700 bg-emerald-50' : 'text-gray-600' }} font-medium px-2.5 py-1.5 rounded-md whitespace-nowrap">Tích điểm</a>
                         <a href="{{ route('ho-tro.index') }}" class="{{ request()->routeIs('ho-tro.*') ? 'text-emerald-700 bg-emerald-50' : 'text-gray-600' }} font-medium px-2.5 py-1.5 rounded-md whitespace-nowrap">Hỗ trợ</a>
                     @endif
