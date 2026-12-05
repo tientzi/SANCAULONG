@@ -38,7 +38,7 @@ class GoogleAuthTest extends TestCase
         parent::setUp();
 
         Cache::forget(GoogleAuthService::CACHE_KEY_CERTS);
-        config()->set('services.firebase.project_id', 'minimart-valkey');
+        config()->set('services.firebase.project_id', 'san-cau-long-uhuo');
 
         if (self::$cachedPrivateKey === null || self::$cachedCertPem === null) {
             $opensslConfig = $this->timFileOpensslCnf();
@@ -159,8 +159,8 @@ class GoogleAuthTest extends TestCase
         $valid = $this->taoFirebaseToken(['sub' => 'u1', 'email' => 'a@gmail.com', 'email_verified' => true]);
         [$h, $p, $s] = explode('.', $valid);
         $tamperedPayload = $this->b64Url(json_encode([
-            'aud' => 'minimart-valkey',
-            'iss' => 'https://securetoken.google.com/minimart-valkey',
+            'aud' => 'san-cau-long-uhuo',
+            'iss' => 'https://securetoken.google.com/san-cau-long-uhuo',
             'sub' => 'u1',
             'email' => 'hacker@gmail.com',
             'email_verified' => true,
@@ -188,8 +188,8 @@ class GoogleAuthTest extends TestCase
         $now = time();
         $header = ['alg' => 'RS256', 'typ' => 'JWT', 'kid' => $this->kid];
         $payload = array_merge([
-            'aud' => 'minimart-valkey',
-            'iss' => 'https://securetoken.google.com/minimart-valkey',
+            'aud' => 'san-cau-long-uhuo',
+            'iss' => 'https://securetoken.google.com/san-cau-long-uhuo',
             'sub' => 'uid_default',
             'email' => 'default@gmail.com',
             'email_verified' => true,
