@@ -6,12 +6,18 @@
             20,
             fn () => [
                 'chuaDoc' => $nguoiDungHienTai->unreadNotifications()->count(),
-                'ganDay' => $nguoiDungHienTai->notifications()->limit(5)->get(),
+                'ganDay' => $nguoiDungHienTai->notifications()->limit(5)->get()->map(fn ($tb) => [
+                    'id' => (string) $tb->id,
+                    'tieu_de' => (string) ($tb->data['tieu_de'] ?? 'Thông báo'),
+                    'noi_dung' => (string) ($tb->data['noi_dung'] ?? ''),
+                    'chua_doc' => $tb->read_at === null,
+                    'thoi_gian' => (string) ($tb->created_at?->diffForHumans() ?? ''),
+                ])->all(),
             ]
         )
-        : ['chuaDoc' => 0, 'ganDay' => collect()];
-    $soThongBaoChuaDoc = $duLieuChuong['chuaDoc'];
-    $thongBaoGanDay = $duLieuChuong['ganDay'];
+        : ['chuaDoc' => 0, 'ganDay' => []];
+    $soThongBaoChuaDoc = (int) ($duLieuChuong['chuaDoc'] ?? 0);
+    $thongBaoGanDay = is_array($duLieuChuong['ganDay'] ?? null) ? $duLieuChuong['ganDay'] : [];
 @endphp
 
 @if ($nguoiDungHienTai)
@@ -42,18 +48,18 @@
 
             <div class="divide-y divide-gray-100 max-h-80 overflow-y-auto">
                 @forelse ($thongBaoGanDay as $tb)
-                    <form method="POST" action="{{ route('thong-bao.da-doc', $tb->id) }}" class="block">
+                    <form method="POST" action="{{ route('thong-bao.da-doc', $tb['id']) }}" class="block">
                         @csrf
                         <input type="hidden" name="mo" value="1">
-                        <button type="submit" class="w-full text-left px-4 py-3 hover:bg-gray-50 transition cursor-pointer {{ $tb->read_at === null ? 'bg-emerald-50/60' : '' }}">
+                        <button type="submit" class="w-full text-left px-4 py-3 hover:bg-gray-50 transition cursor-pointer {{ ! empty($tb['chua_doc']) ? 'bg-emerald-50/60' : '' }}">
                             <div class="flex items-start justify-between gap-2">
-                                <span class="text-sm font-semibold text-gray-800">{{ $tb->data['tieu_de'] ?? 'Thông báo' }}</span>
-                                @if ($tb->read_at === null)
+                                <span class="text-sm font-semibold text-gray-800">{{ $tb['tieu_de'] }}</span>
+                                @if (! empty($tb['chua_doc']))
                                     <span class="w-2 h-2 rounded-full bg-emerald-500 mt-1.5 shrink-0"></span>
                                 @endif
                             </div>
-                            <p class="text-xs text-gray-600 mt-0.5 line-clamp-2">{{ $tb->data['noi_dung'] ?? '' }}</p>
-                            <div class="text-[11px] text-gray-400 mt-1">{{ $tb->created_at?->diffForHumans() }}</div>
+                            <p class="text-xs text-gray-600 mt-0.5 line-clamp-2">{{ $tb['noi_dung'] }}</p>
+                            <div class="text-[11px] text-gray-400 mt-1">{{ $tb['thoi_gian'] }}</div>
                         </button>
                     </form>
                 @empty

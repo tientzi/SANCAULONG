@@ -209,6 +209,11 @@ class GiaiDoan0NenTangTest extends TestCase
         $this->assertSame(1, $this->khach->unreadNotifications()->count());
         $tb = $this->khach->unreadNotifications()->firstOrFail();
 
+        // Xem trang có chuông thông báo 2 lần liên tiếp với file cache (kiểm chứng cả cache miss & cache hit)
+        config()->set('cache.default', 'file');
+        $this->actingAs($this->khach)->get(route('dat-san.index'))->assertOk()->assertSee($don->ma_don_code);
+        $this->actingAs($this->khach)->get(route('dat-san.index'))->assertOk()->assertSee($don->ma_don_code);
+
         // Xem trang thông báo
         $this->actingAs($this->khach)
             ->get(route('thong-bao.index'))

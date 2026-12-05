@@ -13,7 +13,7 @@ class ThongBaoService
 {
     public static function cacheKey(int $maNguoiDung): string
     {
-        return 'chuong_thong_bao_'.$maNguoiDung;
+        return 'chuong_tb_v2_'.$maNguoiDung;
     }
 
     public static function xoaCache(int $maNguoiDung): void
