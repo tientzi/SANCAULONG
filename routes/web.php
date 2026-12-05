@@ -25,7 +25,6 @@ use App\Http\Controllers\QuanTri\NhatKyController;
 use App\Http\Controllers\QuanTri\PhanQuyenController;
 use App\Http\Controllers\QuanTri\PosController;
 use App\Http\Controllers\QuanTri\SaoLuuController;
-use App\Http\Controllers\QuanTri\XacNhanTaiKhoanController;
 use App\Http\Controllers\TaiKhoanController;
 use App\Http\Controllers\ThongBaoController;
 use App\Http\Controllers\TrangChuController;
@@ -218,13 +217,6 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
             Route::post('/', [LichCoDinhController::class, 'store'])->name('store');
             Route::post('/{lichCoDinh}/dung', [LichCoDinhController::class, 'dung'])->whereNumber('lichCoDinh')->name('dung');
         });
-    });
-
-    // Xác nhận tài khoản khách thay OTP
-    Route::prefix('xac-nhan-tai-khoan')->name('xac-nhan-tai-khoan.')->middleware('quyen:cham_soc.xu_ly')->group(function () {
-        Route::get('/', [XacNhanTaiKhoanController::class, 'index'])->name('index');
-        Route::post('/{nguoiDung}/xac-nhan', [XacNhanTaiKhoanController::class, 'xacNhan'])->whereNumber('nguoiDung')->name('xac-nhan');
-        Route::post('/{nguoiDung}/tu-choi', [XacNhanTaiKhoanController::class, 'tuChoi'])->whereNumber('nguoiDung')->name('tu-choi');
     });
 
     // Lịch khóa sân

@@ -46,7 +46,6 @@ class NguoiDung extends Authenticatable
         'mat_khau_hash',
         'anh_dai_dien',
         'trang_thai',
-        'da_xac_thuc_dien_thoai',
         'lan_dang_nhap_cuoi',
         'ma_nguoi_tao',
         'ma_co_so',
@@ -62,7 +61,6 @@ class NguoiDung extends Authenticatable
         return [
             // Gán mật khẩu thường sẽ tự động được băm (bcrypt).
             'mat_khau_hash' => 'hashed',
-            'da_xac_thuc_dien_thoai' => 'boolean',
             'lan_dang_nhap_cuoi' => 'datetime',
             'ngay_tao' => 'datetime',
             'ngay_cap_nhat' => 'datetime',

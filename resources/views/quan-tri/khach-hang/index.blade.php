@@ -64,7 +64,7 @@
             <select id="trang_thai" name="trang_thai" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
                 <option value="">Tất cả</option>
                 <option value="ACTIVE" @selected($trangThaiLoc === 'ACTIVE')>Hoạt động</option>
-                <option value="CHUA_KICH_HOAT" @selected($trangThaiLoc === 'CHUA_KICH_HOAT')>Chờ kích hoạt</option>
+                <option value="CHUA_KICH_HOAT" @selected($trangThaiLoc === 'CHUA_KICH_HOAT')>Tạo tại quầy</option>
                 <option value="LOCKED" @selected($trangThaiLoc === 'LOCKED')>Đã khóa</option>
             </select>
         </div>
@@ -132,7 +132,7 @@
                             @elseif ($kh->trang_thai === 'LOCKED')
                                 <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Đã khóa</span>
                             @else
-                                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200">Chờ kích hoạt</span>
+                                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200">Tạo tại quầy</span>
                             @endif
                         </td>
                         <td class="px-5 py-3.5 text-right whitespace-nowrap">

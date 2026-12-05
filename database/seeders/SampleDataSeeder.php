@@ -66,7 +66,6 @@ class SampleDataSeeder extends Seeder
                 'so_dien_thoai' => '0901000001',
                 'mat_khau_hash' => $matKhauHash,
                 'trang_thai' => 'ACTIVE',
-                'da_xac_thuc_dien_thoai' => true,
             ]
         );
 
@@ -79,7 +78,6 @@ class SampleDataSeeder extends Seeder
                 'so_dien_thoai' => '0902000002',
                 'mat_khau_hash' => $matKhauHash,
                 'trang_thai' => 'ACTIVE',
-                'da_xac_thuc_dien_thoai' => true,
             ]
         );
 
@@ -104,7 +102,6 @@ class SampleDataSeeder extends Seeder
                 'so_dien_thoai' => '0903000003',
                 'mat_khau_hash' => $matKhauHash,
                 'trang_thai' => 'ACTIVE',
-                'da_xac_thuc_dien_thoai' => true,
                 'ma_nguoi_tao' => $owner->ma_nguoi_dung,
             ]
         );
@@ -146,7 +143,6 @@ class SampleDataSeeder extends Seeder
                     'so_dien_thoai' => $cData['so_dien_thoai'],
                     'mat_khau_hash' => $matKhauHash,
                     'trang_thai' => 'ACTIVE',
-                    'da_xac_thuc_dien_thoai' => true,
                 ]
             );
 

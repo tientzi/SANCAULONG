@@ -65,7 +65,6 @@ CREATE TABLE nguoi_dung (
     trang_thai ENUM('CHUA_KICH_HOAT','ACTIVE','LOCKED','DELETED')
         NOT NULL DEFAULT 'CHUA_KICH_HOAT',
 
-    da_xac_thuc_dien_thoai BOOLEAN NOT NULL DEFAULT FALSE,
     lan_dang_nhap_cuoi DATETIME NULL,
 
     ma_nguoi_tao BIGINT UNSIGNED NULL,

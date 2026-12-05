@@ -91,7 +91,6 @@ class NhanVienController extends Controller
             'email' => $duLieu['email'],
             'mat_khau_hash' => $duLieu['mat_khau'],
             'trang_thai' => 'ACTIVE',
-            'da_xac_thuc_dien_thoai' => true,
             'ma_nguoi_tao' => $user->ma_nguoi_dung,
             'ma_co_so' => $coSoChinh->ma_co_so,
         ]);

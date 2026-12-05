@@ -217,7 +217,6 @@ class GoogleAuthService
                 'mat_khau_hash' => Str::password(24),
                 'anh_dai_dien' => $safeAvatar,
                 'trang_thai' => 'ACTIVE',
-                'da_xac_thuc_dien_thoai' => false,
                 'lan_dang_nhap_cuoi' => now(),
             ]);
 

@@ -27,7 +27,7 @@
                 @elseif ($khachHang->trang_thai === 'LOCKED')
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Đã khóa</span>
                 @else
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200">Chờ kích hoạt</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200">Tạo tại quầy</span>
                 @endif
             </div>
             <p class="text-xs text-gray-500 mt-1">

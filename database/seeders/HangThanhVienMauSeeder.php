@@ -252,7 +252,6 @@ class HangThanhVienMauSeeder extends Seeder
                 'so_dien_thoai' => $sdt,
                 'mat_khau_hash' => $matKhauHash,
                 'trang_thai' => 'ACTIVE',
-                'da_xac_thuc_dien_thoai' => true,
             ]
         );
 

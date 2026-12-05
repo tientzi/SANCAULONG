@@ -51,7 +51,7 @@ class DangNhapController extends Controller
             $thongBao = match ($user->trang_thai) {
                 'LOCKED' => 'Tài khoản đã bị khóa.',
                 'DELETED' => 'Tài khoản không còn tồn tại.',
-                'CHUA_KICH_HOAT' => 'Tài khoản chưa được kích hoạt. Nếu bạn đã đăng ký, vui lòng chờ nhân viên sân gọi xác nhận số điện thoại.',
+                'CHUA_KICH_HOAT' => 'Tài khoản chưa được kích hoạt. Vui lòng đăng ký tài khoản bằng số điện thoại này để sử dụng.',
                 default => 'Tài khoản không hợp lệ.',
             };
 
