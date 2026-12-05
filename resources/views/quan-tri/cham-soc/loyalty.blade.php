@@ -31,7 +31,14 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1">Tên phần thưởng *</label>
-                <input type="text" name="ten_phan_thuong" required placeholder="VD: Voucher giảm 30.000đ" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                <input type="text" name="ten_phan_thuong" required placeholder="VD: Voucher giảm 30.000đ tiền sân" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Phạm vi áp dụng *</label>
+                <select name="pham_vi_ap_dung" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+                    <option value="SAN">Voucher giảm giá sân</option>
+                    <option value="DICH_VU">Voucher giảm giá dịch vụ</option>
+                </select>
             </div>
             <div class="grid grid-cols-2 gap-2">
                 <div>
@@ -86,7 +93,12 @@
                     @forelse ($phanThuongs as $pt)
                         <tr class="hover:bg-gray-50 {{ ! $pt->dang_hoat_dong ? 'opacity-60' : '' }}">
                             <td class="px-4 py-2.5">
-                                <div class="font-medium text-gray-900">{{ $pt->ten_phan_thuong }}</div>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded {{ ($pt->pham_vi_ap_dung ?? 'SAN') === 'DICH_VU' ? 'bg-indigo-100 text-indigo-800' : 'bg-emerald-100 text-emerald-800' }}">
+                                        {{ ($pt->pham_vi_ap_dung ?? 'SAN') === 'DICH_VU' ? 'Dịch vụ' : 'Tiền sân' }}
+                                    </span>
+                                    <span class="font-medium text-gray-900">{{ $pt->ten_phan_thuong }}</span>
+                                </div>
                                 <div class="text-xs text-gray-500">{{ $pt->coSo?->ten_co_so ?? 'Toàn hệ thống' }} · HSD {{ $pt->so_ngay_hieu_luc }} ngày</div>
                             </td>
                             <td class="px-4 py-2.5 text-right font-semibold text-emerald-700">{{ number_format($pt->so_diem_can) }} điểm</td>

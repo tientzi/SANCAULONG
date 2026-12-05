@@ -10,6 +10,7 @@ use App\Models\ChiTietDatSan;
 use App\Models\DonDatSan;
 use App\Models\San;
 use App\Services\DatSan\DoiLichService;
+use App\Services\DatSan\GiaiPhongGiuChoService;
 use App\Services\DatSan\HuyDonService;
 use App\Services\DatSan\QrCheckInService;
 use App\Services\DatSan\VietQrService;
@@ -25,8 +26,10 @@ use Illuminate\View\View;
  */
 class DonCuaToiController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, GiaiPhongGiuChoService $giaiPhong): View
     {
+        $giaiPhong->giaiPhongNeuCan();
+
         $danhSachDon = DonDatSan::query()
             ->where('ma_khach_hang', $request->user()->ma_nguoi_dung)
             ->with(['chiTietDatSans.san.coSo'])
@@ -36,9 +39,13 @@ class DonCuaToiController extends Controller
         return view('don-cua-toi.index', compact('danhSachDon'));
     }
 
-    public function show(Request $request, DonDatSan $don, VietQrService $vietQr, QrCheckInService $qrCheckInService, DoiLichService $doiLichService): View
+    public function show(Request $request, DonDatSan $don, VietQrService $vietQr, QrCheckInService $qrCheckInService, DoiLichService $doiLichService, GiaiPhongGiuChoService $giaiPhong): View
     {
         $this->chiChuDon($request, $don);
+        if ($don->daQuaHanGiuCho()) {
+            $giaiPhong->giaiPhongNeuCan(true);
+            $don->refresh();
+        }
 
         $don->load(['chiTietDatSans.san.coSo.chuSan', 'donDichVus', 'donBanHangs.chiTiets', 'lichSuDoiLichs.sanCu', 'lichSuDoiLichs.sanMoi', 'thanhToans', 'hoanTiens', 'khuyenMai']);
         $daTra = $don->soTienDaTra();
@@ -46,7 +53,7 @@ class DonCuaToiController extends Controller
         $tienSanSauGiam = $don->tienSanSauGiam();
         $coDichVu = (float) $don->tien_dich_vu > 0;
         $laChiTraSanTruoc = $coDichVu && $don->kieu_thanh_toan_dich_vu === DonDatSan::KIEU_TT_DICH_VU_TINH_SAU;
-        $coTheThanhToan = $conLai > 0 && in_array($don->trang_thai, ['GIU_CHO', 'DA_XAC_NHAN'], true) && ! $don->daQuaHanGiuCho();
+        $coTheThanhToan = $conLai > 0 && in_array($don->trang_thai, ['GIU_CHO', 'DA_XAC_NHAN'], true) && ! $don->daQuaHanGiuCho() && ! $don->daQuaGioChoi();
         $coTheChonOptionThanhToan = $coTheThanhToan && $daTra <= 0 && $coDichVu && $don->trang_thai === 'GIU_CHO';
 
         // Option 1 (GOM_VOI_COC): thanh toán toàn bộ sân + dịch vụ.
@@ -61,7 +68,14 @@ class DonCuaToiController extends Controller
         $chuyenKhoanCoc = ($chuyenKhoan && $daTra <= 0 && $tienCoc > 0 && $tienCoc < $soTienQrChinh)
             ? $vietQr->thongTinChuyenKhoan($don, $tienCoc)
             : null;
-        $qrCheckIn = $don->trang_thai === 'DA_XAC_NHAN' ? $qrCheckInService->taoAnhQrDataUri($don) : null;
+
+        $qrCheckIn = $don->qrCheckInConHieuLuc() ? $qrCheckInService->taoAnhQrDataUri($don) : null;
+        $trangThaiQr = match (true) {
+            $qrCheckIn !== null => 'CON_HIEU_LUC',
+            in_array($don->trang_thai, ['DA_NHAN_SAN', 'HOAN_THANH'], true) => 'DA_CHECK_IN',
+            $don->trang_thai === 'DA_XAC_NHAN' && $don->daQuaGioChoi() => 'DA_QUA_GIO',
+            default => 'KHONG_CO',
+        };
 
         return view('don-cua-toi.show', compact(
             'don',
@@ -75,6 +89,7 @@ class DonCuaToiController extends Controller
             'chuyenKhoan',
             'chuyenKhoanCoc',
             'qrCheckIn',
+            'trangThaiQr',
             'doiLichService',
         ));
     }

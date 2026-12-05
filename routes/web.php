@@ -3,9 +3,11 @@
 use App\Http\Controllers\Auth\DangKyController;
 use App\Http\Controllers\Auth\DangNhapController;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\Auth\QuenMatKhauController;
 use App\Http\Controllers\KhachHang\ChamSocController as KhachChamSocController;
 use App\Http\Controllers\KhachHang\DatSanController as KhachDatSanController;
 use App\Http\Controllers\KhachHang\DonCuaToiController;
+use App\Http\Controllers\KhachHang\LichCoDinhController as KhachLichCoDinhController;
 use App\Http\Controllers\KhachHang\ThanhVienController;
 use App\Http\Controllers\QuanTri\BaoCaoDoanhThuController;
 use App\Http\Controllers\QuanTri\CaThuNganController;
@@ -59,6 +61,14 @@ Route::post('/dang-ky', [DangKyController::class, 'xuLy'])
 Route::post('/dang-xuat', [DangNhapController::class, 'dangXuat'])
     ->middleware('auth')
     ->name('dang-xuat');
+
+// Quên mật khẩu & Đặt lại mật khẩu qua Email
+Route::middleware('guest')->group(function () {
+    Route::get('/quen-mat-khau', [QuenMatKhauController::class, 'hienFormQuen'])->name('quen-mat-khau');
+    Route::post('/quen-mat-khau', [QuenMatKhauController::class, 'guiLienKet'])->middleware('throttle:5,1')->name('quen-mat-khau.gui');
+    Route::get('/dat-lai-mat-khau/{token}', [QuenMatKhauController::class, 'hienFormDatLai'])->name('dat-lai-mat-khau');
+    Route::post('/dat-lai-mat-khau', [QuenMatKhauController::class, 'xuLyDatLai'])->middleware('throttle:10,1')->name('dat-lai-mat-khau.xu-ly');
+});
 
 use App\Http\Controllers\QuanTri\BangGiaController;
 use App\Http\Controllers\QuanTri\CoSoSanController;
@@ -357,6 +367,12 @@ Route::middleware('auth')->prefix('thong-bao')->name('thong-bao.')->group(functi
     Route::post('/doc-tat-ca', [ThongBaoController::class, 'docTatCa'])->name('doc-tat-ca');
     Route::post('/{id}/da-doc', [ThongBaoController::class, 'daDoc'])->name('da-doc');
 });
+
+// Lịch cố định cho khách (đồng giá ngày thường cả lễ + giảm 10% tổng hóa đơn)
+Route::get('/lich-co-dinh', [KhachLichCoDinhController::class, 'index'])->name('lich-co-dinh.index');
+Route::post('/lich-co-dinh', [KhachLichCoDinhController::class, 'store'])
+    ->middleware(['auth', 'vai_tro:CUSTOMER', 'throttle:10,1'])
+    ->name('lich-co-dinh.store');
 
 // Gói thành viên cho khách: ai cũng xem được, khách hàng đăng nhập mới đăng ký / hủy
 Route::get('/thanh-vien', [ThanhVienController::class, 'index'])->name('thanh-vien.index');

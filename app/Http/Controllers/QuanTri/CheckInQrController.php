@@ -68,6 +68,15 @@ class CheckInQrController extends Controller
         $don->load(['khachHang', 'chiTietDatSans.san.coSo', 'donDichVus', 'thanhToans']);
         $maDonNhap = $don->ma_don_code;
         $loiTraCuu = null;
+        if (! $don->qrCheckInConHieuLuc()) {
+            if (in_array($don->trang_thai, ['DA_NHAN_SAN', 'HOAN_THANH'], true)) {
+                $loiTraCuu = "Mã QR Check-in của đơn {$don->ma_don_code} đã được sử dụng và vô hiệu hóa.";
+            } elseif ($don->daQuaGioChoi()) {
+                $loiTraCuu = "Mã QR Check-in của đơn {$don->ma_don_code} đã hết hiệu lực vì đã qua thời gian chơi.";
+            } else {
+                $loiTraCuu = "Mã QR Check-in của đơn {$don->ma_don_code} không còn hiệu lực.";
+            }
+        }
         $donChoHomNay = $this->donChoNhanSanHomNay($user);
 
         return view('quan-tri.check-in.index', compact('don', 'maDonNhap', 'loiTraCuu', 'donChoHomNay'));

@@ -10,6 +10,7 @@ use App\Models\DichVu;
 use App\Models\DonDatSan;
 use App\Models\NguoiDung;
 use App\Models\San;
+use App\Services\DatSan\GiaiPhongGiuChoService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -17,8 +18,10 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(GiaiPhongGiuChoService $giaiPhong): View
     {
+        $giaiPhong->giaiPhongNeuCan();
+
         /** @var NguoiDung $user */
         $user = Auth::user();
         $homNay = now()->toDateString();

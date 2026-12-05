@@ -1,0 +1,273 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\DatLaiMatKhauMail;
+use App\Models\BangGiaSan;
+use App\Models\DichVu;
+use App\Models\DonDatSan;
+use App\Models\HoSoKhachHang;
+use App\Models\PhanThuong;
+use App\Models\VaiTro;
+use App\Services\ChamSoc\TichDiemService;
+use App\Services\DatSan\DatSanService;
+use App\Services\DatSan\KhungGioDat;
+use App\Services\DatSan\TrangThaiDonService;
+use App\Services\DatSan\XacNhanThanhToanService;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Tests\Support\TaoDuLieuTest;
+use Tests\TestCase;
+
+class NangCapDot2Test extends TestCase
+{
+    use DatabaseTransactions;
+    use TaoDuLieuTest;
+
+    private function taoSanGiaChuan60_80(): array
+    {
+        $owner = $this->taoNguoiDung(VaiTro::OWNER);
+        $coSo = $this->taoCoSo($owner);
+        $san = $this->taoSan($coSo);
+        $khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
+
+        foreach (['NGAY_THUONG', 'CUOI_TUAN'] as $loaiNgay) {
+            foreach (['VANG_LAI', 'CO_DINH'] as $loaiKhach) {
+                BangGiaSan::create([
+                    'ma_san' => $san->ma_san,
+                    'loai_ngay' => $loaiNgay,
+                    'loai_khach' => $loaiKhach,
+                    'gio_bat_dau' => '05:00:00',
+                    'gio_ket_thuc' => '16:00:00',
+                    'gia_moi_gio' => 60000,
+                    'dang_hoat_dong' => true,
+                ]);
+                BangGiaSan::create([
+                    'ma_san' => $san->ma_san,
+                    'loai_ngay' => $loaiNgay,
+                    'loai_khach' => $loaiKhach,
+                    'gio_bat_dau' => '16:00:00',
+                    'gio_ket_thuc' => '22:00:00',
+                    'gia_moi_gio' => 80000,
+                    'dang_hoat_dong' => true,
+                ]);
+            }
+        }
+
+        return compact('owner', 'coSo', 'san', 'khach');
+    }
+
+    public function test_tinh_tien_xuyen_gio_thuong_cao_diem_va_ngay_le_cong_20_phan_tram(): void
+    {
+        $d = $this->taoSanGiaChuan60_80();
+        $ngayThuong = now()->addDays(3)->next(Carbon::WEDNESDAY)->toDateString();
+
+        // Đặt 15:00 - 17:00 (1h giờ thường 60k + 1h cao điểm 80k = 140.000đ)
+        $donThuong = app(DatSanService::class)->taoDonGiuCho($d['khach'], [
+            new KhungGioDat($d['san']->ma_san, $ngayThuong, '15:00', '17:00'),
+        ]);
+        $this->assertEquals(140000.0, (float) $donThuong->tien_san);
+
+        // Ngày lễ khác: tự động nhân +20% (1h * 72k + 1h * 96k = 168.000đ)
+        $ngayLe = Carbon::parse($ngayThuong)->addDay()->toDateString();
+        $this->taoNgayDacBiet($d['coSo'], $ngayLe, ['ten_ngay' => 'Lễ Test', 'ap_dung_gia_ngay_le' => true]);
+
+        $donLe = app(DatSanService::class)->taoDonGiuCho($d['khach'], [
+            new KhungGioDat($d['san']->ma_san, $ngayLe, '15:00', '17:00'),
+        ]);
+        $this->assertEquals(168000.0, (float) $donLe->tien_san);
+
+        // Trang đặt sân ngày lễ hiển thị giá niêm yết +20% (72.000 đ/giờ & 96.000 đ/giờ)
+        $resLe = $this->actingAs($d['khach'])->get(route('dat-san.index', [
+            'ma_co_so' => $d['coSo']->ma_co_so,
+            'ngay' => $ngayLe,
+        ]));
+        $resLe->assertOk();
+        $resLe->assertSee('Ngày lễ (+20%)');
+        $resLe->assertSee('72.000 đ/giờ');
+        $resLe->assertSee('96.000 đ/giờ');
+    }
+
+    public function test_het_han_giu_cho_tu_dong_tra_san_va_an_nut_huy(): void
+    {
+        $d = $this->taoSanGiaChuan60_80();
+        $ngay = now()->addDay()->toDateString();
+
+        $don = app(DatSanService::class)->taoDonGiuCho($d['khach'], [
+            new KhungGioDat($d['san']->ma_san, $ngay, '18:00', '19:00'),
+        ]);
+        // Đẩy hạn giữ chỗ về quá khứ
+        DB::table('don_dat_san')
+            ->where('ma_don_dat', $don->ma_don_dat)
+            ->update(['thoi_gian_het_han_giu_cho' => now()->subMinutes(5)]);
+
+        // Mở trang chi tiết đơn quản trị -> tự chuyển HET_HAN & ẩn form Hủy đơn
+        $res = $this->actingAs($d['owner'])->get(route('quan-tri.don-dat-san.show', $don));
+        $res->assertOk();
+        $res->assertDontSee('Thao tác nâng cao: Hủy đơn đặt sân');
+        $this->assertSame('HET_HAN', $don->fresh()->trang_thai);
+    }
+
+    public function test_qr_checkin_bi_huy_khi_da_checkin_hoac_qua_gio_va_bao_khach(): void
+    {
+        $d = $this->taoSanGiaChuan60_80();
+        $homNay = now()->toDateString();
+
+        Carbon::setTestNow(Carbon::parse($homNay.' 10:00:00'));
+        try {
+            $don = app(DatSanService::class)->taoDonGiuCho($d['khach'], [
+                new KhungGioDat($d['san']->ma_san, $homNay, '14:00', '15:00'),
+            ]);
+            app(XacNhanThanhToanService::class)->xacNhan($don, $d['owner'], 60000, XacNhanThanhToanService::TIEN_MAT);
+
+            // Chưa chơi & chưa check-in -> còn mã QR Check-in
+            $this->actingAs($d['khach'])
+                ->get(route('don-cua-toi.show', $don))
+                ->assertOk()
+                ->assertSee('Mã QR Check-in nhận sân');
+
+            // Admin duyệt check-in -> báo khách & hủy mã QR
+            app(TrangThaiDonService::class)->nhanSan($don->fresh(), $d['owner']);
+            $this->assertTrue($d['khach']->notifications()->where('data', 'like', '%DON_NHAN_SAN%')->exists());
+
+            $this->actingAs($d['khach'])
+                ->get(route('don-cua-toi.show', $don))
+                ->assertOk()
+                ->assertDontSee('alt="QR Check-in', false)
+                ->assertSee('Mã QR Check-in đã được sử dụng');
+
+            // Trường hợp đơn khác đã qua giờ chơi mà chưa check-in -> tự hủy QR
+            $donQuaGio = app(DatSanService::class)->taoDonGiuCho($d['khach'], [
+                new KhungGioDat($d['san']->ma_san, $homNay, '11:00', '12:00'),
+            ]);
+            app(XacNhanThanhToanService::class)->xacNhan($donQuaGio, $d['owner'], 60000, XacNhanThanhToanService::TIEN_MAT);
+
+            Carbon::setTestNow(Carbon::parse($homNay.' 13:00:00'));
+            $this->actingAs($d['khach'])
+                ->get(route('don-cua-toi.show', $donQuaGio))
+                ->assertOk()
+                ->assertDontSee('alt="QR Check-in', false)
+                ->assertSee('Mã QR Check-in đã hết hiệu lực');
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_khach_tu_dang_ky_lich_co_dinh_giam_10_phan_tram_dong_gia_le_va_khoa_ma_tran(): void
+    {
+        $d = $this->taoSanGiaChuan60_80();
+        $tuNgay = now()->addDay()->toDateString();
+        // Gắn 1 ngày lễ ngay trong 7 ngày tới -> lịch cố định vẫn đồng giá ngày thường!
+        $this->taoNgayDacBiet($d['coSo'], Carbon::parse($tuNgay)->addDays(2)->toDateString(), [
+            'ten_ngay' => 'Lễ trong gói cố định',
+            'ap_dung_gia_ngay_le' => true,
+        ]);
+
+        // Đăng ký cố định 7 ngày liên tục 05:00-07:00 (2h/ngày * 60k = 120k/ngày * 7 = 840k; giảm 10% = 84k -> còn 756k)
+        $res = $this->actingAs($d['khach'])->post(route('lich-co-dinh.store'), [
+            'ma_san' => $d['san']->ma_san,
+            'tu_ngay' => $tuNgay,
+            'so_ngay' => 7,
+            'cac_thu' => [1, 2, 3, 4, 5, 6, 7],
+            'gio_bat_dau' => '05:00',
+            'gio_ket_thuc' => '07:00',
+        ]);
+
+        $don = DonDatSan::where('ma_khach_hang', $d['khach']->ma_nguoi_dung)->latest('ma_don_dat')->firstOrFail();
+        $res->assertRedirect(route('don-cua-toi.show', $don));
+
+        $this->assertEquals(840000.0, (float) $don->tien_san);
+        $this->assertEquals(84000.0, (float) $don->tien_giam);
+        $this->assertEquals(756000.0, (float) $don->tong_thanh_toan);
+
+        // Kiểm tra ma trận đặt sân khóa đúng các khung giờ lịch cố định này
+        $resMatrix = $this->actingAs($d['khach'])->get(route('dat-san.index', [
+            'ma_co_so' => $d['coSo']->ma_co_so,
+            'ngay' => $tuNgay,
+        ]));
+        $resMatrix->assertOk();
+        $resMatrix->assertSee('Lịch cố định');
+        $resMatrix->assertDontSee('>Thành viên<', false);
+    }
+
+    public function test_voucher_doi_diem_giam_gia_dich_vu_va_giam_gia_san(): void
+    {
+        $d = $this->taoSanGiaChuan60_80();
+        $dv = DichVu::create([
+            'ma_co_so' => $d['coSo']->ma_co_so,
+            'ten_dich_vu' => 'Thuê đèn chiếu sáng tăng cường',
+            'don_vi' => 'giờ',
+            'don_gia' => 30000,
+            'cach_tinh' => DichVu::CACH_TINH_THEO_GIO,
+            'dang_hoat_dong' => true,
+        ]);
+
+        // Tạo điểm & đổi voucher giảm 20.000đ dịch vụ
+        HoSoKhachHang::updateOrCreate(
+            ['ma_nguoi_dung' => $d['khach']->ma_nguoi_dung],
+            ['diem_kha_dung' => 100, 'diem_tich_luy' => 100]
+        );
+        $ptDv = PhanThuong::create([
+            'ma_co_so' => $d['coSo']->ma_co_so,
+            'ten_phan_thuong' => 'Voucher giảm 20.000đ dịch vụ',
+            'pham_vi_ap_dung' => PhanThuong::PHAM_VI_DICH_VU,
+            'so_diem_can' => 20,
+            'loai_giam' => 'SO_TIEN',
+            'gia_tri_giam' => 20000,
+            'don_hang_toi_thieu' => 0,
+            'so_ngay_hieu_luc' => 30,
+            'dang_hoat_dong' => true,
+        ]);
+
+        $voucherDv = app(TichDiemService::class)->doiThuong($d['khach'], $ptDv);
+        $this->assertSame('DICH_VU', $voucherDv->pham_vi_ap_dung);
+
+        // Áp mã giảm giá dịch vụ khi đơn có chọn dịch vụ (60k sân + 30k dịch vụ - 20k voucher = 70k)
+        $ngay = now()->addDay()->toDateString();
+        $don = app(DatSanService::class)->taoDonGiuCho(
+            khachHang: $d['khach'],
+            khungGios: [new KhungGioDat($d['san']->ma_san, $ngay, '08:00', '09:00')],
+            maCodeKhuyenMai: $voucherDv->ma_code,
+            dichVus: [$dv->ma_dich_vu => 1],
+        );
+        $this->assertEquals(20000.0, (float) $don->tien_giam);
+        $this->assertEquals(70000.0, (float) $don->tong_thanh_toan);
+    }
+
+    public function test_quen_mat_khau_gui_mail_va_dat_lai_mat_khau_thanh_cong(): void
+    {
+        Mail::fake();
+        $khach = $this->taoNguoiDung(VaiTro::CUSTOMER, ['email' => 'quenmk.test@example.com']);
+
+        $this->get(route('dang-nhap'))
+            ->assertOk()
+            ->assertSee('Quên mật khẩu?');
+
+        $this->post(route('quen-mat-khau.gui'), ['email' => 'quenmk.test@example.com'])
+            ->assertSessionHas('thanh_cong');
+
+        $tokenThuDuoc = null;
+        Mail::assertSent(DatLaiMatKhauMail::class, function (DatLaiMatKhauMail $mail) use (&$tokenThuDuoc) {
+            if (preg_match('#/dat-lai-mat-khau/([^?]+)#', $mail->lienKetDatLai, $m)) {
+                $tokenThuDuoc = $m[1];
+            }
+
+            return $mail->hasTo('quenmk.test@example.com');
+        });
+        $this->assertNotNull($tokenThuDuoc);
+
+        // Đặt lại mật khẩu mới bằng token từ mail
+        $this->post(route('dat-lai-mat-khau.xu-ly'), [
+            'token' => $tokenThuDuoc,
+            'email' => 'quenmk.test@example.com',
+            'mat_khau' => 'MatKhauMoi2026!',
+            'mat_khau_confirmation' => 'MatKhauMoi2026!',
+        ])->assertRedirect(route('dang-nhap'))
+            ->assertSessionHas('thanh_cong');
+
+        $this->assertTrue(Hash::check('MatKhauMoi2026!', $khach->fresh()->mat_khau_hash));
+    }
+}

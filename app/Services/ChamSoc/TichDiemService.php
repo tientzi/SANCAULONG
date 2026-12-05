@@ -120,6 +120,7 @@ class TichDiemService
                 'ma_co_so' => $phanThuong->ma_co_so,
                 'ma_khach_hang' => $khach->ma_nguoi_dung,
                 'ten_khuyen_mai' => 'Đổi điểm: '.$phanThuong->ten_phan_thuong,
+                'pham_vi_ap_dung' => $phanThuong->pham_vi_ap_dung ?: KhuyenMai::PHAM_VI_SAN,
                 'loai_giam' => $phanThuong->loai_giam,
                 'gia_tri_giam' => $phanThuong->gia_tri_giam,
                 'giam_toi_da' => $phanThuong->giam_toi_da,

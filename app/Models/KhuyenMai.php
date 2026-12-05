@@ -25,6 +25,10 @@ class KhuyenMai extends Model
 
     public const AP_DUNG_CO_DINH = 'CO_DINH';
 
+    public const PHAM_VI_SAN = 'SAN';
+
+    public const PHAM_VI_DICH_VU = 'DICH_VU';
+
     protected $table = 'khuyen_mai';
 
     protected $primaryKey = 'ma_khuyen_mai';
@@ -53,6 +57,7 @@ class KhuyenMai extends Model
         'ma_co_so',
         'ma_khach_hang',
         'ten_khuyen_mai',
+        'pham_vi_ap_dung',
         'loai_giam',
         'gia_tri_giam',
         'giam_toi_da',

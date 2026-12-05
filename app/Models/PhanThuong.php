@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PhanThuong extends Model
 {
+    public const PHAM_VI_SAN = 'SAN';
+
+    public const PHAM_VI_DICH_VU = 'DICH_VU';
+
     protected $table = 'phan_thuong';
 
     protected $primaryKey = 'ma_phan_thuong';
@@ -18,6 +22,7 @@ class PhanThuong extends Model
     protected $fillable = [
         'ma_co_so',
         'ten_phan_thuong',
+        'pham_vi_ap_dung',
         'so_diem_can',
         'loai_giam',
         'gia_tri_giam',

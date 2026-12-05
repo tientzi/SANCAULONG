@@ -229,4 +229,39 @@ class DonDatSan extends Model
             && $this->thoi_gian_het_han_giu_cho !== null
             && $this->thoi_gian_het_han_giu_cho->lte(now());
     }
+
+    /** Thời điểm kết thúc muộn nhất của tất cả các khung giờ trong đơn. */
+    public function gioKetThucMuonNhat(): ?Carbon
+    {
+        $chiTiets = $this->relationLoaded('chiTietDatSans')
+            ? $this->chiTietDatSans
+            : $this->chiTietDatSans()->get();
+
+        $muonNhat = null;
+        foreach ($chiTiets as $ct) {
+            if (in_array($ct->trang_thai, ['DA_HUY', 'HET_HAN'], true)) {
+                continue;
+            }
+            $ketThuc = Carbon::parse($ct->ngay_choi->toDateString().' '.$ct->gio_ket_thuc);
+            if ($muonNhat === null || $ketThuc->gt($muonNhat)) {
+                $muonNhat = $ketThuc;
+            }
+        }
+
+        return $muonNhat;
+    }
+
+    /** Tất cả các khung giờ chơi trong đơn đều đã trôi qua thời điểm kết thúc. */
+    public function daQuaGioChoi(): bool
+    {
+        $ketThuc = $this->gioKetThucMuonNhat();
+
+        return $ketThuc !== null && $ketThuc->lte(now());
+    }
+
+    /** Mã QR Check-in chỉ còn hiệu lực khi đơn đang chờ nhận sân (DA_XAC_NHAN) và chưa qua giờ chơi. */
+    public function qrCheckInConHieuLuc(): bool
+    {
+        return $this->trang_thai === 'DA_XAC_NHAN' && ! $this->daQuaGioChoi();
+    }
 }

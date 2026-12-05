@@ -7,7 +7,7 @@
     $tien = fn ($so) => number_format((float) $so, 0, ',', '.').' đ';
     $coTheThu = $conLai > 0 && in_array($don->trang_thai, ['GIU_CHO', 'DA_XAC_NHAN', 'DA_NHAN_SAN', 'HOAN_THANH'], true) && ! $quaHan;
     $coTheXacNhan0d = $conLai <= 0 && $don->trang_thai === 'GIU_CHO' && ! $quaHan;
-    $coTheHuy = ! in_array($don->trang_thai, ['HOAN_THANH', 'DA_HUY', 'HET_HAN'], true);
+    $coTheHuy = ! in_array($don->trang_thai, ['HOAN_THANH', 'DA_HUY', 'HET_HAN'], true) && ! $quaHan;
 @endphp
 <div class="space-y-6">
     <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
@@ -34,9 +34,6 @@
         </div>
     @endif
 
-
-    {{-- Thanh tiến trình 4 bước vòng đời đơn --}}
-    @include('partials.tien-trinh-don', ['don' => $don])
 
     {{-- Banner "Hành động tiếp theo đề xuất" giúp nhân viên mới xử lý đúng thứ tự --}}
     @if ($don->trang_thai === 'GIU_CHO' && $quaHan)

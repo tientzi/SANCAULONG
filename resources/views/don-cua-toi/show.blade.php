@@ -29,9 +29,6 @@
 
     @include('partials.thong-bao')
 
-    {{-- Thanh tiến trình 4 bước của đơn đặt sân --}}
-    @include('partials.tien-trinh-don', ['don' => $don])
-
     {{-- Hộp hướng dẫn "Bước tiếp theo của bạn" --}}
     @if ($don->trang_thai === 'GIU_CHO' && ! $don->daQuaHanGiuCho())
         <div class="rounded-xl border-2 border-amber-300 bg-amber-50 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -232,12 +229,22 @@
         </div>
 
         <div class="space-y-6">
-            {{-- Mã QR Check-in nhận sân --}}
+            {{-- Mã QR Check-in nhận sân (tự hủy khi đã check-in hoặc qua giờ chơi) --}}
             @if ($qrCheckIn)
                 <div id="khung-qr-checkin" class="bg-white rounded-xl border border-emerald-200 shadow-sm p-5 text-center space-y-2 scroll-mt-20">
                     <h2 class="font-semibold text-emerald-800 text-sm">Mã QR Check-in nhận sân</h2>
                     <img src="{{ $qrCheckIn }}" alt="QR Check-in đơn {{ $don->ma_don_code }}" class="w-44 h-44 mx-auto rounded-lg border border-gray-100 p-1">
                     <p class="text-xs text-gray-500">Đưa mã này (hoặc đọc mã <strong class="font-mono text-gray-800">{{ $don->ma_don_code }}</strong>) cho nhân viên khi tới sân.</p>
+                </div>
+            @elseif (($trangThaiQr ?? null) === 'DA_CHECK_IN')
+                <div class="bg-gray-50 rounded-xl border border-gray-200 p-4 text-center space-y-1">
+                    <div class="text-xs font-semibold text-gray-700">Mã QR Check-in đã được sử dụng</div>
+                    <p class="text-xs text-gray-500">Đơn đã được nhân viên duyệt nhận sân nên mã QR Check-in đã được hủy bỏ.</p>
+                </div>
+            @elseif (($trangThaiQr ?? null) === 'DA_QUA_GIO')
+                <div class="bg-gray-50 rounded-xl border border-gray-200 p-4 text-center space-y-1">
+                    <div class="text-xs font-semibold text-rose-700">Mã QR Check-in đã hết hiệu lực</div>
+                    <p class="text-xs text-gray-500">Khung giờ chơi của đơn đã trôi qua nên mã QR đã được tự động hủy bỏ.</p>
                 </div>
             @endif
             {{-- Thanh toán --}}

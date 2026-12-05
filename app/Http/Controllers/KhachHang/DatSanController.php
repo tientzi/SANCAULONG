@@ -11,6 +11,7 @@ use App\Models\DanhGia;
 use App\Models\DichVu;
 use App\Models\DonDatSan;
 use App\Services\DatSan\DatSanService;
+use App\Services\DatSan\GiaiPhongGiuChoService;
 use App\Services\DatSan\KhungGioDat;
 use App\Services\DatSan\LuoiGioService;
 use Illuminate\Http\RedirectResponse;
@@ -22,8 +23,10 @@ use Illuminate\View\View;
  */
 class DatSanController extends Controller
 {
-    public function index(Request $request, LuoiGioService $luoiGio): View
+    public function index(Request $request, LuoiGioService $luoiGio, GiaiPhongGiuChoService $giaiPhong): View
     {
+        $giaiPhong->giaiPhongNeuCan();
+
         $danhSachCoSo = CoSoSan::query()
             ->where('dang_hoat_dong', true)
             ->whereHas('sans', fn ($q) => $q->where('trang_thai', 'HOAT_DONG'))

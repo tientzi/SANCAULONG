@@ -184,39 +184,5 @@
         </div>
     @endif
 
-    <!-- Quy trình vận hành chuẩn trong ngày -->
-    <div class="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-3">
-        <h3 class="font-bold text-gray-800 text-base">Quy trình vận hành chuẩn tại quầy</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
-            @if (Auth::user()->coQuyen('ca.quan_ly'))
-                <a href="{{ route('quan-tri.ca-thu-ngan.index') }}" class="p-3.5 rounded-xl border border-gray-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition">
-                    <div class="text-[11px] font-bold text-emerald-700 uppercase">Bước 1 · Đầu ca</div>
-                    <div class="font-semibold text-gray-900 mt-0.5">Mở ca tiền mặt</div>
-                    <div class="text-xs text-gray-500 mt-0.5">Khai báo tiền đầu két trước khi thu tiền mặt</div>
-                </a>
-            @endif
-            @if (Auth::user()->coQuyen('don.dat_quay'))
-                <a href="{{ route('quan-tri.dat-san-quay.index') }}" class="p-3.5 rounded-xl border border-gray-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition">
-                    <div class="text-[11px] font-bold text-emerald-700 uppercase">Bước 2 · Đặt / Duyệt</div>
-                    <div class="font-semibold text-gray-900 mt-0.5">Đặt sân tại quầy</div>
-                    <div class="text-xs text-gray-500 mt-0.5">Tạo đơn hộ khách gọi điện hoặc đến trực tiếp</div>
-                </a>
-            @endif
-            @if (Auth::user()->coQuyen('don.van_hanh'))
-                <a href="{{ route('quan-tri.check-in.index') }}" class="p-3.5 rounded-xl border border-gray-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition">
-                    <div class="text-[11px] font-bold text-emerald-700 uppercase">Bước 3 · Khách tới sân</div>
-                    <div class="font-semibold text-gray-900 mt-0.5">QR Check-in</div>
-                    <div class="text-xs text-gray-500 mt-0.5">Quét QR xác nhận nhận sân nhanh trong 3 giây</div>
-                </a>
-            @endif
-            @if (Auth::user()->coQuyen('pos.ban_hang'))
-                <a href="{{ route('quan-tri.pos.index') }}" class="p-3.5 rounded-xl border border-gray-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition">
-                    <div class="text-[11px] font-bold text-emerald-700 uppercase">Bước 4 · Phát sinh &amp; Chốt</div>
-                    <div class="font-semibold text-gray-900 mt-0.5">Bán hàng POS</div>
-                    <div class="text-xs text-gray-500 mt-0.5">Bán nước/cầu lẻ hoặc gộp thẳng vào đơn sân</div>
-                </a>
-            @endif
-        </div>
-    </div>
 </div>
 @endsection

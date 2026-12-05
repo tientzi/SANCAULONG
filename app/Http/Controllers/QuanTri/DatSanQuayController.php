@@ -9,6 +9,7 @@ use App\Models\DichVu;
 use App\Models\DonDatSan;
 use App\Models\NguoiDung;
 use App\Services\DatSan\DatSanService;
+use App\Services\DatSan\GiaiPhongGiuChoService;
 use App\Services\DatSan\KhachTaiQuayService;
 use App\Services\DatSan\KhungGioDat;
 use App\Services\DatSan\LuoiGioService;
@@ -25,8 +26,10 @@ use Illuminate\View\View;
  */
 class DatSanQuayController extends Controller
 {
-    public function index(Request $request, LuoiGioService $luoiGio): View
+    public function index(Request $request, LuoiGioService $luoiGio, GiaiPhongGiuChoService $giaiPhong): View
     {
+        $giaiPhong->giaiPhongNeuCan();
+
         /** @var NguoiDung $user */
         $user = Auth::user();
 

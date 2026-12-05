@@ -133,16 +133,16 @@ class DatSanService
             }
 
             $tienSan = round((float) ChiTietDatSan::where('ma_don_dat', $don->ma_don_dat)->sum('tien_san'), 2);
+            $tienDichVu = app(DichVuDonService::class)->themLucDat($don, $coSo, $dichVus, $nhanVien ?? $khachHang);
             $tienGiam = 0.0;
             $maKhuyenMai = null;
 
             if ($maCodeKhuyenMai !== null && trim($maCodeKhuyenMai) !== '') {
-                $ketQua = $this->khuyenMaiService->apDung($maCodeKhuyenMai, $coSo->ma_co_so, $loaiKhach, $tienSan, (int) $khachHang->ma_nguoi_dung);
+                $ketQua = $this->khuyenMaiService->apDung($maCodeKhuyenMai, $coSo->ma_co_so, $loaiKhach, $tienSan, (int) $khachHang->ma_nguoi_dung, $tienDichVu);
                 $tienGiam = round($ketQua['tienGiam'], 2);
                 $maKhuyenMai = $ketQua['khuyenMai']->ma_khuyen_mai;
             }
 
-            $tienDichVu = app(DichVuDonService::class)->themLucDat($don, $coSo, $dichVus, $nhanVien ?? $khachHang);
             $kieuDichVu = $tienDichVu > 0 ? $kieuThanhToanDichVu : DonDatSan::KIEU_TT_DICH_VU_TINH_SAU;
 
             $don->update([

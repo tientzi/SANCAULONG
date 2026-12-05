@@ -28,11 +28,22 @@
 
     {{-- Phần thưởng có thể đổi --}}
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-4">
-        <h2 class="font-semibold text-gray-800">Đổi điểm lấy mã giảm giá</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-semibold text-gray-800">Đổi điểm lấy mã voucher giảm giá</h2>
+            <span class="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full font-medium">Mỗi đơn đặt sân chỉ áp dụng tối đa 1 mã voucher</span>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             @foreach ($phanThuongs as $pt)
+                @php
+                    $laDv = ($pt->pham_vi_ap_dung ?? 'SAN') === \App\Models\PhanThuong::PHAM_VI_DICH_VU;
+                @endphp
                 <div class="border border-gray-200 rounded-xl p-4 flex items-center justify-between gap-4">
                     <div>
+                        <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full {{ $laDv ? 'bg-indigo-100 text-indigo-800' : 'bg-emerald-100 text-emerald-800' }}">
+                                {{ $laDv ? 'Giảm giá dịch vụ' : 'Giảm giá sân' }}
+                            </span>
+                        </div>
                         <div class="font-semibold text-gray-900 text-sm">{{ $pt->ten_phan_thuong }}</div>
                         <div class="text-xs text-gray-500 mt-0.5">
                             Cần <strong>{{ $pt->so_diem_can }} điểm</strong> · HSD {{ $pt->so_ngay_hieu_luc }} ngày
@@ -59,6 +70,9 @@
                     <div class="px-5 py-3 flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <span class="font-mono font-bold text-emerald-700">{{ $v->ma_code }}</span>
+                            <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ml-1.5 {{ ($v->pham_vi_ap_dung ?? 'SAN') === 'DICH_VU' ? 'bg-indigo-100 text-indigo-800' : 'bg-emerald-100 text-emerald-800' }}">
+                                {{ ($v->pham_vi_ap_dung ?? 'SAN') === 'DICH_VU' ? 'Dịch vụ' : 'Tiền sân' }}
+                            </span>
                             <span class="text-gray-600 ml-2">{{ $v->ten_khuyen_mai }}</span>
                         </div>
                         <div class="text-xs text-gray-500">

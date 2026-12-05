@@ -80,16 +80,6 @@
 
         <div class="space-y-6">
             @if ($user->isCustomer())
-                <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
-                    <h2 class="font-semibold text-gray-800 mb-2">Gói thành viên</h2>
-                    @if ($goiThanhVien)
-                        <p class="text-sm text-gray-700"><strong>{{ $goiThanhVien->goiThanhVien?->ten_goi }}</strong></p>
-                        <p class="text-sm text-gray-500">Hiệu lực đến {{ $goiThanhVien->den_ngay->format('d/m/Y') }} — được giá thành viên khi đặt sân trong thời gian này.</p>
-                    @else
-                        <p class="text-sm text-gray-500">Bạn chưa có gói thành viên đang hiệu lực.</p>
-                    @endif
-                </div>
-
                 @if ($lichCoDinh->isNotEmpty())
                     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
                         <h2 class="font-semibold text-gray-800 mb-2">Lịch cố định hàng tuần</h2>

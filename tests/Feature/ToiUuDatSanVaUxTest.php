@@ -55,9 +55,9 @@ class ToiUuDatSanVaUxTest extends TestCase
         $res->assertOk();
         $res->assertSee('type="date"', false);
         $res->assertDontSee('<select id="ngay"', false);
-        $res->assertSee('id="chon_nhanh_tu"', false);
-        $res->assertSee('id="chon_nhanh_den"', false);
-        $res->assertSee('+ Thêm khung giờ');
+        $res->assertDontSee('id="chon_nhanh_tu"', false);
+        $res->assertDontSee('+ Thêm khung giờ');
+        $res->assertSee('05:00 - 05:30');
         $res->assertSee('id="toast-container"', false);
         $res->assertSee('id="global-confirm-modal"', false);
     }

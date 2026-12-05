@@ -10,6 +10,7 @@ use App\Models\NguoiDung;
 use App\Models\NhatKyKiemToan;
 use App\Services\ChamSoc\TichDiemService;
 use App\Services\NhatKyService;
+use App\Services\ThongBaoService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,15 +29,19 @@ class TrangThaiDonService
     {
         $this->kiemTraQuyen($don, $nguoi);
 
-        return DB::transaction(function () use ($don, $nguoi) {
+        $donSauNhan = DB::transaction(function () use ($don, $nguoi) {
             $don = $this->khoaDon($don);
 
             if ($don->trang_thai !== 'DA_XAC_NHAN') {
                 throw new TrangThaiDonKhongHopLeException(
                     $don->trang_thai === 'GIU_CHO'
                         ? 'Đơn chưa đặt cọc (tối thiểu 50%), hãy thu tiền trước khi cho nhận sân.'
-                        : 'Đơn không ở trạng thái chờ nhận sân.'
+                        : 'Đơn đã được nhận sân hoặc không ở trạng thái chờ check-in.'
                 );
+            }
+
+            if ($don->daQuaGioChoi()) {
+                throw new TrangThaiDonKhongHopLeException('Đơn đã quá thời gian chơi, mã QR Check-in đã hết hiệu lực.');
             }
 
             $homNay = now()->toDateString();
@@ -59,8 +64,18 @@ class TrangThaiDonService
                 duLieuMoi: ['trang_thai' => 'DA_NHAN_SAN'],
             );
 
-            return $don->fresh();
+            return $don->fresh('khachHang');
         });
+
+        app(ThongBaoService::class)->gui(
+            nguoiNhan: $donSauNhan?->khachHang,
+            tieuDe: 'Xác nhận nhận sân đơn '.$don->ma_don_code,
+            noiDung: "Nhân viên đã xác nhận bạn nhận sân cho đơn {$don->ma_don_code}. Mã QR Check-in đã được sử dụng và vô hiệu hóa.",
+            loai: 'DON_NHAN_SAN',
+            lienKet: route('don-cua-toi.show', $don, false),
+        );
+
+        return $donSauNhan;
     }
 
     public function hoanThanh(DonDatSan $don, NguoiDung $nguoi): DonDatSan

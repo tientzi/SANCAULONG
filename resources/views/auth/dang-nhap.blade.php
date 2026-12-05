@@ -35,9 +35,14 @@
 
             <!-- Mật khẩu -->
             <div>
-                <label for="mat_khau" class="block text-sm font-medium text-gray-700 mb-1.5">
-                    Mật khẩu <span class="text-red-500">*</span>
-                </label>
+                <div class="flex items-center justify-between mb-1.5">
+                    <label for="mat_khau" class="block text-sm font-medium text-gray-700">
+                        Mật khẩu <span class="text-red-500">*</span>
+                    </label>
+                    <a href="{{ route('quen-mat-khau') }}" class="text-xs font-medium text-emerald-600 hover:text-emerald-700 hover:underline">
+                        Quên mật khẩu?
+                    </a>
+                </div>
                 <input
                     type="password"
                     name="mat_khau"

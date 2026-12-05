@@ -26,8 +26,26 @@
 (function () {
     const container = document.getElementById('toast-container');
 
+    const activeToasts = new Map();
+
     window.hienThongBao = function (noiDung, loai = 'loi', tieuDe = null, thoiGianMs = null) {
         if (!container || !noiDung) return;
+
+        // Chống spam trùng lặp: nếu cùng thông báo đang hiển thị thì làm nổi nhẹ và gia hạn thời gian tắt
+        const toastKey = `${loai}|${noiDung}`;
+        if (activeToasts.has(toastKey)) {
+            const existing = activeToasts.get(toastKey);
+            if (existing.el && existing.el.isConnected) {
+                clearTimeout(existing.timer);
+                existing.el.classList.add('ring-2', 'ring-offset-1', 'ring-rose-300');
+                setTimeout(() => existing.el.classList.remove('ring-2', 'ring-offset-1', 'ring-rose-300'), 280);
+                if (existing.ms > 0) {
+                    existing.timer = setTimeout(existing.dong, existing.ms);
+                }
+                return;
+            }
+            activeToasts.delete(toastKey);
+        }
 
         const styleMap = {
             thanh_cong: {
@@ -85,6 +103,7 @@
         el.querySelector('.toast-body').textContent = noiDung;
 
         const dong = () => {
+            activeToasts.delete(toastKey);
             el.classList.add('opacity-0', 'translate-x-4');
             setTimeout(() => el.remove(), 220);
         };
@@ -96,9 +115,11 @@
             el.classList.remove('opacity-0', 'translate-x-4');
         });
 
+        let timer = null;
         if (cfg.ms > 0) {
-            setTimeout(dong, cfg.ms);
+            timer = setTimeout(dong, cfg.ms);
         }
+        activeToasts.set(toastKey, { el, dong, timer, ms: cfg.ms });
     };
 
     const danhSachBanDau = @json($toastBanDau, JSON_UNESCAPED_UNICODE);

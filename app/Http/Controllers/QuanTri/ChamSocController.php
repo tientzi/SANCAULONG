@@ -135,6 +135,7 @@ class ChamSocController extends Controller
         $duLieu = $request->validate([
             'ma_co_so' => ['nullable', 'integer', 'exists:co_so_san,ma_co_so'],
             'ten_phan_thuong' => ['required', 'string', 'max:150'],
+            'pham_vi_ap_dung' => ['nullable', Rule::in([PhanThuong::PHAM_VI_SAN, PhanThuong::PHAM_VI_DICH_VU])],
             'so_diem_can' => ['required', 'integer', 'min:1'],
             'loai_giam' => ['required', Rule::in(['PHAN_TRAM', 'SO_TIEN'])],
             'gia_tri_giam' => ['required', 'numeric', 'min:1'],
@@ -156,6 +157,7 @@ class ChamSocController extends Controller
         PhanThuong::create([
             'ma_co_so' => $duLieu['ma_co_so'] ?? null,
             'ten_phan_thuong' => trim($duLieu['ten_phan_thuong']),
+            'pham_vi_ap_dung' => $duLieu['pham_vi_ap_dung'] ?? PhanThuong::PHAM_VI_SAN,
             'so_diem_can' => (int) $duLieu['so_diem_can'],
             'loai_giam' => $duLieu['loai_giam'],
             'gia_tri_giam' => $duLieu['gia_tri_giam'],
@@ -183,6 +185,7 @@ class ChamSocController extends Controller
 
         $duLieu = $request->validate([
             'ten_phan_thuong' => ['required', 'string', 'max:150'],
+            'pham_vi_ap_dung' => ['nullable', Rule::in([PhanThuong::PHAM_VI_SAN, PhanThuong::PHAM_VI_DICH_VU])],
             'so_diem_can' => ['required', 'integer', 'min:1'],
             'gia_tri_giam' => ['required', 'numeric', 'min:1'],
             'so_ngay_hieu_luc' => ['required', 'integer', 'min:1', 'max:365'],
@@ -191,6 +194,7 @@ class ChamSocController extends Controller
 
         $phanThuong->update([
             'ten_phan_thuong' => trim($duLieu['ten_phan_thuong']),
+            'pham_vi_ap_dung' => $duLieu['pham_vi_ap_dung'] ?? ($phanThuong->pham_vi_ap_dung ?: PhanThuong::PHAM_VI_SAN),
             'so_diem_can' => (int) $duLieu['so_diem_can'],
             'gia_tri_giam' => $duLieu['gia_tri_giam'],
             'so_ngay_hieu_luc' => (int) $duLieu['so_ngay_hieu_luc'],

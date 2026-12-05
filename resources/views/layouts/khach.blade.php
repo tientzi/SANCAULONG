@@ -27,8 +27,8 @@
                         <a href="{{ route('dat-san.index') }}" class="{{ request()->routeIs('dat-san.*') ? 'text-emerald-700 bg-emerald-50/70' : 'text-gray-600' }} hover:text-emerald-600 font-medium px-2.5 py-1.5 rounded-md text-sm whitespace-nowrap transition">
                             Đặt sân
                         </a>
-                        <a href="{{ route('thanh-vien.index') }}" class="{{ request()->routeIs('thanh-vien.*') ? 'text-emerald-700 bg-emerald-50/70' : 'text-gray-600' }} hover:text-emerald-600 font-medium px-2.5 py-1.5 rounded-md text-sm whitespace-nowrap transition">
-                            Thành viên
+                        <a href="{{ route('lich-co-dinh.index') }}" class="{{ request()->routeIs('lich-co-dinh.*') ? 'text-emerald-700 bg-emerald-50/70' : 'text-gray-600' }} hover:text-emerald-600 font-medium px-2.5 py-1.5 rounded-md text-sm whitespace-nowrap transition">
+                            Lịch cố định
                         </a>
                         @auth
                             @if (Auth::user()->isCustomer())
@@ -93,7 +93,7 @@
             <nav class="flex lg:hidden items-center gap-1 overflow-x-auto pb-2.5 -mx-1 px-1 text-xs">
                 <a href="{{ route('trang-chu') }}" class="{{ request()->routeIs('trang-chu') ? 'text-emerald-700 bg-emerald-50' : 'text-gray-600' }} font-medium px-2.5 py-1.5 rounded-md whitespace-nowrap">Trang chủ</a>
                 <a href="{{ route('dat-san.index') }}" class="{{ request()->routeIs('dat-san.*') ? 'text-emerald-700 bg-emerald-50' : 'text-gray-600' }} font-medium px-2.5 py-1.5 rounded-md whitespace-nowrap">Đặt sân</a>
-                <a href="{{ route('thanh-vien.index') }}" class="{{ request()->routeIs('thanh-vien.*') ? 'text-emerald-700 bg-emerald-50' : 'text-gray-600' }} font-medium px-2.5 py-1.5 rounded-md whitespace-nowrap">Thành viên</a>
+                <a href="{{ route('lich-co-dinh.index') }}" class="{{ request()->routeIs('lich-co-dinh.*') ? 'text-emerald-700 bg-emerald-50' : 'text-gray-600' }} font-medium px-2.5 py-1.5 rounded-md whitespace-nowrap">Lịch cố định</a>
                 @auth
                     @if (Auth::user()->isCustomer())
                         <a href="{{ route('don-cua-toi.index') }}" class="{{ request()->routeIs('don-cua-toi.*') ? 'text-emerald-700 bg-emerald-50' : 'text-gray-600' }} font-medium px-2.5 py-1.5 rounded-md whitespace-nowrap">Đơn của tôi</a>

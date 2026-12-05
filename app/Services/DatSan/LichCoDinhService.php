@@ -115,6 +115,105 @@ class LichCoDinhService
     }
 
     /**
+     * Khách hàng tự đăng ký lịch cố định (VD: 05:00-07:00 suốt 30 ngày).
+     * Quyền lợi: đồng giá ngày thường kể cả ngày lễ (sp_tinh_gia_chi_tiet_dat_san xử lý CO_DINH)
+     * và giảm trực tiếp 10% tổng tiền sân cho toàn bộ hóa đơn lịch cố định.
+     *
+     * @param  array<int, int|string>  $cacThu  1 = Thứ Hai ... 7 = Chủ Nhật
+     * @return array{lich: LichDatCoDinh, don: DonDatSan, boQua: array<int, string>}
+     *
+     * @throws DatSanException
+     */
+    public function khachTuDangKy(
+        NguoiDung $khach,
+        San $san,
+        array $cacThu,
+        string $gioBatDau,
+        string $gioKetThuc,
+        string $tuNgay,
+        int $soNgay = 30,
+    ): array {
+        if (! $khach->isCustomer()) {
+            throw new DuLieuDatSanKhongHopLeException('Chỉ tài khoản khách hàng mới có thể tự đăng ký lịch cố định.');
+        }
+
+        $cacThu = collect($cacThu)->map(fn ($t) => (int) $t)->unique()->sort()->values()->all();
+        if ($cacThu === [] || min($cacThu) < 1 || max($cacThu) > 7) {
+            throw new DuLieuDatSanKhongHopLeException('Vui lòng chọn ít nhất một thứ trong tuần.');
+        }
+
+        if ($soNgay < 7 || $soNgay > 31) {
+            throw new DuLieuDatSanKhongHopLeException('Thời hạn gói lịch cố định từ 7 đến 31 ngày (mặc định 30 ngày).');
+        }
+
+        $batDau = Carbon::createFromFormat('!Y-m-d', $tuNgay);
+        if (! $batDau || $batDau->toDateString() < now()->toDateString() || $batDau->gt(now()->addDays(DatSanService::SO_NGAY_DAT_TRUOC_TOI_DA))) {
+            throw new DuLieuDatSanKhongHopLeException('Ngày bắt đầu phải từ hôm nay đến tối đa '.DatSanService::SO_NGAY_DAT_TRUOC_TOI_DA.' ngày tới.');
+        }
+
+        $ketThuc = $batDau->copy()->addDays($soNgay - 1);
+        $gioBdChuan = substr($gioBatDau, 0, 5).':00';
+        $gioKtChuan = substr($gioKetThuc, 0, 5).':00';
+
+        $ngays = [];
+        for ($d = $batDau->copy()->startOfDay(); $d->lte($ketThuc); $d->addDay()) {
+            if (! in_array($d->dayOfWeekIso, $cacThu, true)) {
+                continue;
+            }
+            if ($d->isToday() && Carbon::parse($d->toDateString().' '.$gioBdChuan)->lte(now())) {
+                continue;
+            }
+            $ngays[] = $d->toDateString();
+        }
+
+        if ($ngays === []) {
+            throw new DuLieuDatSanKhongHopLeException('Không có buổi chơi hợp lệ nào trong khoảng ngày và các thứ bạn đã chọn.');
+        }
+
+        $lich = LichDatCoDinh::create([
+            'ma_khach_hang' => $khach->ma_nguoi_dung,
+            'ma_san' => $san->ma_san,
+            'cac_thu' => implode(',', $cacThu),
+            'gio_bat_dau' => $gioBdChuan,
+            'gio_ket_thuc' => $gioKtChuan,
+            'tu_ngay' => $batDau->toDateString(),
+            'den_ngay' => $ketThuc->toDateString(),
+            'trang_thai' => 'CHO_THANH_TOAN',
+            'ghi_chu' => "Gói cố định {$soNgay} ngày (đồng giá ngày thường + giảm 10%)",
+        ]);
+
+        $hanGiuCho = now()->addMinutes(DatSanService::SO_PHUT_GIU_CHO);
+
+        try {
+            $ketQua = $this->datSan->taoDonThangLichCoDinh(
+                $khach,
+                $san,
+                $ngays,
+                $gioBdChuan,
+                $gioKtChuan,
+                $lich->ma_lich_co_dinh,
+                $batDau->copy()->startOfMonth(),
+                $hanGiuCho,
+                null,
+                self::TY_LE_GIAM_THANH_VIEN,
+                null,
+            );
+        } catch (DatSanException $e) {
+            $lich->delete();
+
+            throw $e;
+        }
+
+        $lich->update(['phi_co_dinh_da_chot' => $ketQua['don']->tong_thanh_toan]);
+
+        return [
+            'lich' => $lich->fresh(),
+            'don' => $ketQua['don'],
+            'boQua' => $ketQua['boQua'],
+        ];
+    }
+
+    /**
      * Tạo đơn tháng tiếp theo nếu đã tới lúc (≤ 7 ngày trước khi hết tháng đã đóng) và chưa có.
      * Hạn đóng tiền = hết ngày cuối của tháng hiện tại (= 00:00 ngày 1 tháng sau).
      *

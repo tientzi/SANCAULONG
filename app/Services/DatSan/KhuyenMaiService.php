@@ -53,9 +53,9 @@ class KhuyenMaiService
      *
      * @throws KhuyenMaiKhongHopLeException
      */
-    public function apDung(string $maCode, int $maCoSo, string $loaiKhach, float $tienSan, ?int $maKhachHang = null): array
+    public function apDung(string $maCode, int $maCoSo, string $loaiKhach, float $tienSan, ?int $maKhachHang = null, float $tienDichVu = 0.0): array
     {
-        $ketQua = $this->xemTruoc($maCode, $maCoSo, $loaiKhach, $tienSan, $maKhachHang);
+        $ketQua = $this->xemTruoc($maCode, $maCoSo, $loaiKhach, $tienSan, $maKhachHang, $tienDichVu);
         $this->giuLuot($ketQua['khuyenMai']);
 
         return $ketQua;
@@ -76,7 +76,7 @@ class KhuyenMaiService
      *
      * @throws KhuyenMaiKhongHopLeException
      */
-    public function xemTruoc(string $maCode, int $maCoSo, string $loaiKhach, float $tienSan, ?int $maKhachHang = null): array
+    public function xemTruoc(string $maCode, int $maCoSo, string $loaiKhach, float $tienSan, ?int $maKhachHang = null, float $tienDichVu = 0.0): array
     {
         $maCode = strtoupper(preg_replace('/\s+/', '', $maCode));
 
@@ -95,9 +95,19 @@ class KhuyenMaiService
             throw new KhuyenMaiKhongHopLeException("Mã '{$maCode}' là voucher cá nhân của tài khoản khác.");
         }
 
-        $this->kiemTraDieuKien($khuyenMai, $loaiKhach, $tienSan);
+        $laGiamDichVu = ($khuyenMai->pham_vi_ap_dung ?? KhuyenMai::PHAM_VI_SAN) === KhuyenMai::PHAM_VI_DICH_VU;
+        if ($laGiamDichVu && $tienDichVu <= 0) {
+            throw new KhuyenMaiKhongHopLeException("Mã '{$maCode}' là voucher giảm giá dịch vụ — vui lòng chọn ít nhất 1 dịch vụ đi kèm để áp dụng.");
+        }
 
-        return ['khuyenMai' => $khuyenMai, 'tienGiam' => $this->tinhTienGiam($khuyenMai, $tienSan)];
+        $coSoTinhGiam = $laGiamDichVu ? $tienDichVu : $tienSan;
+        $this->kiemTraDieuKien($khuyenMai, $loaiKhach, $laGiamDichVu ? ($tienSan + $tienDichVu) : $tienSan);
+
+        $tienGiam = $this->tinhTienGiam($khuyenMai, $coSoTinhGiam);
+        // Đảm bảo thỏa ràng buộc DB ck_don_dat_tien_logic: tien_giam <= tien_san
+        $tienGiam = min($tienGiam, $tienSan);
+
+        return ['khuyenMai' => $khuyenMai, 'tienGiam' => $tienGiam];
     }
 
     /**

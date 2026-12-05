@@ -29,6 +29,7 @@
                             max="100"
                             step="{{ $dv->cach_tinh === \App\Models\DichVu::CACH_TINH_THEO_GIO ? '0.5' : '1' }}"
                             data-don-gia="{{ (float) $dv->don_gia }}"
+                            data-ten-truong="{{ $dv->ten_dich_vu }}"
                             data-ten-dich-vu="{{ $dv->ten_dich_vu }}"
                             class="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm text-center input-dich-vu"
                             aria-label="Số lượng {{ $dv->ten_dich_vu }}"

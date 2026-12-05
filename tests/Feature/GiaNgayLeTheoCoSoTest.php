@@ -23,7 +23,8 @@ class GiaNgayLeTheoCoSoTest extends TestCase
 
     private const GIA_THUONG = 60000;
 
-    private const GIA_LE = 100000;
+    // Quy tắc mới: ngày lễ tự động tăng +20% trên đơn giá ngày thường (60.000 × 1.20 = 72.000)
+    private const GIA_LE = 72000;
 
     private CoSoSan $coSoA;
 

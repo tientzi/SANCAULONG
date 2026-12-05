@@ -17,6 +17,7 @@ use App\Models\NguoiDung;
 use App\Models\San;
 use App\Services\DatSan\DichVuDonService;
 use App\Services\DatSan\DoiLichService;
+use App\Services\DatSan\GiaiPhongGiuChoService;
 use App\Services\DatSan\HoanTienService;
 use App\Services\DatSan\HuyDonService;
 use App\Services\DatSan\TrangThaiDonService;
@@ -35,8 +36,10 @@ use Illuminate\View\View;
  */
 class DonDatSanController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, GiaiPhongGiuChoService $giaiPhong): View
     {
+        $giaiPhong->giaiPhongNeuCan();
+
         /** @var NguoiDung $user */
         $user = Auth::user();
 
@@ -95,9 +98,13 @@ class DonDatSanController extends Controller
         return view('quan-tri.don-dat-san.index', compact('danhSachDon', 'thongKeTab', 'homNay'));
     }
 
-    public function show(DonDatSan $don, DoiLichService $doiLichService): View
+    public function show(DonDatSan $don, DoiLichService $doiLichService, GiaiPhongGiuChoService $giaiPhong): View
     {
         $this->kiemTraQuyen($don);
+        if ($don->daQuaHanGiuCho()) {
+            $giaiPhong->giaiPhongNeuCan(true);
+            $don->refresh();
+        }
 
         $don->load([
             'khachHang',

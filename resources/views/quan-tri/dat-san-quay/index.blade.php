@@ -6,14 +6,13 @@
 @php
     $daChon = collect(old('o', []));
     $homNayStr = now()->toDateString();
-    $ngayMaiStr = now()->addDay()->toDateString();
     $ngayToiDaStr = now()->addDays(\App\Services\DatSan\DatSanService::SO_NGAY_DAT_TRUOC_TOI_DA)->toDateString();
 @endphp
 <div class="space-y-6">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Đặt sân tại quầy</h2>
-            <p class="text-sm text-gray-500 mt-1">Tạo đơn hộ khách gọi điện hoặc đến trực tiếp theo 2 bước: chọn lịch → nhập SĐT tạo đơn &amp; thu tiền chốt sân.</p>
+            <p class="text-sm text-gray-500 mt-1">Tạo đơn hộ khách gọi điện hoặc đến trực tiếp. Nhập SĐT tự nhận diện khách quen.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
             @if (Auth::user()->coQuyen('don.xem'))
@@ -24,24 +23,6 @@
             @endif
         </div>
     </div>
-
-    {{-- Stepper 2 bước đặt sân tại quầy --}}
-    <ol class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-white rounded-xl border border-gray-200 p-3 shadow-sm text-xs">
-        <li class="flex items-center gap-2.5 p-2 rounded-lg bg-emerald-50 border border-emerald-300 ring-1 ring-emerald-200">
-            <span class="w-6 h-6 rounded-full bg-emerald-600 text-white font-bold inline-flex items-center justify-center shrink-0">1</span>
-            <div>
-                <div class="font-bold text-emerald-900">Chọn sân, khung giờ &amp; thông tin khách</div>
-                <div class="text-emerald-700">Đang chọn <strong data-so-o>0</strong> ô (<strong data-so-gio>0</strong> giờ) · Nhập SĐT tự nhận diện khách quen</div>
-            </div>
-        </li>
-        <li class="flex items-center gap-2.5 p-2 rounded-lg bg-gray-50 border border-gray-200">
-            <span class="w-6 h-6 rounded-full bg-gray-300 text-gray-600 font-bold inline-flex items-center justify-center shrink-0">2</span>
-            <div>
-                <div class="font-bold text-gray-600">Tạo đơn &amp; Thu tiền chốt sân</div>
-                <div class="text-gray-500">Chuyển thẳng sang chi tiết đơn để thu tiền / cọc tối thiểu 50%</div>
-            </div>
-        </li>
-    </ol>
 
     @if (! $coSo)
         <div class="rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-500">
@@ -58,13 +39,7 @@
                 </select>
             </div>
             <div class="sm:col-span-5">
-                <div class="flex items-center justify-between mb-1">
-                    <label for="ngay" class="block text-xs font-semibold text-gray-600">Ngày chơi</label>
-                    <div class="flex items-center gap-1.5 text-[11px]">
-                        <button type="button" onclick="const el=document.getElementById('ngay'); el.value='{{ $homNayStr }}'; el.form.submit();" class="px-2 py-0.5 rounded border {{ $ngay === $homNayStr ? 'bg-emerald-600 text-white border-emerald-600 font-semibold' : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100' }} cursor-pointer">Hôm nay</button>
-                        <button type="button" onclick="const el=document.getElementById('ngay'); el.value='{{ $ngayMaiStr }}'; el.form.submit();" class="px-2 py-0.5 rounded border {{ $ngay === $ngayMaiStr ? 'bg-emerald-600 text-white border-emerald-600 font-semibold' : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100' }} cursor-pointer">Ngày mai</button>
-                    </div>
-                </div>
+                <label for="ngay" class="block text-xs font-semibold text-gray-600 mb-1">Ngày chơi</label>
                 <input
                     type="date"
                     id="ngay"
@@ -116,8 +91,8 @@
                     <label for="ghi_chu" class="block text-xs font-semibold text-gray-600 mb-1">Ghi chú</label>
                     <input id="ghi_chu" name="ghi_chu" maxlength="500" value="{{ old('ghi_chu') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
                 </div>
-                <div class="flex flex-col justify-end gap-2">
-                    <p class="text-sm text-gray-600">Đã chọn: <strong data-so-o>0</strong> ô (<strong data-so-gio>0</strong> giờ)</p>
+                <div class="flex flex-col justify-end gap-1.5">
+                    <p class="text-xs text-gray-600">Đã chọn: <strong data-so-o>0</strong> ô (<strong data-so-gio>0</strong> giờ) · <strong data-tong-tien-san class="text-emerald-700">0 đ</strong></p>
                     <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm cursor-pointer">Tạo đơn giữ chỗ</button>
                 </div>
             </div>

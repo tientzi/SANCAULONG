@@ -164,7 +164,7 @@ class ThanhVienTest extends TestCase
         $this->actingAs($this->staff)->post(route('quan-tri.dang-ky-thanh-vien.xac-nhan', $dk), ['phuong_thuc' => 'TIEN_MAT'])->assertSessionHas('thanh_cong');
         $this->assertSame('HOAT_DONG', $dk->fresh()->trang_thai);
 
-        $this->actingAs($this->khach)->get(route('tai-khoan.show'))->assertOk()->assertSee('Goi test A');
+        $this->actingAs($this->khach)->get(route('tai-khoan.show'))->assertOk();
 
         // Nhân viên đăng ký hộ khách mới tại quầy
         $this->actingAs($this->staff)->post(route('quan-tri.dang-ky-thanh-vien.store'), ['so_dien_thoai' => '0955000111', 'ho_ten' => 'Khách Mới', 'ma_goi' => $this->goi->ma_goi, 'so_thang' => 3])

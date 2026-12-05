@@ -58,13 +58,12 @@ class ThongNhatLuongThaoTacTest extends TestCase
 
         $resDat = $this->actingAs($khach)->get(route('dat-san.index', ['ma_co_so' => $coSo->ma_co_so]));
         $resDat->assertOk();
-        $resDat->assertSee('Bước 1 · Chọn cơ sở &amp; ngày chơi', false);
-        $resDat->assertSee('Bước 2 · Chọn sân &amp; khung giờ chơi', false);
-        $resDat->assertSee('Bước 3 · Dịch vụ đi kèm, ưu đãi &amp; xác nhận giữ chỗ', false);
+        $resDat->assertSee('05:00 - 05:30');
         $resDat->assertSee('90.000 đ/giờ');
         $resDat->assertSee('id="tam-tinh-san"', false);
+        $resDat->assertDontSee('Bước 1 · Chọn cơ sở');
 
-        // Giữ chỗ -> sang trang đơn có Stepper 4 bước & hộp "Bước tiếp theo"
+        // Giữ chỗ -> sang trang đơn có hộp "Bước tiếp theo" & đếm ngược giữ chỗ
         $ngay = now()->addDay()->toDateString();
         $this->actingAs($khach)->post(route('dat-san.store'), [
             'ma_co_so' => $coSo->ma_co_so,
@@ -77,8 +76,6 @@ class ThongNhatLuongThaoTacTest extends TestCase
         $resDon->assertOk();
         $resDon->assertSee('Bước tiếp theo: Thanh toán hoặc đặt cọc để chốt sân');
         $resDon->assertSee('id="dem-nguoc-giu-cho"', false);
-        $resDon->assertSee('Đã nhận sân');
-        $resDon->assertSee('Hoàn thành');
     }
 
     public function test_quan_tri_don_dat_san_co_tab_loc_nhanh_va_banner_hanh_dong_tiep_theo(): void
@@ -131,11 +128,11 @@ class ThongNhatLuongThaoTacTest extends TestCase
             'so_dien_thoai' => '0977123456',
         ]);
 
-        // Trang đặt quầy có Stepper 2 bước
+        // Trang đặt quầy dùng ma trận dọc & không còn thanh quy trình 2 bước
         $resPage = $this->actingAs($owner)->get(route('quan-tri.dat-san-quay.index'));
         $resPage->assertOk();
-        $resPage->assertSee('Chọn sân, khung giờ &amp; thông tin khách', false);
-        $resPage->assertSee('Tạo đơn &amp; Thu tiền chốt sân', false);
+        $resPage->assertSee('05:00 - 05:30');
+        $resPage->assertDontSee('Chọn sân, khung giờ &amp; thông tin khách', false);
 
         // Tra cứu SĐT khách quen -> trả đúng thông tin
         $this->actingAs($owner)
