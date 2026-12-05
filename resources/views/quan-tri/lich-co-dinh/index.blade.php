@@ -11,11 +11,44 @@
 <div class="space-y-6">
     <div>
         <h2 class="text-2xl font-bold text-gray-800">Lịch cố định hàng tuần</h2>
-        <p class="text-sm text-gray-500 mt-1">
-            Đóng tiền theo tháng: mỗi tháng là một đơn (giá CO_DINH). {{ \App\Services\DatSan\LichCoDinhService::SO_NGAY_GIA_HAN_TRUOC }} ngày trước khi hết tháng, hệ thống tự giữ chỗ tháng sau; khách không đóng tiền trước hết ngày cuối tháng thì sân được trả lại.
-            Thành viên của cơ sở giảm {{ (int) (\App\Services\DatSan\LichCoDinhService::TY_LE_GIAM_THANH_VIEN * 100) }}%; có mã khuyến mãi thì lấy mức giảm lớn hơn (không cộng dồn). Buổi trùng người đặt / sân bảo trì được bỏ qua, không tính tiền.
-        </p>
     </div>
+
+    @if (Auth::user()->coQuyen('bang_gia.quan_ly') && isset($coSoQuanLy) && $coSoQuanLy->isNotEmpty())
+        <form method="POST" action="{{ route('quan-tri.lich-co-dinh.cau-hinh-giam') }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            @csrf
+            <div class="sm:col-span-5">
+                <label for="lcd_giam_co_so" class="block text-xs font-semibold text-gray-600 mb-1">Cơ sở áp dụng mức giảm cố định</label>
+                <select id="lcd_giam_co_so" name="ma_co_so" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+                    <option value="">Tất cả cơ sở ({{ $coSoQuanLy->count() }})</option>
+                    @foreach ($coSoQuanLy as $csItem)
+                        <option value="{{ $csItem->ma_co_so }}">
+                            {{ $csItem->ten_co_so }} (hiện tại: {{ $csItem->nhanPhanTramGiamCoDinh() }}%)
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="sm:col-span-4">
+                <label for="lcd_phan_tram_giam" class="block text-xs font-semibold text-gray-600 mb-1">Phần trăm giảm lịch cố định (%)</label>
+                <input
+                    id="lcd_phan_tram_giam"
+                    type="number"
+                    name="phan_tram_giam_co_dinh"
+                    value="{{ old('phan_tram_giam_co_dinh', $coSoQuanLy->first()->phanTramGiamCoDinh()) }}"
+                    min="0"
+                    max="100"
+                    step="0.5"
+                    required
+                    data-label="Phần trăm giảm lịch cố định"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                >
+            </div>
+            <div class="sm:col-span-3">
+                <button type="submit" class="w-full px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer">
+                    Lưu % giảm
+                </button>
+            </div>
+        </form>
+    @endif
 
 
     @if ($sans->isNotEmpty())

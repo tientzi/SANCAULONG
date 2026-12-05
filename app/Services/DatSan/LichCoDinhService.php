@@ -170,6 +170,11 @@ class LichCoDinhService
             throw new DuLieuDatSanKhongHopLeException('Không có buổi chơi hợp lệ nào trong khoảng ngày và các thứ bạn đã chọn.');
         }
 
+        $san->loadMissing('coSo');
+        $phanTramGiam = $san->coSo?->phanTramGiamCoDinh() ?? (self::TY_LE_GIAM_THANH_VIEN * 100);
+        $tyLeGiam = round($phanTramGiam / 100, 4);
+        $nhanGiam = rtrim(rtrim(number_format($phanTramGiam, 2, '.', ''), '0'), '.');
+
         $lich = LichDatCoDinh::create([
             'ma_khach_hang' => $khach->ma_nguoi_dung,
             'ma_san' => $san->ma_san,
@@ -179,7 +184,9 @@ class LichCoDinhService
             'tu_ngay' => $batDau->toDateString(),
             'den_ngay' => $ketThuc->toDateString(),
             'trang_thai' => 'CHO_THANH_TOAN',
-            'ghi_chu' => "Gói cố định {$soNgay} ngày (đồng giá ngày thường + giảm 10%)",
+            'ghi_chu' => $phanTramGiam > 0
+                ? "Gói cố định {$soNgay} ngày (đồng giá ngày thường + giảm {$nhanGiam}%)"
+                : "Gói cố định {$soNgay} ngày (đồng giá ngày thường)",
         ]);
 
         $hanGiuCho = now()->addMinutes(DatSanService::SO_PHUT_GIU_CHO);
@@ -195,7 +202,7 @@ class LichCoDinhService
                 $batDau->copy()->startOfMonth(),
                 $hanGiuCho,
                 null,
-                self::TY_LE_GIAM_THANH_VIEN,
+                $tyLeGiam,
                 null,
             );
         } catch (DatSanException $e) {
@@ -349,7 +356,9 @@ class LichCoDinhService
      */
     private function taoDonThang(LichDatCoDinh $lich, San $san, NguoiDung $khach, Carbon $ky, array $ngays, Carbon $hanGiuCho, ?NguoiDung $nhanVien, ?string $maCodeKhuyenMai): array
     {
+        $san->loadMissing('coSo');
         $laThanhVien = $this->goiThanhVien($khach, $san, $ngays) !== null;
+        $tyLeGiamCoSo = $san->coSo?->tyLeGiamCoDinh() ?? self::TY_LE_GIAM_THANH_VIEN;
 
         return $this->datSan->taoDonThangLichCoDinh(
             $khach,
@@ -361,7 +370,7 @@ class LichCoDinhService
             $ky,
             $hanGiuCho,
             $nhanVien,
-            $laThanhVien ? self::TY_LE_GIAM_THANH_VIEN : 0.0,
+            $laThanhVien ? $tyLeGiamCoSo : 0.0,
             $maCodeKhuyenMai,
         );
     }

@@ -5,11 +5,14 @@ namespace App\Http\Controllers\QuanTri;
 use App\Exceptions\DatSan\DatSanException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DatSan\LichCoDinhRequest;
+use App\Models\CoSoSan;
 use App\Models\LichDatCoDinh;
 use App\Models\NguoiDung;
+use App\Models\NhatKyKiemToan;
 use App\Models\San;
 use App\Services\DatSan\KhachTaiQuayService;
 use App\Services\DatSan\LichCoDinhService;
+use App\Services\NhatKyService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,7 +28,8 @@ class LichCoDinhController extends Controller
         /** @var NguoiDung $user */
         $user = Auth::user();
 
-        $maCoSos = $user->coSoDuocQuanLy()->pluck('ma_co_so');
+        $coSoQuanLy = $user->coSoDuocQuanLy()->orderBy('ma_co_so')->get();
+        $maCoSos = $coSoQuanLy->pluck('ma_co_so');
         $sans = San::with('coSo')->whereIn('ma_co_so', $maCoSos)->where('trang_thai', San::TRANG_THAI_HOAT_DONG)->orderBy('ma_co_so')->orderBy('so_san')->get();
 
         $danhSachLich = LichDatCoDinh::query()
@@ -36,7 +40,52 @@ class LichCoDinhController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        return view('quan-tri.lich-co-dinh.index', compact('danhSachLich', 'sans'));
+        return view('quan-tri.lich-co-dinh.index', compact('danhSachLich', 'sans', 'coSoQuanLy'));
+    }
+
+    /**
+     * Cập nhật phần trăm giảm giá lịch cố định cho toàn bộ cơ sở (hoặc 1 cơ sở).
+     */
+    public function capNhatGiamGia(Request $request, NhatKyService $nhatKy): RedirectResponse
+    {
+        /** @var NguoiDung $user */
+        $user = Auth::user();
+
+        $duLieu = $request->validate([
+            'ma_co_so' => ['nullable', 'integer'],
+            'phan_tram_giam_co_dinh' => ['required', 'numeric', 'min:0', 'max:100'],
+        ], [
+            'phan_tram_giam_co_dinh.required' => 'Vui lòng nhập phần trăm giảm lịch cố định.',
+            'phan_tram_giam_co_dinh.min' => 'Phần trăm giảm phải từ 0% đến 100%.',
+            'phan_tram_giam_co_dinh.max' => 'Phần trăm giảm phải từ 0% đến 100%.',
+        ]);
+
+        $phanTram = round((float) $duLieu['phan_tram_giam_co_dinh'], 2);
+        $nhan = rtrim(rtrim(number_format($phanTram, 2, '.', ''), '0'), '.');
+
+        $dsCoSo = CoSoSan::query()
+            ->when($user->isOwner(), fn ($q) => $q->where('ma_chu_san', $user->ma_nguoi_dung))
+            ->when(! empty($duLieu['ma_co_so']), fn ($q) => $q->where('ma_co_so', (int) $duLieu['ma_co_so']))
+            ->get();
+
+        if ($dsCoSo->isEmpty()) {
+            return back()->with('loi', 'Không tìm thấy cơ sở phù hợp để cập nhật.');
+        }
+
+        foreach ($dsCoSo as $cs) {
+            $cs->update(['phan_tram_giam_co_dinh' => $phanTram]);
+            $nhatKy->ghi(
+                hanhDong: NhatKyKiemToan::BANG_GIA_SUA,
+                doiTuongLoai: 'co_so_san',
+                doiTuongId: (int) $cs->ma_co_so,
+                moTa: "Cập nhật mức giảm lịch cố định của {$cs->ten_co_so} thành {$nhan}%.",
+                nguoiThucHien: $user,
+                maCoSo: (int) $cs->ma_co_so,
+                duLieuMoi: ['phan_tram_giam_co_dinh' => $phanTram],
+            );
+        }
+
+        return back()->with('thanh_cong', "Đã cập nhật mức giảm lịch cố định thành {$nhan}% cho {$dsCoSo->count()} cơ sở.");
     }
 
     public function store(LichCoDinhRequest $request, KhachTaiQuayService $khachTaiQuay, LichCoDinhService $service): RedirectResponse

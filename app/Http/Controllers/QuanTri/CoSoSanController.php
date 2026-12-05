@@ -96,10 +96,13 @@ class CoSoSanController extends Controller
             'gio_bat_dau_cao_diem' => ['required', 'regex:/^\d{2}:(00|30)$/'],
             'gia_gio_thuong' => ['required', 'numeric', 'min:1000', 'max:10000000'],
             'gia_gio_cao_diem' => ['required', 'numeric', 'min:1000', 'max:10000000'],
+            'phan_tram_giam_co_dinh' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ], [
             'gio_bat_dau_cao_diem.regex' => 'Mốc giờ cao điểm phải theo bước 30 phút (VD: 16:00).',
             'gia_gio_thuong.required' => 'Vui lòng nhập giá giờ thường.',
             'gia_gio_cao_diem.required' => 'Vui lòng nhập giá giờ cao điểm.',
+            'phan_tram_giam_co_dinh.min' => 'Phần trăm giảm lịch cố định phải từ 0% đến 100%.',
+            'phan_tram_giam_co_dinh.max' => 'Phần trăm giảm lịch cố định phải từ 0% đến 100%.',
         ]);
 
         $dsMucTieu = CoSoSan::query()
@@ -114,6 +117,8 @@ class CoSoSanController extends Controller
         $mocCaoDiem = $duLieu['gio_bat_dau_cao_diem'];
         $giaThuong = (int) round((float) $duLieu['gia_gio_thuong']);
         $giaCaoDiem = (int) round((float) $duLieu['gia_gio_cao_diem']);
+        $coCapNhatGiam = array_key_exists('phan_tram_giam_co_dinh', $duLieu) && $duLieu['phan_tram_giam_co_dinh'] !== null && $duLieu['phan_tram_giam_co_dinh'] !== '';
+        $phanTramGiam = $coCapNhatGiam ? round((float) $duLieu['phan_tram_giam_co_dinh'], 2) : null;
 
         $tongSan = 0;
         $soCoSo = 0;
@@ -135,6 +140,10 @@ class CoSoSanController extends Controller
         }
 
         foreach ($dsMucTieu as $cs) {
+            if ($coCapNhatGiam) {
+                $cs->update(['phan_tram_giam_co_dinh' => $phanTramGiam]);
+            }
+
             $daCapNhat = $dongGiaService->apDungDongGia($cs, $mocCaoDiem, $giaThuong, $giaCaoDiem);
             if ($daCapNhat > 0) {
                 $tongSan += $daCapNhat;
@@ -145,37 +154,42 @@ class CoSoSanController extends Controller
                     doiTuongLoai: 'co_so_san',
                     doiTuongId: (int) $cs->ma_co_so,
                     moTa: sprintf(
-                        'Áp dụng cấu hình giá chung cho %s (%d sân): Giờ thường %s đ/giờ, Cao điểm từ %s là %s đ/giờ.',
+                        'Áp dụng cấu hình giá chung cho %s (%d sân): Giờ thường %s đ/giờ, Cao điểm từ %s là %s đ/giờ%s.',
                         $cs->ten_co_so,
                         $daCapNhat,
                         number_format($giaThuong, 0, ',', '.'),
                         $mocCaoDiem,
                         number_format($giaCaoDiem, 0, ',', '.'),
+                        $coCapNhatGiam ? ', Giảm lịch cố định '.rtrim(rtrim(number_format($phanTramGiam, 2, '.', ''), '0'), '.').'%' : '',
                     ),
                     nguoiThucHien: $user,
                     maCoSo: (int) $cs->ma_co_so,
-                    duLieuMoi: [
+                    duLieuMoi: array_filter([
                         'gio_bat_dau_cao_diem' => $mocCaoDiem,
                         'gia_gio_thuong' => $giaThuong,
                         'gia_gio_cao_diem' => $giaCaoDiem,
-                    ],
+                        'phan_tram_giam_co_dinh' => $phanTramGiam,
+                    ], fn ($v) => $v !== null),
                 );
             }
         }
 
-        if ($tongSan === 0) {
+        if ($tongSan === 0 && ! $coCapNhatGiam) {
             return back()->with('loi', 'Chưa có sân nào thuộc phạm vi đã chọn để áp dụng giá.');
         }
+
+        $chuoiGiam = $coCapNhatGiam ? ', Giảm lịch cố định '.rtrim(rtrim(number_format($phanTramGiam, 2, '.', ''), '0'), '.').'%' : '';
 
         return back()->with(
             'thanh_cong',
             sprintf(
-                'Đã áp dụng giá mới cho %d sân (%d cơ sở): Giờ thường %s đ/giờ, Cao điểm từ %s là %s đ/giờ.',
+                'Đã áp dụng giá mới cho %d sân (%d cơ sở): Giờ thường %s đ/giờ, Cao điểm từ %s là %s đ/giờ%s.',
                 $tongSan,
                 $soCoSo,
                 number_format($giaThuong, 0, ',', '.'),
                 $mocCaoDiem,
                 number_format($giaCaoDiem, 0, ',', '.'),
+                $chuoiGiam,
             )
         );
     }
@@ -281,20 +295,29 @@ class CoSoSanController extends Controller
             'gio_bat_dau_cao_diem' => ['required', 'string', 'in:'.implode(',', $mocHopLe)],
             'gia_gio_thuong' => ['required', 'numeric', 'min:1000', 'max:10000000'],
             'gia_gio_cao_diem' => ['required', 'numeric', 'min:1000', 'max:10000000'],
+            'phan_tram_giam_co_dinh' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ], [
             'gio_bat_dau_cao_diem.in' => 'Mốc bắt đầu giờ cao điểm phải nằm trong thời gian mở cửa của cơ sở (bước 30 phút).',
             'gia_gio_thuong.required' => 'Vui lòng nhập giá giờ thường.',
             'gia_gio_thuong.min' => 'Giá giờ thường tối thiểu 1.000 đ/giờ.',
             'gia_gio_cao_diem.required' => 'Vui lòng nhập giá giờ cao điểm.',
             'gia_gio_cao_diem.min' => 'Giá giờ cao điểm tối thiểu 1.000 đ/giờ.',
+            'phan_tram_giam_co_dinh.min' => 'Phần trăm giảm lịch cố định phải từ 0% đến 100%.',
+            'phan_tram_giam_co_dinh.max' => 'Phần trăm giảm lịch cố định phải từ 0% đến 100%.',
         ]);
 
         $giaThuong = (int) round((float) $duLieu['gia_gio_thuong']);
         $giaCaoDiem = (int) round((float) $duLieu['gia_gio_cao_diem']);
         $mocCaoDiem = $duLieu['gio_bat_dau_cao_diem'];
+        $coCapNhatGiam = array_key_exists('phan_tram_giam_co_dinh', $duLieu) && $duLieu['phan_tram_giam_co_dinh'] !== null && $duLieu['phan_tram_giam_co_dinh'] !== '';
+        $phanTramGiam = $coCapNhatGiam ? round((float) $duLieu['phan_tram_giam_co_dinh'], 2) : null;
+
+        if ($coCapNhatGiam) {
+            $coSo->update(['phan_tram_giam_co_dinh' => $phanTramGiam]);
+        }
 
         $soSan = $dongGiaService->apDungDongGia($coSo, $mocCaoDiem, $giaThuong, $giaCaoDiem);
-        if ($soSan === 0) {
+        if ($soSan === 0 && ! $coCapNhatGiam) {
             return back()->with('loi', 'Cơ sở chưa có sân nào để áp dụng bảng giá. Vui lòng thêm sân trước.');
         }
 

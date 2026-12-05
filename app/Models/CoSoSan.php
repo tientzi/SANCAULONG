@@ -41,6 +41,7 @@ class CoSoSan extends Model
         'so_dien_thoai',
         'gio_mo_cua',
         'gio_dong_cua',
+        'phan_tram_giam_co_dinh',
         'mo_ta',
         'dang_hoat_dong',
     ];
@@ -49,9 +50,28 @@ class CoSoSan extends Model
     {
         return [
             'dang_hoat_dong' => 'boolean',
+            'phan_tram_giam_co_dinh' => 'decimal:2',
             'ngay_tao' => 'datetime',
             'ngay_cap_nhat' => 'datetime',
         ];
+    }
+
+    /** Phần trăm giảm cho đơn lịch cố định của cơ sở (0 - 100, mặc định 10%). */
+    public function phanTramGiamCoDinh(): float
+    {
+        return max(0.0, min(100.0, (float) ($this->phan_tram_giam_co_dinh ?? 10)));
+    }
+
+    /** Tỷ lệ thập phân tương ứng (VD: 15% -> 0.15). */
+    public function tyLeGiamCoDinh(): float
+    {
+        return round($this->phanTramGiamCoDinh() / 100, 4);
+    }
+
+    /** Chuỗi hiển thị gọn không có .00 thừa (VD: 10, 12.5). */
+    public function nhanPhanTramGiamCoDinh(): string
+    {
+        return rtrim(rtrim(number_format($this->phanTramGiamCoDinh(), 2, '.', ''), '0'), '.');
     }
 
     public function chuSan(): BelongsTo

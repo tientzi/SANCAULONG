@@ -52,6 +52,7 @@ class LichCoDinhController extends Controller
                 'ten_co_so' => $cs->ten_co_so,
                 'gio_mo_cua' => substr((string) $cs->gio_mo_cua, 0, 5),
                 'gio_dong_cua' => substr((string) $cs->gio_dong_cua, 0, 5),
+                'phan_tram_giam_co_dinh' => $cs->phanTramGiamCoDinh(),
                 'sans' => $cs->sans->map(function (San $s) use ($bangGiaTheoSan) {
                     $gias = $bangGiaTheoSan->get($s->ma_san, collect());
                     $giaCoDinh = $gias->where('loai_khach', 'CO_DINH');
@@ -111,7 +112,11 @@ class LichCoDinhController extends Controller
             return back()->withInput()->with('loi', $e->getMessage());
         }
 
-        $thongBao = 'Đã tạo đơn lịch cố định (giảm 10% + đồng giá ngày thường kể cả ngày lễ)! Vui lòng thanh toán để khóa sân.';
+        $phanTram = $san->coSo?->phanTramGiamCoDinh() ?? 10.0;
+        $nhanGiam = rtrim(rtrim(number_format($phanTram, 2, '.', ''), '0'), '.');
+        $thongBao = $phanTram > 0
+            ? "Đã tạo đơn lịch cố định (giảm {$nhanGiam}% + đồng giá ngày thường kể cả ngày lễ)! Vui lòng thanh toán để khóa sân."
+            : 'Đã tạo đơn lịch cố định (đồng giá ngày thường kể cả ngày lễ)! Vui lòng thanh toán để khóa sân.';
         if (! empty($kq['boQua'])) {
             $thongBao .= ' Đã tự động bỏ qua '.count($kq['boQua']).' ngày bị trùng lịch: '.implode(', ', array_slice($kq['boQua'], 0, 5)).(count($kq['boQua']) > 5 ? '...' : '');
         }
