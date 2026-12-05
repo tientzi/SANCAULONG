@@ -13,8 +13,10 @@ use Illuminate\Support\Facades\DB;
  *
  * Không bao giờ tính từ don_dat_san.tong_thanh_toan, vì vậy:
  *   - Đơn giữ chỗ rồi hết hạn (chưa trả đồng nào) => không góp vào doanh thu.
- *   - Đơn đã đặt cọc rồi bị hủy => tiền cọc là tiền PHẢI HOÀN cho khách (chính sách đã chốt),
- *     không tính doanh thu; xem tongPhaiHoan() và bảng hoan_tien.
+ *   - Đơn đã đặt cọc rồi bị hủy => tiền đã thu là tiền PHẢI HOÀN cho khách, không tính doanh thu;
+ *     xem tongPhaiHoan() và bảng hoan_tien. NGOẠI TRỪ phần tiền cọc sân giữ lại
+ *     (khách hủy sau khi cọc / không đến: don_dat_san.tien_giu_lai) được tính doanh thu
+ *     tại thời điểm giữ cọc (thoi_gian_giu_lai), xem tongTienGiuCoc().
  * Lưu ý: khi một đơn bị hủy, doanh thu các kỳ trước có tiền của đơn đó sẽ giảm tương ứng.
  *
  * Tham số $maCoSo: null = mọi cơ sở, int = một cơ sở, mảng = nhiều cơ sở (vd các cơ sở của một chủ sân).
@@ -40,7 +42,17 @@ class DoanhThuService
             ->whereBetween('tt.thoi_gian_hoan', [$tu, $den]);
         $this->locTheoCoSo($hoanTrenDonHieuLuc, $maCoSo);
 
-        return round(max($daThu - (float) $hoanTrenDonHieuLuc->sum('tt.so_tien'), 0), 2);
+        return round(max($daThu - (float) $hoanTrenDonHieuLuc->sum('tt.so_tien'), 0) + $this->tongTienGiuCoc($tu, $den, $maCoSo), 2);
+    }
+
+    /**
+     * Tiền cọc sân giữ lại của đơn bị hủy (khách hủy sau khi cọc / khách không đến), theo thời điểm giữ cọc.
+     *
+     * @param  int|array<int, int>|null  $maCoSo
+     */
+    public function tongTienGiuCoc(CarbonInterface $tu, CarbonInterface $den, int|array|null $maCoSo = null): float
+    {
+        return round((float) $this->truyVanGiuCoc($tu, $den, $maCoSo)->sum('d.tien_giu_lai'), 2);
     }
 
     /**
@@ -56,9 +68,15 @@ class DoanhThuService
             ->groupByRaw('DATE(tt.thoi_gian_thanh_toan)')
             ->pluck('tong', 'ngay');
 
+        $giuCocTheoNgay = $this->truyVanGiuCoc($tu, $den, $maCoSo)
+            ->selectRaw('DATE(d.thoi_gian_giu_lai) as ngay, SUM(d.tien_giu_lai) as tong')
+            ->groupByRaw('DATE(d.thoi_gian_giu_lai)')
+            ->pluck('tong', 'ngay');
+
         $ketQua = [];
         for ($d = Carbon::parse($tu)->startOfDay(); $d->lte($den); $d->addDay()) {
-            $ketQua[$d->toDateString()] = round((float) ($theoNgay[$d->toDateString()] ?? 0), 2);
+            $ngay = $d->toDateString();
+            $ketQua[$ngay] = round((float) ($theoNgay[$ngay] ?? 0) + (float) ($giuCocTheoNgay[$ngay] ?? 0), 2);
         }
 
         return $ketQua;
@@ -127,32 +145,24 @@ class DoanhThuService
      */
     public function tongPhaiHoan(int|array|null $maCoSo = null): float
     {
-        $daThu = DB::table('thanh_toan as tt')
-            ->join('don_dat_san as d', 'd.ma_don_dat', '=', 'tt.ma_don_dat')
-            ->where('tt.trang_thai', 'DA_THANH_TOAN')
+        // Đơn hủy / hết hạn: đã thu - tiền cọc sân giữ lại - đã hoàn (từng đơn, không âm)
+        $donHuyQuery = DB::table('don_dat_san as d')
             ->whereIn('d.trang_thai', self::TRANG_THAI_KHONG_TINH);
-        $this->locTheoCoSo($daThu, $maCoSo);
+        $this->locDonTheoCoSo($donHuyQuery, $maCoSo);
 
-        $daHoan = DB::table('hoan_tien as tt')
-            ->join('don_dat_san as d', 'd.ma_don_dat', '=', 'tt.ma_don_dat')
-            ->whereIn('d.trang_thai', self::TRANG_THAI_KHONG_TINH);
-        $this->locTheoCoSo($daHoan, $maCoSo);
-
-        $phaiHoanDonHuy = max((float) $daThu->sum('tt.so_tien') - (float) $daHoan->sum('tt.so_tien'), 0);
+        $phaiHoanDonHuy = (float) $donHuyQuery
+            ->selectRaw("COALESCE(SUM(GREATEST(
+                (SELECT COALESCE(SUM(tt.so_tien), 0) FROM thanh_toan tt WHERE tt.ma_don_dat = d.ma_don_dat AND tt.trang_thai = 'DA_THANH_TOAN')
+                - d.tien_giu_lai
+                - (SELECT COALESCE(SUM(ht.so_tien), 0) FROM hoan_tien ht WHERE ht.ma_don_dat = d.ma_don_dat),
+                0
+            )), 0) as tong_hoan")
+            ->value('tong_hoan');
 
         // Cộng thêm phần trả dư của đơn còn hiệu lực (vd sau khi đổi lịch sang giờ rẻ hơn)
         $donHieuLucQuery = DB::table('don_dat_san as d')
             ->whereNotIn('d.trang_thai', self::TRANG_THAI_KHONG_TINH);
-        $maCoSos = $this->danhSachCoSo($maCoSo);
-        if ($maCoSos !== null) {
-            $donHieuLucQuery->whereExists(function ($q) use ($maCoSos) {
-                $q->selectRaw('1')
-                    ->from('chi_tiet_dat_san as ct')
-                    ->join('san as s', 's.ma_san', '=', 'ct.ma_san')
-                    ->whereColumn('ct.ma_don_dat', 'd.ma_don_dat')
-                    ->whereIn('s.ma_co_so', $maCoSos);
-            });
-        }
+        $this->locDonTheoCoSo($donHieuLucQuery, $maCoSo);
 
         $phaiHoanTraDu = (float) $donHieuLucQuery
             ->selectRaw("COALESCE(SUM(GREATEST(
@@ -273,6 +283,40 @@ class DoanhThuService
         $this->locTheoCoSo($query, $maCoSo);
 
         return $query;
+    }
+
+    /**
+     * @param  int|array<int, int>|null  $maCoSo
+     */
+    private function truyVanGiuCoc(CarbonInterface $tu, CarbonInterface $den, int|array|null $maCoSo): Builder
+    {
+        $query = DB::table('don_dat_san as d')
+            ->where('d.tien_giu_lai', '>', 0)
+            ->whereBetween('d.thoi_gian_giu_lai', [$tu, $den]);
+        $this->locDonTheoCoSo($query, $maCoSo);
+
+        return $query;
+    }
+
+    /**
+     * Lọc truy vấn trên bảng don_dat_san (alias d) theo cơ sở của đơn.
+     *
+     * @param  int|array<int, int>|null  $maCoSo
+     */
+    private function locDonTheoCoSo(Builder $query, int|array|null $maCoSo): void
+    {
+        $maCoSos = $this->danhSachCoSo($maCoSo);
+        if ($maCoSos === null) {
+            return;
+        }
+
+        $query->whereExists(function ($q) use ($maCoSos) {
+            $q->selectRaw('1')
+                ->from('chi_tiet_dat_san as ct')
+                ->join('san as s', 's.ma_san', '=', 'ct.ma_san')
+                ->whereColumn('ct.ma_don_dat', 'd.ma_don_dat')
+                ->whereIn('s.ma_co_so', $maCoSos);
+        });
     }
 
     /**

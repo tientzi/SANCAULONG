@@ -53,6 +53,8 @@ class LichCoDinhTest extends TestCase
         $this->chuSan = $this->taoNguoiDung(VaiTro::OWNER);
         $this->coSo = $this->taoCoSo($this->chuSan);
         $this->staff = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $this->coSo->ma_co_so]);
+        $this->moCa($this->staff, $this->coSo);
+        $this->moCa($this->chuSan, $this->coSo);
         $this->khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
         $this->san = $this->taoSan($this->coSo);
         $this->taoBangGiaDayDu($this->san);
@@ -99,7 +101,7 @@ class LichCoDinhTest extends TestCase
 
         $this->assertSame('CO_DINH', $don->loai_khach_ap_dung);
         $this->assertSame('2027-03-01', $don->ky_lich_co_dinh->toDateString());
-        $this->assertSame('2027-03-03 18:00:00', $don->thoi_gian_het_han_giu_cho->format('Y-m-d H:i:s'), 'Giữ đến buổi chơi đầu tiên.');
+        $this->assertSame('2027-03-03 18:15:00', $don->thoi_gian_het_han_giu_cho->format('Y-m-d H:i:s'), 'Giữ đến buổi chơi đầu tiên + 15 phút ân hạn.');
 
         $ngays = $don->chiTietDatSans->map(fn ($ct) => $ct->ngay_choi->format('d'))->sort()->values()->all();
         $this->assertSame(['03', '05', '08', '10', '12', '15', '17', '19', '22', '24', '26', '29', '31'], $ngays);

@@ -5,7 +5,6 @@ namespace App\Http\Controllers\QuanTri;
 use App\Http\Controllers\Controller;
 use App\Models\BangGiaSan;
 use App\Models\CaThuNgan;
-use App\Models\CoSoSan;
 use App\Models\DichVu;
 use App\Models\DonDatSan;
 use App\Models\NguoiDung;
@@ -76,7 +75,7 @@ class DashboardController extends Controller
         $choHoanTien = $donScope()
             ->whereIn('trang_thai', ['DA_HUY', 'HET_HAN'])
             ->whereRaw("(SELECT COALESCE(SUM(tt.so_tien), 0) FROM thanh_toan tt WHERE tt.ma_don_dat = don_dat_san.ma_don_dat AND tt.trang_thai = 'DA_THANH_TOAN')
-                > (SELECT COALESCE(SUM(ht.so_tien), 0) FROM hoan_tien ht WHERE ht.ma_don_dat = don_dat_san.ma_don_dat)")
+                > (SELECT COALESCE(SUM(ht.so_tien), 0) FROM hoan_tien ht WHERE ht.ma_don_dat = don_dat_san.ma_don_dat) + don_dat_san.tien_giu_lai")
             ->count();
 
         // Thực thu hôm nay (tiền thanh toán đơn sân + bán lẻ POS hôm nay trừ hoàn tiền hôm nay)
@@ -154,7 +153,7 @@ class DashboardController extends Controller
                 ->with(['khachHang', 'chiTietDatSans.san'])
                 ->whereIn('trang_thai', ['DA_HUY', 'HET_HAN'])
                 ->whereRaw("(SELECT COALESCE(SUM(tt.so_tien), 0) FROM thanh_toan tt WHERE tt.ma_don_dat = don_dat_san.ma_don_dat AND tt.trang_thai = 'DA_THANH_TOAN')
-                    > (SELECT COALESCE(SUM(ht.so_tien), 0) FROM hoan_tien ht WHERE ht.ma_don_dat = don_dat_san.ma_don_dat)")
+                    > (SELECT COALESCE(SUM(ht.so_tien), 0) FROM hoan_tien ht WHERE ht.ma_don_dat = don_dat_san.ma_don_dat) + don_dat_san.tien_giu_lai")
                 ->latest('ma_don_dat')
                 ->limit(2)
                 ->get()

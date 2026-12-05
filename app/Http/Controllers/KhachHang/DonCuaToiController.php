@@ -50,7 +50,7 @@ class DonCuaToiController extends Controller
         $don->load(['chiTietDatSans.san.coSo.chuSan', 'donDichVus', 'donBanHangs.chiTiets', 'lichSuDoiLichs.sanCu', 'lichSuDoiLichs.sanMoi', 'thanhToans', 'hoanTiens', 'khuyenMai']);
         $daTra = $don->soTienDaTra();
         $conLai = $don->soTienConLai();
-        $tienSanSauGiam = $don->tienSanSauGiam();
+        $tienSanSauGiam = $don->tienSanPhaiTra();
         $coDichVu = (float) $don->tien_dich_vu > 0;
         $laChiTraSanTruoc = $coDichVu && $don->kieu_thanh_toan_dich_vu === DonDatSan::KIEU_TT_DICH_VU_TINH_SAU;
         $coTheThanhToan = $conLai > 0 && in_array($don->trang_thai, ['GIU_CHO', 'DA_XAC_NHAN'], true) && ! $don->daQuaHanGiuCho() && ! $don->daQuaGioChoi();

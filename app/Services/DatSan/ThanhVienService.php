@@ -93,7 +93,7 @@ class ThanhVienService
             $tuNgay = $this->ngayBatDau($dangKy);
 
             if ((float) $dangKy->muc_phi_da_chot > 0) {
-                $ca = app(CaThuNganService::class)->caDangMo($nguoi, (int) $coSo->ma_co_so);
+                $ca = app(CaThuNganService::class)->caChoGiaoDich($nguoi, (int) $coSo->ma_co_so, $phuongThuc);
                 ThanhToan::create([
                     'ma_dang_ky_thanh_vien' => $dangKy->ma_dang_ky,
                     'phuong_thuc' => $phuongThuc,

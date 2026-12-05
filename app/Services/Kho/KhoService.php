@@ -65,7 +65,7 @@ class KhoService
         }
 
         $ca = $phuongThuc === XacNhanThanhToanService::TIEN_MAT
-            ? $this->caThuNganService->caDangMo($nguoi, (int) $coSo->ma_co_so)
+            ? $this->caThuNganService->caChoGiaoDich($nguoi, (int) $coSo->ma_co_so, $phuongThuc)
             : null;
 
         return DB::transaction(function () use ($coSo, $ncc, $cacDong, $phuongThuc, $nguoi, $ca, $ghiChu) {

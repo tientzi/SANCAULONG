@@ -50,6 +50,8 @@ class VanHanhTaiSanTest extends TestCase
         $this->chuSan = $this->taoNguoiDung(VaiTro::OWNER);
         $this->coSo = $this->taoCoSo($this->chuSan);
         $this->staff = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $this->coSo->ma_co_so]);
+        $this->moCa($this->staff, $this->coSo);
+        $this->moCa($this->chuSan, $this->coSo);
         $this->khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
         $this->san = $this->taoSan($this->coSo, ['ten_san' => 'San van hanh']);
         $this->taoBangGiaDayDu($this->san);
@@ -232,7 +234,7 @@ class VanHanhTaiSanTest extends TestCase
         $this->assertSame('CHUA_KICH_HOAT', $khach->trang_thai);
         $this->assertSame($this->staff->ma_nguoi_dung, $khach->ma_nguoi_tao);
         $this->assertSame($this->staff->ma_nguoi_dung, $don->ma_nhan_vien_tao);
-        $this->assertSame($this->ngay.' 18:00:00', $don->thoi_gian_het_han_giu_cho->format('Y-m-d H:i:s'), 'Khách đặt trước: giữ đến giờ chơi.');
+        $this->assertSame($this->ngay.' 18:15:00', $don->thoi_gian_het_han_giu_cho->format('Y-m-d H:i:s'), 'Khách đặt trước: giữ đến giờ chơi + 15 phút ân hạn.');
         $this->assertSame('18:00:00', $don->chiTietDatSans->first()->gio_bat_dau);
         $this->assertSame('19:00:00', $don->chiTietDatSans->first()->gio_ket_thuc);
 

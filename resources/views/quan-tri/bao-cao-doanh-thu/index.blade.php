@@ -57,6 +57,9 @@
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 col-span-2 lg:col-span-1">
             <div class="text-xs font-semibold text-gray-500 uppercase">Doanh thu đặt sân</div>
             <div class="text-2xl font-bold text-gray-900 mt-1" data-chi-so="doanh-thu">{{ $tien($baoCao['tongDaThu']) }}</div>
+            @if (($baoCao['tienGiuCoc'] ?? 0) > 0)
+                <div class="text-xs text-amber-700 mt-1">Gồm tiền cọc giữ lại (khách hủy / không đến): <strong>{{ $tien($baoCao['tienGiuCoc']) }}</strong></div>
+            @endif
         </div>
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
             <div class="text-xs font-semibold text-gray-500 uppercase">Bán lẻ POS</div>

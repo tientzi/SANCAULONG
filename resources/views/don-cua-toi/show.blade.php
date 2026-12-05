@@ -273,9 +273,14 @@
                 <div class="flex justify-between text-emerald-700"><span>Đã thanh toán</span><span>{{ $tien($daTra) }}</span></div>
                 @if ($don->laDonPhaiHoanTien())
                     @if ($daTra > 0)
+                        @if ((float) $don->tien_giu_lai > 0)
+                            <div class="flex justify-between text-amber-700"><span>Tiền cọc không hoàn (hủy sau khi cọc / không đến)</span><span>{{ $tien($don->tien_giu_lai) }}</span></div>
+                        @endif
                         <div class="flex justify-between"><span class="text-gray-600">Sân đã hoàn lại</span><span>{{ $tien($don->soTienDaHoan()) }}</span></div>
                         <div class="flex justify-between font-semibold"><span>Sân còn phải hoàn cho bạn</span><span>{{ $tien($don->soTienPhaiHoan()) }}</span></div>
-                        <p class="text-xs text-gray-500">Đơn đã hủy / hết hạn: sân sẽ chuyển khoản lại toàn bộ số tiền bạn đã trả. Vui lòng liên hệ sân để cung cấp số tài khoản nhận tiền.</p>
+                        @if ($don->soTienPhaiHoan() > 0)
+                            <p class="text-xs text-gray-500">Sân sẽ chuyển khoản lại số tiền còn phải hoàn. Vui lòng liên hệ sân để cung cấp số tài khoản nhận tiền.</p>
+                        @endif
                     @endif
                 @else
                     <div class="flex justify-between font-semibold"><span>Còn lại</span><span>{{ $tien($conLai) }}</span></div>
@@ -388,10 +393,12 @@
             {{-- Hủy đơn --}}
             @if ($coTheHuy)
                 @php
-                    $soTienDaTraHuy = isset($daTra) ? (float) $daTra : (float) $don->tongDaTra();
-                    $thongTinHoan = $soTienDaTraHuy > 0
-                        ? 'Số tiền bạn đã thanh toán ('.$tien($soTienDaTraHuy).') sẽ được sân hoàn lại theo quy định.'
-                        : 'Đơn chưa phát sinh thanh toán, hủy đơn sẽ giải phóng ngay khung giờ sân.';
+                    $soTienDaTraHuy = (float) $daTra;
+                    $tienMatCoc = \App\Services\DatSan\HuyDonService::tienCocSeMat($don);
+                    $thongTinHoan = $soTienDaTraHuy <= 0
+                        ? 'Đơn chưa phát sinh thanh toán, hủy đơn sẽ giải phóng ngay khung giờ sân.'
+                        : 'Đơn đã đặt cọc: nếu hủy, bạn sẽ MẤT tiền cọc '.$tien($tienMatCoc).'.'
+                            .($soTienDaTraHuy - $tienMatCoc > 0 ? ' Phần còn lại '.$tien($soTienDaTraHuy - $tienMatCoc).' được sân hoàn lại.' : '');
                 @endphp
                 <form
                     method="POST"
@@ -406,7 +413,7 @@
                 >
                     @csrf
                     <h2 class="font-semibold text-gray-800">Hủy đơn</h2>
-                    <p class="text-xs text-gray-500">Được tự hủy đến trước giờ chơi {{ \App\Services\DatSan\HuyDonService::SO_PHUT_TOI_THIEU_TRUOC_GIO_CHOI }} phút. Tiền bạn đã trả (nếu có) sẽ được sân chuyển khoản hoàn lại.</p>
+                    <p class="text-xs text-gray-500">Được tự hủy đến trước giờ chơi {{ \App\Services\DatSan\HuyDonService::SO_PHUT_TOI_THIEU_TRUOC_GIO_CHOI }} phút. {{ $thongTinHoan }}</p>
                     <textarea name="ly_do_huy" rows="2" maxlength="1000" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="Lý do hủy">{{ old('ly_do_huy') }}</textarea>
                     <button type="submit" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-medium px-4 py-2 rounded-lg text-sm cursor-pointer">Hủy đơn</button>
                 </form>

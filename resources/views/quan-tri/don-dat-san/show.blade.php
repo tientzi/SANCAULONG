@@ -7,7 +7,11 @@
     $tien = fn ($so) => number_format((float) $so, 0, ',', '.').' đ';
     $coTheThu = $conLai > 0 && in_array($don->trang_thai, ['GIU_CHO', 'DA_XAC_NHAN', 'DA_NHAN_SAN', 'HOAN_THANH'], true) && ! $quaHan;
     $coTheXacNhan0d = $conLai <= 0 && $don->trang_thai === 'GIU_CHO' && ! $quaHan;
-    $coTheHuy = ! in_array($don->trang_thai, ['HOAN_THANH', 'DA_HUY', 'HET_HAN'], true) && ! $quaHan;
+    $coTheHuy = in_array($don->trang_thai, ['GIU_CHO', 'DA_XAC_NHAN'], true) && ! $quaHan;
+    $buoiChoNhan = $don->chiTietDatSans->where('trang_thai', 'DA_DAT');
+    $coTheKhongDen = $don->trang_thai === 'DA_XAC_NHAN' && $buoiChoNhan->isNotEmpty()
+        && ! $buoiChoNhan->contains(fn ($ct) => \Carbon\Carbon::parse($ct->ngay_choi->toDateString().' '.$ct->gio_bat_dau)->gt(now()));
+    $tienCocSeMat = $coTheHuy ? \App\Services\DatSan\HuyDonService::tienCocSeMat($don) : 0;
 @endphp
 <div class="space-y-6">
     <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
@@ -301,9 +305,18 @@
                 <div class="flex justify-between font-bold border-t border-gray-100 pt-2"><span>Tổng</span><span>{{ $tien($don->tong_thanh_toan) }}</span></div>
                 <div class="flex justify-between text-emerald-700 font-semibold"><span>Đã thu (thực nhận)</span><span>{{ $tien($daTra) }}</span></div>
                 @if ($don->laDonPhaiHoanTien())
+                    @if ((float) $don->tien_giu_lai > 0)
+                        <div class="flex justify-between text-amber-700"><span>Sân giữ lại tiền cọc</span><span>{{ $tien($don->tien_giu_lai) }}</span></div>
+                    @endif
                     <div class="flex justify-between"><span class="text-gray-600">Đã hoàn cho khách</span><span>{{ $tien($daHoan) }}</span></div>
                     <div class="flex justify-between font-semibold {{ $phaiHoan > 0 ? 'text-rose-700' : 'text-gray-700' }}"><span>Còn phải hoàn</span><span>{{ $tien($phaiHoan) }}</span></div>
-                    <p class="text-xs text-gray-500">Đơn đã hủy / hết hạn: toàn bộ tiền đã thu phải hoàn lại cho khách và không tính vào doanh thu.</p>
+                    <p class="text-xs text-gray-500">
+                        @if ((float) $don->tien_giu_lai > 0)
+                            Khách hủy sau khi đã cọc / không đến: sân giữ lại tiền cọc (tính doanh thu), phần còn lại hoàn cho khách.
+                        @else
+                            Đơn đã hủy / hết hạn: toàn bộ tiền đã thu phải hoàn lại cho khách và không tính vào doanh thu.
+                        @endif
+                    </p>
                 @else
                     <div class="flex justify-between"><span class="text-gray-600">Còn phải thu</span><span>{{ $tien($conLai) }}</span></div>
                     @if ($daTra <= 0 && $conLai > 0)
@@ -371,13 +384,19 @@
                             @csrf
                             <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm cursor-pointer">Khách đã nhận sân</button>
                         </form>
-                        <p class="text-xs text-gray-500">Chỉ bấm vào đúng ngày chơi.</p>
+                        <p class="text-xs text-gray-500">Chỉ bấm vào đúng ngày chơi, sớm nhất {{ \App\Services\DatSan\TrangThaiDonService::SO_PHUT_NHAN_SAN_SOM }} phút trước giờ bắt đầu.</p>
                     @else
+                        @php
+                            $conBuoiSau = $don->chiTietDatSans->contains(fn ($ct) => $ct->trang_thai === 'DA_DAT'
+                                && \Carbon\Carbon::parse($ct->ngay_choi->toDateString().' '.$ct->gio_ket_thuc)->gt(now()));
+                        @endphp
                         <form method="POST" action="{{ route('quan-tri.don-dat-san.hoan-thanh', $don) }}">
                             @csrf
-                            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm cursor-pointer">Hoàn thành</button>
+                            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm cursor-pointer">{{ $conBuoiSau ? 'Kết thúc buổi hôm nay' : 'Hoàn thành' }}</button>
                         </form>
-                        @if ($conLai > 0)
+                        @if ($conBuoiSau)
+                            <p class="text-xs text-gray-500">Đơn còn buổi chơi sau: các buổi đó vẫn được giữ sân, khách check-in lại vào ngày chơi.</p>
+                        @elseif ($conLai > 0)
                             <p class="text-xs text-amber-700">Khách còn nợ {{ $tien($conLai) }}: thu đủ trước khi hoàn thành.</p>
                         @endif
                     @endif
@@ -490,6 +509,20 @@
                 </details>
             @endif
 
+            @if ($coTheKhongDen)
+                <form method="POST" action="{{ route('quan-tri.don-dat-san.khach-khong-den', $don) }}"
+                    class="bg-white rounded-xl border border-amber-200 shadow-sm p-5 space-y-2"
+                    data-confirm="Đánh dấu khách không đến cho đơn {{ $don->ma_don_code }}? Sân sẽ giữ lại tiền cọc, phần trả vượt cọc (nếu có) hoàn lại khách."
+                    data-confirm-title="Khách không đến"
+                    data-confirm-btn="Xác nhận"
+                    data-confirm-variant="danger">
+                    @csrf
+                    <h3 class="font-semibold text-amber-800 text-sm">Khách không đến?</h3>
+                    <p class="text-xs text-gray-500">Đã quá giờ bắt đầu mà khách chưa nhận sân. Đơn chưa chơi buổi nào sẽ bị hủy và sân giữ lại tiền cọc; đơn nhiều buổi đã chơi các buổi trước sẽ được chốt hoàn thành.</p>
+                    <button type="submit" class="w-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-medium px-4 py-2 rounded-lg text-sm cursor-pointer">Khách không đến</button>
+                </form>
+            @endif
+
             @if ($coTheHuy)
                 @php
                     $soTienDaTraQt = isset($daTra) ? (float) $daTra : (float) $don->tongDaTra();
@@ -511,8 +544,14 @@
                         data-confirm-extra="{{ $thongTinHoanQt }}"
                     >
                         @csrf
-                        <p class="text-xs text-gray-500">Tiền đã thu (kể cả tiền cọc) được giữ trong lịch sử và chuyển thành tiền phải hoàn cho khách.</p>
+                        <p class="text-xs text-gray-500">Tiền đã thu được giữ trong lịch sử. Sân hủy (lý do phía sân): hoàn toàn bộ cho khách.</p>
                         <textarea name="ly_do_huy" rows="2" maxlength="1000" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="Lý do hủy"></textarea>
+                        @if ($tienCocSeMat > 0)
+                            <label class="flex items-start gap-2 text-xs text-gray-700">
+                                <input type="checkbox" name="giu_coc" value="1" class="mt-0.5 rounded border-gray-300">
+                                <span>Khách chủ động hủy — sân giữ lại tiền cọc <strong>{{ $tien($tienCocSeMat) }}</strong>, chỉ hoàn phần còn lại.</span>
+                            </label>
+                        @endif
                         <button type="submit" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-medium px-4 py-2 rounded-lg text-sm cursor-pointer">Hủy đơn</button>
                     </form>
                 </details>

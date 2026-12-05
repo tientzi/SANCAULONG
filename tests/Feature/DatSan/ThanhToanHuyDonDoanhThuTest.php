@@ -62,6 +62,8 @@ class ThanhToanHuyDonDoanhThuTest extends TestCase
         $this->chuSan = $this->taoNguoiDung(VaiTro::OWNER);
         $this->coSo = $this->taoCoSo($this->chuSan);
         $this->staff = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $this->coSo->ma_co_so]);
+        $this->moCa($this->staff, $this->coSo);
+        $this->moCa($this->chuSan, $this->coSo);
         $this->khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
         $this->san = $this->taoSan($this->coSo);
         $this->taoBangGiaDayDu($this->san);
@@ -234,9 +236,10 @@ class ThanhToanHuyDonDoanhThuTest extends TestCase
             'ma_giao_dich' => 'FT999',
         ]);
         $this->assertSame(45000.0, $don->soTienDaTra(), 'Dòng tiền cọc vẫn được lưu.');
-        $this->assertSame(45000.0, $don->soTienPhaiHoan(), 'Đơn hủy thì tiền cọc phải hoàn cho khách.');
-        $this->assertSame(0.0, $this->doanhThuCoSo(), 'Tiền phải hoàn không tính doanh thu.');
-        $this->assertSame(45000.0, $this->doanhThu->tongPhaiHoan($this->coSo->ma_co_so));
+        $this->assertSame(45000.0, (float) $don->tien_giu_lai, 'Khách tự hủy sau khi đã cọc: sân giữ lại tiền cọc.');
+        $this->assertSame(0.0, $don->soTienPhaiHoan(), 'Tiền cọc bị giữ không phải hoàn.');
+        $this->assertSame(45000.0, $this->doanhThuCoSo(), 'Tiền cọc giữ lại được tính doanh thu.');
+        $this->assertSame(0.0, $this->doanhThu->tongPhaiHoan($this->coSo->ma_co_so));
         $this->assertSame(0, $km->fresh()->so_luong_da_dung);
 
         // Không ghi nhận thêm tiền cho đơn đã hủy
@@ -261,21 +264,18 @@ class ThanhToanHuyDonDoanhThuTest extends TestCase
         $this->phaiLoi(HuyDonKhongHopLeException::class, fn () => $this->huyDon->huy($don->fresh(), $this->khach, 'Hủy lần 2'));
     }
 
-    public function test_khach_khong_tu_huy_don_da_nhan_san_nhung_nhan_vien_huy_duoc(): void
+    public function test_khong_ai_huy_duoc_don_da_nhan_san(): void
     {
         $don = $this->datDon();
         $this->xacNhan->xacNhan($don, $this->staff, 100000, XacNhanThanhToanService::TIEN_MAT);
         DonDatSan::whereKey($don->ma_don_dat)->update(['trang_thai' => 'DA_NHAN_SAN']);
 
         $this->phaiLoi(HuyDonKhongHopLeException::class, fn () => $this->huyDon->huy($don->fresh(), $this->khach, 'Muốn hủy'));
+        $this->phaiLoi(HuyDonKhongHopLeException::class, fn () => $this->huyDon->huy($don->fresh(), $this->staff, 'Sân hỏng đèn'));
 
-        $staffKhac = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $this->taoCoSo($this->chuSan)->ma_co_so]);
-        $this->phaiLoi(HuyDonKhongHopLeException::class, fn () => $this->huyDon->huy($don->fresh(), $staffKhac, 'Sân hỏng đèn'));
-
-        $this->assertSame('DA_HUY', $this->huyDon->huy($don->fresh(), $this->staff, 'Sân hỏng đèn')->trang_thai);
-        $this->assertSame(100000.0, $don->fresh()->soTienDaTra(), 'Hủy không xóa dòng thanh toán.');
-        $this->assertSame(100000.0, $don->fresh()->soTienPhaiHoan());
-        $this->assertSame(0.0, $this->doanhThuCoSo());
+        $this->assertSame('DA_NHAN_SAN', $don->fresh()->trang_thai);
+        $this->assertSame(100000.0, $don->fresh()->soTienDaTra());
+        $this->assertSame(0.0, $don->fresh()->soTienPhaiHoan());
     }
 
     // ----------------------------- DOANH THU -----------------------------
@@ -286,6 +286,7 @@ class ThanhToanHuyDonDoanhThuTest extends TestCase
         $sanKhac = $this->taoSan($coSoKhac);
         $this->taoBangGiaDayDu($sanKhac);
         $staffKhac = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $coSoKhac->ma_co_so]);
+        $this->moCa($staffKhac, $coSoKhac);
 
         $this->xacNhan->xacNhan($this->datDon(), $this->staff, 100000, XacNhanThanhToanService::TIEN_MAT);
         $donKhac = $this->datSan->taoDonGiuCho($this->khach, [new KhungGioDat($sanKhac->ma_san, $this->ngay, '08:00', '09:00')]);

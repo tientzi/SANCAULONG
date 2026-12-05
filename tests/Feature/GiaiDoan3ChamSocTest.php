@@ -14,7 +14,6 @@ use App\Services\ChamSoc\DanhGiaVaHoTroService;
 use App\Services\ChamSoc\NhacLichService;
 use App\Services\ChamSoc\TichDiemService;
 use App\Services\DatSan\DatSanService;
-use App\Services\DatSan\HuyDonService;
 use App\Services\DatSan\KhungGioDat;
 use App\Services\DatSan\TrangThaiDonService;
 use App\Services\DatSan\XacNhanThanhToanService;
@@ -54,6 +53,8 @@ class GiaiDoan3ChamSocTest extends TestCase
         $this->owner = $this->taoNguoiDung(VaiTro::OWNER);
         $this->coSo = $this->taoCoSo($this->owner);
         $this->staff = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $this->coSo->ma_co_so]);
+        $this->moCa($this->staff, $this->coSo);
+        $this->moCa($this->owner, $this->coSo);
         $this->khach1 = $this->taoNguoiDung(VaiTro::CUSTOMER);
         $this->khach2 = $this->taoNguoiDung(VaiTro::CUSTOMER);
         $this->san = $this->taoSan($this->coSo);

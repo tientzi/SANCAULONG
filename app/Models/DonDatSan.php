@@ -48,6 +48,8 @@ class DonDatSan extends Model
         'tien_hang',
         'kieu_thanh_toan_dich_vu',
         'tong_thanh_toan',
+        'tien_giu_lai',
+        'thoi_gian_giu_lai',
         'trang_thai',
         'thoi_gian_het_han_giu_cho',
         'ghi_chu',
@@ -62,6 +64,8 @@ class DonDatSan extends Model
             'tien_dich_vu' => 'decimal:2',
             'tien_hang' => 'decimal:2',
             'tong_thanh_toan' => 'decimal:2',
+            'tien_giu_lai' => 'decimal:2',
+            'thoi_gian_giu_lai' => 'datetime',
             'thoi_gian_het_han_giu_cho' => 'datetime',
             'ky_lich_co_dinh' => 'date',
             'ngay_tao' => 'datetime',
@@ -131,6 +135,22 @@ class DonDatSan extends Model
         return round(max((float) $this->tien_san - (float) $this->tien_giam, 0), 2);
     }
 
+    /** Tiền sân khách phải trả (voucher giảm dịch vụ không trừ vào tiền sân). */
+    public function tienSanPhaiTra(): float
+    {
+        return $this->laGiamDichVu() ? round((float) $this->tien_san, 2) : $this->tienSanSauGiam();
+    }
+
+    /** Đơn đang dùng voucher giảm giá DỊCH VỤ (tien_giam là phần giảm trên tiền dịch vụ, không phải tiền sân). */
+    public function laGiamDichVu(): bool
+    {
+        if (! $this->ma_khuyen_mai) {
+            return false;
+        }
+
+        return ($this->khuyenMai?->pham_vi_ap_dung ?? KhuyenMai::PHAM_VI_SAN) === KhuyenMai::PHAM_VI_DICH_VU;
+    }
+
     /** Tính tổng cần thanh toán khớp ràng buộc DB: MAX(tien_san - tien_giam, 0) + tien_dich_vu + tien_hang. */
     public function tinhTongThanhToan(): float
     {
@@ -191,11 +211,15 @@ class DonDatSan extends Model
         return round((float) $this->hoanTiens()->sum('so_tien'), 2);
     }
 
-    /** Số tiền sân còn nợ khách (đơn hủy/hết hạn: toàn bộ đã thu - đã hoàn; đơn còn hiệu lực: phần trả dư - đã hoàn). */
+    /**
+     * Số tiền sân còn nợ khách:
+     *   - đơn hủy / hết hạn: đã thu - tiền cọc sân giữ lại (khách hủy sau khi cọc / không đến) - đã hoàn;
+     *   - đơn còn hiệu lực: phần trả dư - đã hoàn.
+     */
     public function soTienPhaiHoan(): float
     {
         if ($this->laDonPhaiHoanTien()) {
-            return round(max($this->soTienDaTra() - $this->soTienDaHoan(), 0), 2);
+            return round(max($this->soTienDaTra() - (float) $this->tien_giu_lai - $this->soTienDaHoan(), 0), 2);
         }
 
         return round(max($this->soTienDaTra() - (float) $this->tong_thanh_toan - $this->soTienDaHoan(), 0), 2);

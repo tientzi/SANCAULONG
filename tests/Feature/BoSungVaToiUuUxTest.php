@@ -96,6 +96,7 @@ class BoSungVaToiUuUxTest extends TestCase
         $owner = $this->taoNguoiDung(VaiTro::OWNER);
         $coSo = $this->taoCoSo($owner);
         $staff = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $coSo->ma_co_so]);
+        $this->moCa($staff, $coSo);
         $khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
 
         $sp = SanPham::create([

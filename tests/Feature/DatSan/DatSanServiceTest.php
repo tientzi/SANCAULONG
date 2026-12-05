@@ -421,7 +421,7 @@ class DatSanServiceTest extends TestCase
         ], null, null, $staff, DatSanService::GIU_CHO_DEN_GIO_CHOI);
 
         $this->assertSame($staff->ma_nguoi_dung, $don->ma_nhan_vien_tao);
-        $this->assertSame($this->ngay.' 17:00:00', $don->fresh()->thoi_gian_het_han_giu_cho->format('Y-m-d H:i:s'));
+        $this->assertSame($this->ngay.' 17:15:00', $don->fresh()->thoi_gian_het_han_giu_cho->format('Y-m-d H:i:s'), 'Giữ đến giờ chơi + 15 phút ân hạn.');
     }
 
     public function test_nhan_vien_dat_khach_dang_o_quay_giu_15_phut(): void
