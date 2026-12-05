@@ -107,7 +107,7 @@ class StoreKhuyenMaiRequest extends FormRequest
             ],
             'giam_toi_da' => ['nullable', 'numeric', 'min:0'],
             'don_hang_toi_thieu' => ['required', 'numeric', 'min:0'],
-            'ap_dung_cho' => ['required', 'in:TAT_CA,VANG_LAI,THANH_VIEN,CO_DINH'],
+            'ap_dung_cho' => ['required', 'in:TAT_CA,VANG_LAI,CO_DINH'],
             'tu_luc' => ['required', 'date_format:Y-m-d\TH:i'],
             'den_luc' => ['required', 'date_format:Y-m-d\TH:i', 'after:tu_luc'],
             'so_luong_toi_da' => ['nullable', 'integer', 'min:1'],

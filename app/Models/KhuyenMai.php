@@ -21,8 +21,6 @@ class KhuyenMai extends Model
 
     public const AP_DUNG_VANG_LAI = 'VANG_LAI';
 
-    public const AP_DUNG_THANH_VIEN = 'THANH_VIEN';
-
     public const AP_DUNG_CO_DINH = 'CO_DINH';
 
     public const PHAM_VI_SAN = 'SAN';
@@ -217,7 +215,6 @@ class KhuyenMai extends Model
         $doiTuongMap = [
             self::AP_DUNG_TAT_CA => 'áp dụng cho mọi loại khách',
             self::AP_DUNG_VANG_LAI => 'chỉ áp dụng cho khách vãng lai',
-            self::AP_DUNG_THANH_VIEN => 'chỉ áp dụng cho khách hàng thành viên',
             self::AP_DUNG_CO_DINH => 'chỉ áp dụng cho khách đặt lịch cố định',
         ];
         $parts[] = $doiTuongMap[$this->ap_dung_cho] ?? 'áp dụng cho mọi loại khách';

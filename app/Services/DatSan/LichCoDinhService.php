@@ -30,7 +30,7 @@ class LichCoDinhService
     public const SO_NGAY_GIA_HAN_TRUOC = 7;
 
     /** Mức giảm mặc định cho lịch cố định khi cơ sở chưa cấu hình riêng (10%). */
-    public const TY_LE_GIAM_THANH_VIEN = 0.10;
+    public const TY_LE_GIAM_MAC_DINH = 0.10;
 
     public function __construct(
         private DatSanService $datSan,
@@ -168,7 +168,7 @@ class LichCoDinhService
         }
 
         $san->loadMissing('coSo');
-        $phanTramGiam = $san->coSo?->phanTramGiamCoDinh() ?? (self::TY_LE_GIAM_THANH_VIEN * 100);
+        $phanTramGiam = $san->coSo?->phanTramGiamCoDinh() ?? (self::TY_LE_GIAM_MAC_DINH * 100);
         $tyLeGiam = round($phanTramGiam / 100, 4);
         $nhanGiam = rtrim(rtrim(number_format($phanTramGiam, 2, '.', ''), '0'), '.');
 
@@ -354,7 +354,7 @@ class LichCoDinhService
     private function taoDonThang(LichDatCoDinh $lich, San $san, NguoiDung $khach, Carbon $ky, array $ngays, Carbon $hanGiuCho, ?NguoiDung $nhanVien, ?string $maCodeKhuyenMai): array
     {
         $san->loadMissing('coSo');
-        $tyLeGiamCoSo = $san->coSo?->tyLeGiamCoDinh() ?? self::TY_LE_GIAM_THANH_VIEN;
+        $tyLeGiamCoSo = $san->coSo?->tyLeGiamCoDinh() ?? self::TY_LE_GIAM_MAC_DINH;
 
         return $this->datSan->taoDonThangLichCoDinh(
             $khach,

@@ -336,7 +336,7 @@ class DatSanServiceTest extends TestCase
             $this->taoKhuyenMai($this->coSo, ['tu_luc' => now()->addDay(), 'den_luc' => now()->addMonth()]),
             $this->taoKhuyenMai($this->coSo, ['so_luong_toi_da' => 1, 'so_luong_da_dung' => 1]),
             $this->taoKhuyenMai($this->coSo, ['don_hang_toi_thieu' => 100000]),
-            $this->taoKhuyenMai($this->coSo, ['ap_dung_cho' => 'THANH_VIEN']),
+            $this->taoKhuyenMai($this->coSo, ['ap_dung_cho' => 'CO_DINH']),
         ];
 
         foreach ($cacMa as $km) {

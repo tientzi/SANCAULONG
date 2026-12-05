@@ -203,7 +203,6 @@
                 >
                     <option value="TAT_CA" {{ old('ap_dung_cho', 'TAT_CA') === 'TAT_CA' ? 'selected' : '' }}>Mọi loại khách hàng</option>
                     <option value="VANG_LAI" {{ old('ap_dung_cho') === 'VANG_LAI' ? 'selected' : '' }}>Khách vãng lai</option>
-                    <option value="THANH_VIEN" {{ old('ap_dung_cho') === 'THANH_VIEN' ? 'selected' : '' }}>Khách hàng thành viên</option>
                     <option value="CO_DINH" {{ old('ap_dung_cho') === 'CO_DINH' ? 'selected' : '' }}>Khách đặt lịch cố định</option>
                 </select>
                 @error('ap_dung_cho')

@@ -22,7 +22,6 @@ class ThanhToan extends Model
 
     protected $fillable = [
         'ma_don_dat',
-        'ma_dang_ky_thanh_vien',
         'ma_lich_co_dinh',
         'ma_don_ban',
         'phuong_thuc',

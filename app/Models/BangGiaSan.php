@@ -50,7 +50,6 @@ class BangGiaSan extends Model
     public const LOAI_NGAY_LE = 'NGAY_LE';
 
     public const LOAI_KHACH_VANG_LAI = 'VANG_LAI';
-    public const LOAI_KHACH_THANH_VIEN = 'THANH_VIEN';
     public const LOAI_KHACH_CO_DINH = 'CO_DINH';
 
     public const DANH_SACH_LOAI_NGAY = [
@@ -61,7 +60,6 @@ class BangGiaSan extends Model
 
     public const DANH_SACH_LOAI_KHACH = [
         self::LOAI_KHACH_VANG_LAI => 'Vãng lai',
-        self::LOAI_KHACH_THANH_VIEN => 'Thành viên',
         self::LOAI_KHACH_CO_DINH => 'Cố định',
     ];
 

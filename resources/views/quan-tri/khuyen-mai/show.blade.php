@@ -138,8 +138,6 @@
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-800">Mọi đối tượng</span>
                         @elseif($khuyenMai->ap_dung_cho === 'VANG_LAI')
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">Khách vãng lai</span>
-                        @elseif($khuyenMai->ap_dung_cho === 'THANH_VIEN')
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-800 border border-blue-200">Khách thành viên</span>
                         @elseif($khuyenMai->ap_dung_cho === 'CO_DINH')
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-purple-50 text-purple-800 border border-purple-200">Khách cố định</span>
                         @else

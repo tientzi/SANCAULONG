@@ -37,7 +37,6 @@ class LichDatCoDinh extends Model
 
     protected $fillable = [
         'ma_khach_hang',
-        'ma_dang_ky_thanh_vien',
         'ma_san',
         'cac_thu',
         'gio_bat_dau',

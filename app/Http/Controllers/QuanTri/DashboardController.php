@@ -3,9 +3,7 @@
 namespace App\Http\Controllers\QuanTri;
 
 use App\Http\Controllers\Controller;
-use App\Models\BangGiaSan;
 use App\Models\CaThuNgan;
-use App\Models\DichVu;
 use App\Models\DonDatSan;
 use App\Models\NguoiDung;
 use App\Models\San;
@@ -183,84 +181,6 @@ class DashboardController extends Controller
             $viecCanXuLy = $donGiuCho->concat($donCanHoan)->concat($donCheckInHoacChot)->take(6);
         }
 
-        // Checklist thiết lập 4 bước cho ADMIN / OWNER
-        $checklistThietLap = null;
-        if ($user->coQuyen('co_so.quan_ly')) {
-            $coSoDauTien = $coSos->first();
-            $maSanCoGia = empty($maSans)
-                ? []
-                : BangGiaSan::whereIn('ma_san', $maSans)
-                    ->where('dang_hoat_dong', true)
-                    ->distinct()
-                    ->pluck('ma_san')
-                    ->map(fn ($id) => (int) $id)
-                    ->all();
-
-            $sanThieuGia = $sansHoatDong->first(fn ($s) => ! in_array((int) $s->ma_san, $maSanCoGia, true));
-            $soSanThieuGia = $sansHoatDong->filter(fn ($s) => ! in_array((int) $s->ma_san, $maSanCoGia, true))->count();
-
-            $soDichVu = empty($maCoSos)
-                ? 0
-                : DichVu::whereIn('ma_co_so', $maCoSos)->where('dang_hoat_dong', true)->count();
-
-            $cacBuoc = [
-                [
-                    'so' => 1,
-                    'tieu_de' => 'Tạo cơ sở sân',
-                    'hoan_thanh' => $coSos->isNotEmpty(),
-                    'mo_ta' => $coSos->isNotEmpty()
-                        ? "Đã có {$coSos->count()} cơ sở đang hoạt động"
-                        : 'Chưa có cơ sở nào đang hoạt động',
-                    'url' => $coSoDauTien ? route('quan-tri.co-so.show', $coSoDauTien) : route('quan-tri.co-so.create'),
-                    'nhan_nut' => $coSoDauTien ? 'Xem cơ sở' : '+ Tạo cơ sở',
-                ],
-                [
-                    'so' => 2,
-                    'tieu_de' => 'Thêm sân cầu lông',
-                    'hoan_thanh' => $sansHoatDong->isNotEmpty(),
-                    'mo_ta' => $sansHoatDong->isNotEmpty()
-                        ? "Đã có {$sansHoatDong->count()} sân hoạt động"
-                        : 'Cần tạo ít nhất 1 sân trong cơ sở',
-                    'url' => $coSoDauTien ? route('quan-tri.san.index', $coSoDauTien) : route('quan-tri.co-so.index'),
-                    'nhan_nut' => $sansHoatDong->isNotEmpty() ? 'Quản lý sân' : '+ Thêm sân',
-                ],
-                [
-                    'so' => 3,
-                    'tieu_de' => 'Cấu hình bảng giá sân',
-                    'hoan_thanh' => $sansHoatDong->isNotEmpty() && $soSanThieuGia === 0,
-                    'mo_ta' => $sansHoatDong->isEmpty()
-                        ? 'Hoàn thành bước 2 trước khi tạo bảng giá'
-                        : ($soSanThieuGia === 0
-                            ? 'Tất cả sân đều đã có bảng giá hiệu lực'
-                            : "Còn {$soSanThieuGia} sân chưa có bảng giá (khách sẽ không đặt được)"),
-                    'url' => $sanThieuGia
-                        ? route('quan-tri.bang-gia.index', [$sanThieuGia->ma_co_so, $sanThieuGia->ma_san])
-                        : ($sansHoatDong->first()
-                            ? route('quan-tri.bang-gia.index', [$sansHoatDong->first()->ma_co_so, $sansHoatDong->first()->ma_san])
-                            : route('quan-tri.co-so.index')),
-                    'nhan_nut' => $soSanThieuGia > 0 ? 'Thiết lập giá ngay' : 'Xem bảng giá',
-                ],
-                [
-                    'so' => 4,
-                    'tieu_de' => 'Thiết lập dịch vụ đi kèm',
-                    'hoan_thanh' => $soDichVu > 0,
-                    'mo_ta' => $soDichVu > 0
-                        ? "Đã có {$soDichVu} dịch vụ (thuê vợt, cầu, nước...)"
-                        : 'Thêm dịch vụ đi kèm để khách chọn ngay khi đặt sân',
-                    'url' => route('quan-tri.dich-vu.index'),
-                    'nhan_nut' => $soDichVu > 0 ? 'Quản lý dịch vụ' : '+ Thêm dịch vụ',
-                ],
-            ];
-
-            $soBuocXong = collect($cacBuoc)->where('hoan_thanh', true)->count();
-            $checklistThietLap = [
-                'cac_buoc' => $cacBuoc,
-                'so_xong' => $soBuocXong,
-                'tong' => count($cacBuoc),
-                'da_san_sang' => $soBuocXong === count($cacBuoc),
-            ];
-        }
-
         return view('quan-tri.dashboard', compact(
             'coSos',
             'sansHoatDong',
@@ -272,7 +192,6 @@ class DashboardController extends Controller
             'doanhThuHomNay',
             'caDangMo',
             'viecCanXuLy',
-            'checklistThietLap',
             'homNay',
         ));
     }

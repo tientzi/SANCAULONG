@@ -17,5 +17,5 @@ app_port: 7860
 - Đăng nhập tài khoản thường và **Đăng nhập bằng Google (Firebase Auth RS256)**.
 - QR Check-in nhận sân tại quầy, xuất hóa đơn PDF và báo cáo doanh thu PDF / Excel (`.xlsx`) / CSV.
 - Quản lý Kho hàng, Nhà cung cấp, Bán hàng POS (bán lẻ tích điểm & gộp vào đơn sân) và Ca tiền mặt.
-- Danh sách chờ (Waitlist), Thông báo trong app, Tích điểm đổi thưởng (Loyalty), Đánh giá sân & Phiếu hỗ trợ.
+- Thông báo trong app, Khuyến mãi & Tích điểm đổi thưởng (Loyalty), Lịch cố định giảm giá cấu hình theo cơ sở, Đánh giá sân & Phiếu hỗ trợ.
 - Phân quyền động RBAC (21 quyền), nhân sự đa chi nhánh, Nhật ký kiểm toán (Audit Log) và Sao lưu/Khôi phục CSDL mã hóa AES-256.

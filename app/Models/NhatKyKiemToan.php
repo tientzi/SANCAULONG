@@ -68,8 +68,6 @@ class NhatKyKiemToan extends Model
 
     public const BANG_GIA_DOI_TRANG_THAI = 'BANG_GIA_DOI_TRANG_THAI';
 
-    public const THANH_VIEN_XAC_NHAN = 'THANH_VIEN_XAC_NHAN';
-
     public const NHAN_VIEN_THEM = 'NHAN_VIEN_THEM';
 
     public const NHAN_VIEN_SUA = 'NHAN_VIEN_SUA';

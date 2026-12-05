@@ -157,7 +157,7 @@ class DongGiaCoSoService
 
             $rows = [];
             $loaiNgays = ['NGAY_THUONG', 'CUOI_TUAN', 'NGAY_LE'];
-            $loaiKhachs = ['VANG_LAI', 'THANH_VIEN', 'CO_DINH'];
+            $loaiKhachs = ['VANG_LAI', 'CO_DINH'];
 
             foreach ($maSans as $maSan) {
                 foreach ($loaiNgays as $loaiNgay) {
@@ -224,7 +224,7 @@ class DongGiaCoSoService
 
         $rows = [];
         foreach (['NGAY_THUONG', 'CUOI_TUAN', 'NGAY_LE'] as $loaiNgay) {
-            foreach (['VANG_LAI', 'THANH_VIEN', 'CO_DINH'] as $loaiKhach) {
+            foreach (['VANG_LAI', 'CO_DINH'] as $loaiKhach) {
                 $apGiaLe = $loaiNgay === 'NGAY_LE' && $loaiKhach !== 'CO_DINH';
 
                 $rows[] = [

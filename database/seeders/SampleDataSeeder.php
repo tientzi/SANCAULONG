@@ -205,23 +205,20 @@ class SampleDataSeeder extends Seeder
 
         // 4. Bảng giá sân cho cả 4 sân:
         // Đủ 3 loại ngày: NGAY_THUONG, CUOI_TUAN, NGAY_LE
-        // Đủ 3 loại khách: VANG_LAI, THANH_VIEN, CO_DINH (giá CO_DINH = THANH_VIEN)
+        // Đủ 2 loại khách: VANG_LAI, CO_DINH
         // 2 khung giờ phủ kín từ 05:00:00 -> 22:00:00
         // Khóa updateOrCreate gồm: ma_san + loai_ngay + loai_khach + gio_bat_dau
         $giaConfig = [
             'NGAY_THUONG' => [
                 'VANG_LAI' => ['05:00:00_16:00:00' => 60000, '16:00:00_22:00:00' => 80000],
-                'THANH_VIEN' => ['05:00:00_16:00:00' => 60000, '16:00:00_22:00:00' => 80000],
                 'CO_DINH' => ['05:00:00_16:00:00' => 60000, '16:00:00_22:00:00' => 80000],
             ],
             'CUOI_TUAN' => [
                 'VANG_LAI' => ['05:00:00_16:00:00' => 60000, '16:00:00_22:00:00' => 80000],
-                'THANH_VIEN' => ['05:00:00_16:00:00' => 60000, '16:00:00_22:00:00' => 80000],
                 'CO_DINH' => ['05:00:00_16:00:00' => 60000, '16:00:00_22:00:00' => 80000],
             ],
             'NGAY_LE' => [
                 'VANG_LAI' => ['05:00:00_16:00:00' => 72000, '16:00:00_22:00:00' => 96000],
-                'THANH_VIEN' => ['05:00:00_16:00:00' => 72000, '16:00:00_22:00:00' => 96000],
                 'CO_DINH' => ['05:00:00_16:00:00' => 60000, '16:00:00_22:00:00' => 80000],
             ],
         ];
