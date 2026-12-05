@@ -11,6 +11,7 @@ use App\Models\CoSoSan;
 use App\Models\NguoiDung;
 use App\Models\NhatKyKiemToan;
 use App\Models\San;
+use App\Services\DongGiaCoSoService;
 use App\Services\KiemTraDoPhuGia;
 use App\Services\NhatKyService;
 use Illuminate\Database\QueryException;
@@ -28,7 +29,7 @@ class BangGiaController extends Controller
      * Sắp xếp theo gio_bat_dau, sau đó gio_ket_thuc.
      * Nhóm qua Collection: loai_ngay -> loai_khach.
      */
-    public function index(Request $request, CoSoSan $coSo, San $san, KiemTraDoPhuGia $kiemTraDoPhuGia): View
+    public function index(Request $request, CoSoSan $coSo, San $san, KiemTraDoPhuGia $kiemTraDoPhuGia, DongGiaCoSoService $dongGiaService): View
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
@@ -53,6 +54,8 @@ class BangGiaController extends Controller
 
         $danhSachLoaiNgay = BangGiaSan::DANH_SACH_LOAI_NGAY;
         $danhSachLoaiKhach = BangGiaSan::DANH_SACH_LOAI_KHACH;
+        $dongGiaHienTai = $dongGiaService->layDongGiaHienTai($coSo);
+        $danhSachMocCaoDiem = $dongGiaService->danhSachMocCaoDiem($coSo);
 
         return view('quan-tri.bang-gia.index', compact(
             'coSo',
@@ -61,7 +64,9 @@ class BangGiaController extends Controller
             'bangGiaNhom',
             'danhSachLoaiNgay',
             'danhSachLoaiKhach',
-            'canhBaoDoPhu'
+            'canhBaoDoPhu',
+            'dongGiaHienTai',
+            'danhSachMocCaoDiem'
         ));
     }
 

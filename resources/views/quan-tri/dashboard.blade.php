@@ -83,61 +83,7 @@
         </div>
     </div>
 
-    <!-- Mạch 1: Checklist thiết lập cơ sở 4 bước cho Chủ sân / Admin -->
-    @if ($checklistThietLap)
-        @if ($checklistThietLap['da_san_sang'])
-            <details class="bg-emerald-50/70 border border-emerald-200 rounded-2xl px-5 py-3.5 shadow-sm">
-                <summary class="cursor-pointer flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-emerald-900">
-                    <span class="inline-flex items-center gap-2">
-                        <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs inline-flex items-center justify-center">✓</span>
-                        Hệ thống sân đã sẵn sàng nhận đặt sân ({{ $checklistThietLap['so_xong'] }}/{{ $checklistThietLap['tong'] }} bước thiết lập)
-                    </span>
-                    <span class="text-xs font-normal text-emerald-700 underline">Xem lối tắt thiết lập</span>
-                </summary>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4 pt-3 border-t border-emerald-200/70">
-                    @foreach ($checklistThietLap['cac_buoc'] as $buoc)
-                        <a href="{{ $buoc['url'] }}" class="p-3 rounded-xl bg-white border border-emerald-200 hover:border-emerald-400 transition block">
-                            <div class="flex items-center justify-between text-xs font-bold text-emerald-700">
-                                <span>Bước {{ $buoc['so'] }}</span>
-                                <span>✓ Xong</span>
-                            </div>
-                            <div class="font-semibold text-gray-900 text-sm mt-1">{{ $buoc['tieu_de'] }}</div>
-                            <div class="text-xs text-gray-500 mt-0.5">{{ $buoc['mo_ta'] }}</div>
-                        </a>
-                    @endforeach
-                </div>
-            </details>
-        @else
-            <div class="bg-white border-2 border-amber-300 rounded-2xl p-5 shadow-sm space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <h3 class="font-bold text-gray-900 text-base">Hướng dẫn thiết lập cơ sở lần đầu ({{ $checklistThietLap['so_xong'] }}/{{ $checklistThietLap['tong'] }} bước)</h3>
-                        <p class="text-xs text-gray-500 mt-0.5">Hoàn thành đủ theo thứ tự 1 → 4 để khách hàng có thể xem lịch và đặt sân trơn tru.</p>
-                    </div>
-                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Cần hoàn tất</span>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    @foreach ($checklistThietLap['cac_buoc'] as $buoc)
-                        <div class="p-3.5 rounded-xl border {{ $buoc['hoan_thanh'] ? 'border-emerald-200 bg-emerald-50/50' : 'border-amber-200 bg-amber-50/40' }} flex flex-col justify-between gap-3">
-                            <div>
-                                <div class="flex items-center justify-between text-xs font-bold {{ $buoc['hoan_thanh'] ? 'text-emerald-700' : 'text-amber-700' }}">
-                                    <span>Bước {{ $buoc['so'] }}</span>
-                                    <span>{{ $buoc['hoan_thanh'] ? '✓ Đã xong' : '● Cần làm' }}</span>
-                                </div>
-                                <div class="font-semibold text-gray-900 text-sm mt-1">{{ $buoc['tieu_de'] }}</div>
-                                <div class="text-xs text-gray-600 mt-0.5">{{ $buoc['mo_ta'] }}</div>
-                            </div>
-                            <a href="{{ $buoc['url'] }}" class="inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-semibold {{ $buoc['hoan_thanh'] ? 'bg-white border border-emerald-300 text-emerald-700 hover:bg-emerald-50' : 'bg-amber-600 hover:bg-amber-700 text-white' }} transition">
-                                {{ $buoc['nhan_nut'] }} &rarr;
-                            </a>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        @endif
-    @endif
-
-    <!-- Mạch 2: Danh sách việc cần xử lý ngay (Action Queue) -->
+    <!-- Danh sách việc cần xử lý ngay -->
     @if (Auth::user()->coQuyen('don.xem'))
         <div class="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
@@ -158,17 +104,23 @@
                     @foreach ($viecCanXuLy as $item)
                         @php
                             $don = $item['don'];
+                            $tomTatCd = $don->tomTatLichCoDinh();
                             $ctDau = $don->chiTietDatSans->sortBy([['ngay_choi', 'asc'], ['gio_bat_dau', 'asc']])->first();
                         @endphp
                         <div class="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-gray-50/70 transition">
                             <div class="space-y-1 min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <a href="{{ route('quan-tri.don-dat-san.show', $don) }}" class="font-mono font-bold text-sm text-emerald-700 hover:underline">{{ $don->ma_don_code }}</a>
+                                    @if ($tomTatCd)
+                                        <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-semibold">Lịch cố định</span>
+                                    @endif
                                     <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $item['mau'] }}">{{ $item['nhan'] }}</span>
                                     <span class="text-xs text-gray-700 font-medium">{{ $don->khachHang?->ho_ten }} ({{ $don->khachHang?->so_dien_thoai }})</span>
                                 </div>
                                 <div class="text-xs text-gray-500">
-                                    @if ($ctDau)
+                                    @if ($tomTatCd)
+                                        {{ $tomTatCd['ten_san'] }} · {{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }} · {{ $tomTatCd['tu_ngay']->format('d/m/Y') }} – {{ $tomTatCd['den_ngay']->format('d/m/Y') }} ·
+                                    @elseif ($ctDau)
                                         {{ $ctDau->san?->ten_san }} · {{ $ctDau->ngay_choi?->format('d/m') }} {{ substr($ctDau->gio_bat_dau, 0, 5) }}–{{ substr($ctDau->gio_ket_thuc, 0, 5) }} ·
                                     @endif
                                     <span>{{ $item['goi_y'] }}</span>

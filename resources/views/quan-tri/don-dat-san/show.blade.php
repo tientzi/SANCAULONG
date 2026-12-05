@@ -28,46 +28,45 @@
         </a>
     </div>
 
-    @if ($don->ma_lich_co_dinh)
-        <div class="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800">
-            Đơn tháng <strong>{{ $don->ky_lich_co_dinh?->format('m/Y') }}</strong> của lịch đặt cố định hàng tuần (giá cố định). Đóng tiền tháng này để giữ sân; đơn tháng sau được tạo trước khi hết tháng.
+    @if ($tomTatCd = $don->tomTatLichCoDinh())
+        <div class="rounded-lg border border-purple-200 bg-purple-50 px-4 py-3 text-sm text-purple-900">
+            <strong>Lịch cố định:</strong> {{ $tomTatCd['ten_san'] }} · Khung giờ <strong class="font-mono">{{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}</strong> · Từ <strong>{{ $tomTatCd['tu_ngay']->format('d/m/Y') }}</strong> đến <strong>{{ $tomTatCd['den_ngay']->format('d/m/Y') }}</strong> ({{ $tomTatCd['so_buoi'] }} buổi — đồng giá ngày thường cả dịp lễ, giảm 10%).
         </div>
     @endif
 
-
-    {{-- Banner "Hành động tiếp theo đề xuất" giúp nhân viên mới xử lý đúng thứ tự --}}
+    {{-- Trạng thái hiện tại của đơn --}}
     @if ($don->trang_thai === 'GIU_CHO' && $quaHan)
         <div class="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
             Đơn đã quá hạn giữ chỗ ({{ $don->thoi_gian_het_han_giu_cho->format('H:i d/m/Y') }}) và sẽ được hệ thống trả sân. Không ghi nhận tiền cho đơn này — nếu khách vẫn muốn chơi, hãy tạo đơn mới.
         </div>
     @elseif ($don->trang_thai === 'GIU_CHO')
-        <div class="rounded-xl border-2 border-amber-300 bg-amber-50 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="rounded-xl border border-amber-200 bg-amber-50 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="text-sm text-amber-900">
-                <div class="font-bold">Hành động tiếp theo: Bước 2 — Xác nhận thu tiền / đặt cọc</div>
-                <p class="text-xs text-amber-800 mt-0.5">Đang giữ chỗ đến <strong>{{ $don->thoi_gian_het_han_giu_cho->format('H:i d/m/Y') }}</strong>. Cọc tối thiểu lần đầu: <strong>{{ $tien($cocToiThieu) }}</strong>. Ghi nhận tiền sẽ chốt đơn và không còn bị hết hạn.</p>
+                <div class="font-semibold">Đang chờ xác nhận thanh toán / đặt cọc</div>
+                <p class="text-xs text-amber-800 mt-0.5">Giữ chỗ đến <strong>{{ $don->thoi_gian_het_han_giu_cho->format('H:i d/m/Y') }}</strong> · Cọc tối thiểu: <strong>{{ $tien($cocToiThieu) }}</strong>.</p>
             </div>
-            <a href="#khung-thu-tien" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 transition">Đi tới thu tiền &darr;</a>
+            <a href="#khung-thu-tien" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 transition">Thu tiền &darr;</a>
         </div>
     @elseif ($don->trang_thai === 'DA_XAC_NHAN')
-        <div class="rounded-xl border-2 border-emerald-300 bg-emerald-50 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="text-sm text-emerald-900">
-                <div class="font-bold">Hành động tiếp theo: Bước 3 — Xác nhận khách nhận sân (Check-in)</div>
-                <p class="text-xs text-emerald-700 mt-0.5">Khi khách đến sân vào đúng ngày chơi, bấm <strong>Khách đã nhận sân</strong> (hoặc quét mã QR Check-in của khách).</p>
+                <div class="font-semibold">Đã xác nhận — Chờ khách nhận sân</div>
+                <p class="text-xs text-emerald-700 mt-0.5">Khi khách đến đúng ngày chơi, xác nhận nhận sân hoặc quét QR Check-in.</p>
             </div>
-            <a href="#khung-van-hanh" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 transition">Nhận sân ngay &darr;</a>
+            <a href="#khung-van-hanh" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 transition">Nhận sân &darr;</a>
         </div>
     @elseif ($don->trang_thai === 'DA_NHAN_SAN')
-        <div class="rounded-xl border-2 border-indigo-300 bg-indigo-50 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="rounded-xl border border-indigo-200 bg-indigo-50 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="text-sm text-indigo-900">
-                <div class="font-bold">Hành động tiếp theo: Bước 4 — {{ $conLai > 0 ? 'Thu phần còn lại ('.$tien($conLai).') & Chốt hoàn thành' : 'Đã thu đủ tiền — Bấm Hoàn thành đơn' }}</div>
-                <p class="text-xs text-indigo-700 mt-0.5">Kiểm tra dịch vụ/hàng POS phát sinh trong buổi chơi, thu đủ số tiền còn lại rồi bấm Hoàn thành để cộng điểm cho khách.</p>
+                <div class="font-semibold">{{ $conLai > 0 ? 'Đang chơi — Còn phải thu '.$tien($conLai) : 'Đang chơi — Đã thanh toán đủ' }}</div>
+                <p class="text-xs text-indigo-700 mt-0.5">Kiểm tra dịch vụ/hàng POS phát sinh và bấm Hoàn thành khi khách kết thúc.</p>
             </div>
-            <a href="{{ $conLai > 0 ? '#khung-thu-tien' : '#khung-van-hanh' }}" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 transition">{{ $conLai > 0 ? 'Thu phần còn lại ↓' : 'Hoàn thành đơn ↓' }}</a>
+            <a href="{{ $conLai > 0 ? '#khung-thu-tien' : '#khung-van-hanh' }}" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 transition">{{ $conLai > 0 ? 'Thu phần còn lại ↓' : 'Hoàn thành ↓' }}</a>
         </div>
     @elseif ($phaiHoan > 0)
-        <div class="rounded-xl border-2 border-rose-300 bg-rose-50 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="rounded-xl border border-rose-200 bg-rose-50 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="text-sm text-rose-900">
-                <div class="font-bold">Cần xử lý: Hoàn tiền {{ $tien($phaiHoan) }} cho khách</div>
+                <div class="font-semibold">Cần hoàn tiền {{ $tien($phaiHoan) }} cho khách</div>
                 <p class="text-xs text-rose-700 mt-0.5">Chuyển khoản lại khoản tiền khách đã trả rồi ghi nhận biên lai hoàn tiền bên dưới.</p>
             </div>
             <a href="#khung-hoan-tien" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shrink-0 transition">Ghi nhận hoàn tiền &darr;</a>
@@ -76,38 +75,99 @@
 
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div class="xl:col-span-2 space-y-6">
-            <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                <table class="w-full text-sm">
-                    <thead class="bg-gray-50 text-gray-600 text-xs uppercase">
-                        <tr>
-                            <th class="px-4 py-2.5 text-left">Sân</th>
-                            <th class="px-4 py-2.5 text-left">Ngày</th>
-                            <th class="px-4 py-2.5 text-left">Giờ</th>
-                            <th class="px-4 py-2.5 text-left">Trạng thái</th>
-                            <th class="px-4 py-2.5 text-right">Tiền sân</th>
-                            <th class="px-4 py-2.5 text-right">Thao tác</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        @foreach ($don->chiTietDatSans->sortBy([['ngay_choi', 'asc'], ['gio_bat_dau', 'asc']]) as $ct)
+            @php
+                $dsChiTietSapXep = $don->chiTietDatSans->sortBy([['ngay_choi', 'asc'], ['gio_bat_dau', 'asc']]);
+            @endphp
+            @if ($tomTatCd && $dsChiTietSapXep->count() > 1)
+                <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                    <div class="p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-semibold text-xs">Lịch cố định</span>
+                                <span class="font-semibold text-gray-900">{{ $tomTatCd['ten_san'] }}</span>
+                                <span class="font-mono text-gray-700">{{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}</span>
+                            </div>
+                            <div class="text-xs text-gray-600">
+                                Ngày bắt đầu: <strong>{{ $tomTatCd['tu_ngay']->format('d/m/Y') }}</strong> · Ngày kết thúc: <strong>{{ $tomTatCd['den_ngay']->format('d/m/Y') }}</strong> ({{ $tomTatCd['so_buoi'] }} buổi)
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs text-gray-500">Tổng tiền sân gốc</div>
+                            <div class="font-bold text-gray-900">{{ $tien($don->tien_san) }}</div>
+                        </div>
+                    </div>
+                    <details class="border-t border-gray-100">
+                        <summary class="px-4 py-2.5 bg-gray-50 text-xs font-medium text-gray-600 cursor-pointer hover:bg-gray-100">
+                            Xem danh sách chi tiết {{ $tomTatCd['so_buoi'] }} buổi (để đổi lịch từng buổi nếu cần)
+                        </summary>
+                        <div class="overflow-x-auto max-h-72 overflow-y-auto">
+                            <table class="w-full text-xs">
+                                <thead class="bg-gray-50 text-gray-600 uppercase sticky top-0">
+                                    <tr>
+                                        <th class="px-4 py-2 text-left">Sân</th>
+                                        <th class="px-4 py-2 text-left">Ngày</th>
+                                        <th class="px-4 py-2 text-left">Giờ</th>
+                                        <th class="px-4 py-2 text-left">Trạng thái</th>
+                                        <th class="px-4 py-2 text-right">Tiền sân</th>
+                                        <th class="px-4 py-2 text-right">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100">
+                                    @foreach ($dsChiTietSapXep as $ct)
+                                        <tr>
+                                            <td class="px-4 py-2">{{ $ct->san->ten_san }}</td>
+                                            <td class="px-4 py-2">{{ $ct->ngay_choi->format('d/m/Y') }}</td>
+                                            <td class="px-4 py-2 font-mono">{{ substr($ct->gio_bat_dau, 0, 5) }}–{{ substr($ct->gio_ket_thuc, 0, 5) }}</td>
+                                            <td class="px-4 py-2">{{ $ct->trang_thai }}</td>
+                                            <td class="px-4 py-2 text-right">{{ $tien($ct->tien_san) }}</td>
+                                            <td class="px-4 py-2 text-right">
+                                                @if ($doiLichService->coTheDoi($don, $ct, Auth::user()))
+                                                    <a href="{{ route('quan-tri.don-dat-san.doi-lich.form', [$don, $ct]) }}" class="font-semibold text-emerald-700 hover:underline">Đổi lịch</a>
+                                                @else
+                                                    <span class="text-gray-400">—</span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                </div>
+            @else
+                <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50 text-gray-600 text-xs uppercase">
                             <tr>
-                                <td class="px-4 py-2.5">{{ $ct->san->ten_san }}</td>
-                                <td class="px-4 py-2.5">{{ $ct->ngay_choi->format('d/m/Y') }}</td>
-                                <td class="px-4 py-2.5 font-mono">{{ substr($ct->gio_bat_dau, 0, 5) }}–{{ substr($ct->gio_ket_thuc, 0, 5) }}</td>
-                                <td class="px-4 py-2.5 text-xs">{{ $ct->trang_thai }}</td>
-                                <td class="px-4 py-2.5 text-right">{{ $tien($ct->tien_san) }}</td>
-                                <td class="px-4 py-2.5 text-right">
-                                    @if ($doiLichService->coTheDoi($don, $ct, Auth::user()))
-                                        <a href="{{ route('quan-tri.don-dat-san.doi-lich.form', [$don, $ct]) }}" class="text-xs font-semibold text-emerald-700 hover:underline">Đổi lịch</a>
-                                    @else
-                                        <span class="text-xs text-gray-400">—</span>
-                                    @endif
-                                </td>
+                                <th class="px-4 py-2.5 text-left">Sân</th>
+                                <th class="px-4 py-2.5 text-left">Ngày</th>
+                                <th class="px-4 py-2.5 text-left">Giờ</th>
+                                <th class="px-4 py-2.5 text-left">Trạng thái</th>
+                                <th class="px-4 py-2.5 text-right">Tiền sân</th>
+                                <th class="px-4 py-2.5 text-right">Thao tác</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @foreach ($dsChiTietSapXep as $ct)
+                                <tr>
+                                    <td class="px-4 py-2.5">{{ $ct->san->ten_san }}</td>
+                                    <td class="px-4 py-2.5">{{ $ct->ngay_choi->format('d/m/Y') }}</td>
+                                    <td class="px-4 py-2.5 font-mono">{{ substr($ct->gio_bat_dau, 0, 5) }}–{{ substr($ct->gio_ket_thuc, 0, 5) }}</td>
+                                    <td class="px-4 py-2.5 text-xs">{{ $ct->trang_thai }}</td>
+                                    <td class="px-4 py-2.5 text-right">{{ $tien($ct->tien_san) }}</td>
+                                    <td class="px-4 py-2.5 text-right">
+                                        @if ($doiLichService->coTheDoi($don, $ct, Auth::user()))
+                                            <a href="{{ route('quan-tri.don-dat-san.doi-lich.form', [$don, $ct]) }}" class="text-xs font-semibold text-emerald-700 hover:underline">Đổi lịch</a>
+                                        @else
+                                            <span class="text-xs text-gray-400">—</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
 
             {{-- Dịch vụ đi kèm & thêm phát sinh --}}
             @php

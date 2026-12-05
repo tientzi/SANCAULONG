@@ -51,6 +51,13 @@
         </div>
     </div>
 
+    {{-- Cấu hình đồng giá 2 mức cho toàn cơ sở --}}
+    @include('quan-tri.partials.form-dong-gia', [
+        'coSo' => $coSo,
+        'dongGiaHienTai' => $dongGiaHienTai,
+        'danhSachMocCaoDiem' => $danhSachMocCaoDiem,
+    ])
+
     {{-- Cảnh báo độ phủ giờ của bảng giá --}}
     @if(!empty($canhBaoDoPhu))
         <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 shadow-sm space-y-3">
@@ -83,7 +90,13 @@
         </div>
     @endif
 
-    {{-- Lặp qua 3 loại ngày theo danh sách hằng số --}}
+    {{-- Chi tiết bảng giá nâng cao (thu gọn mặc định) --}}
+    <details class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <summary class="px-5 py-3.5 bg-slate-50 cursor-pointer flex items-center justify-between text-sm font-semibold text-slate-700 hover:bg-slate-100 transition">
+            <span>Xem chi tiết từng khung giá của {{ $san->ten_san }} ({{ $danhSachBangGia->count() }} dòng)</span>
+            <span class="text-xs font-normal text-slate-500">Mở rộng khi cần chỉnh lẻ</span>
+        </summary>
+        <div class="p-5 space-y-6">
     @foreach ($danhSachLoaiNgay as $maLoaiNgay => $tenLoaiNgay)
         @php
             $nhomTheoNgay = $bangGiaNhom->get($maLoaiNgay);
@@ -226,5 +239,7 @@
             </div>
         </div>
     @endforeach
+        </div>
+    </details>
 </div>
 @endsection

@@ -225,6 +225,6 @@ class LichCoDinhTest extends TestCase
         $this->actingAs($this->khach)->get(route('quan-tri.lich-co-dinh.index'))->assertForbidden();
 
         $don = $lich->donThangs()->firstOrFail();
-        $this->actingAs($this->staff)->get(route('quan-tri.don-dat-san.show', $don))->assertOk()->assertSee('lịch đặt cố định hàng tuần');
+        $this->actingAs($this->staff)->get(route('quan-tri.don-dat-san.show', $don))->assertOk()->assertSee('Lịch cố định:');
     }
 }

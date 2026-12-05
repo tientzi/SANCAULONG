@@ -22,18 +22,12 @@
     foreach ($dsSan as $dong) {
         $dsSanJs[(string) $dong['san']->ma_san] = $dong['san']->ten_san;
     }
-
-    // Đơn giá chuẩn tham khảo để gắn nhãn giờ thường / giờ cao điểm bên cột thời gian
-    $sanDau = $dsSan[0] ?? null;
-    $giaGioMin = ($sanDau && ! empty($sanDau['giaGio']))
-        ? min(array_filter($sanDau['giaGio'], fn ($v) => $v > 0) ?: [0])
-        : 0;
 @endphp
 
-{{-- Bảng giá niêm yết cụ thể của đúng ngày đang chọn --}}
+{{-- Bảng giá niêm yết 2 khung (Giờ thường & Giờ cao điểm) --}}
 <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
     <div class="flex flex-wrap items-center gap-2">
-        <span class="px-2.5 py-1 rounded-full font-bold {{ $thongTinNgay['loai_ngay'] === 'NGAY_LE' ? 'bg-rose-100 text-rose-800 border border-rose-200' : ($thongTinNgay['loai_ngay'] === 'CUOI_TUAN' ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200') }}">
+        <span class="px-2.5 py-1 rounded-full font-semibold {{ $thongTinNgay['loai_ngay'] === 'NGAY_LE' ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-gray-100 text-gray-700 border border-gray-200' }}">
             {{ $thongTinNgay['nhan'] }}@if(!empty($thongTinNgay['ten_ngay_le'])) — {{ $thongTinNgay['ten_ngay_le'] }}@endif
         </span>
         @forelse ($bangGiaHienThi as $muc)
@@ -46,7 +40,7 @@
             <span class="text-amber-700">Chưa cấu hình bảng giá cho ngày này.</span>
         @endforelse
     </div>
-    <span class="text-[11px] text-gray-500">Xuyên giờ thường &amp; cao điểm tự tách đúng giá từng khung · Lễ +20%</span>
+    <span class="text-[11px] text-gray-500">Ngày lễ +20% · Tự tách giá khi chơi xuyên khung</span>
 </div>
 
 {{-- Ma trận lưới giờ xếp DỌC: Hàng = |05:00 - 05:30|, Cột = từng Sân --}}
@@ -57,8 +51,8 @@
         <table class="w-full border-collapse text-xs">
             <thead class="sticky top-0 z-20 bg-gray-50 shadow-xs">
                 <tr>
-                    <th class="sticky left-0 z-30 bg-gray-50 px-3 py-2.5 text-left font-bold text-gray-700 border-b border-r border-gray-200 whitespace-nowrap w-44">
-                        Khung giờ &amp; Giá
+                    <th class="sticky left-0 z-30 bg-gray-50 px-3 py-2.5 text-left font-bold text-gray-700 border-b border-r border-gray-200 whitespace-nowrap w-36">
+                        Khung giờ
                     </th>
                     @foreach ($dsSan as $dong)
                         <th class="px-2 py-2.5 text-center font-bold text-gray-800 border-b border-gray-200 whitespace-nowrap min-w-[5.5rem]">
@@ -72,20 +66,9 @@
             </thead>
             <tbody class="divide-y divide-gray-100">
                 @foreach ($cacO as $idx => $o)
-                    @php
-                        $giaGioDong = $sanDau ? ($sanDau['giaGio'][$o['phut']] ?? 0) : 0;
-                        $laCaoDiemDong = $giaGioMin > 0 && $giaGioDong > $giaGioMin;
-                    @endphp
                     <tr class="hover:bg-gray-50/60">
-                        <th class="sticky left-0 z-10 {{ $laCaoDiemDong ? 'bg-amber-50/70' : 'bg-white' }} px-3 py-1.5 text-left border-r border-gray-200 whitespace-nowrap">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-mono font-semibold text-gray-800">{{ $o['khoang'] }}</span>
-                                @if ($giaGioDong > 0)
-                                    <span class="text-[11px] font-semibold {{ $laCaoDiemDong ? 'text-amber-700' : 'text-emerald-700' }}">
-                                        {{ number_format($giaGioDong / 1000, 0) }}k/g
-                                    </span>
-                                @endif
-                            </div>
+                        <th class="sticky left-0 z-10 bg-white px-3 py-1.5 text-left border-r border-gray-200 whitespace-nowrap">
+                            <span class="font-mono font-semibold text-gray-800">{{ $o['khoang'] }}</span>
                         </th>
                         @foreach ($dsSan as $dong)
                             @php
@@ -113,9 +96,7 @@
                                             class="peer sr-only o-gio"
                                             @checked($daChon->contains($giaTri))
                                         >
-                                        <span class="flex items-center justify-center h-8 w-full rounded-md border border-emerald-300 bg-white hover:bg-emerald-50 text-[11px] font-medium text-emerald-700 peer-checked:bg-emerald-600 peer-checked:border-emerald-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-400 transition-colors">
-                                            <span class="peer-checked:hidden">{{ $giaO > 0 ? number_format($giaO / 1000, 0).'k' : 'Trống' }}</span>
-                                        </span>
+                                        <span class="flex items-center justify-center h-8 w-full rounded-md border border-emerald-300 bg-white hover:bg-emerald-50 text-xs font-semibold text-emerald-700 peer-checked:bg-emerald-600 peer-checked:border-emerald-600 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-400 transition-colors"></span>
                                     </label>
                                 @else
                                     @php
@@ -238,12 +219,11 @@
             document.querySelectorAll('[data-so-gio]').forEach((el) => { el.textContent = (soO / 2).toString().replace('.', ','); });
             document.querySelectorAll('[data-tong-tien-san]').forEach((el) => { el.textContent = dinhDangTien(tongTienSan); });
 
-            // Cập nhật chữ trên từng ô checkbox (✓ khi đang chọn, giá khi trống)
+            // Chỉ hiện ✓ khi đang chọn; ô trống để gọn không ghi giá trong ô
             cacO.forEach((cb) => {
                 const box = cb.nextElementSibling;
                 if (!box) return;
-                const gia = parseFloat(cb.dataset.giaO) || 0;
-                box.textContent = cb.checked ? '✓' : (gia > 0 ? `${Math.round(gia / 1000)}k` : 'Trống');
+                box.textContent = cb.checked ? '✓' : '';
             });
 
             if (hopTomTat && dsChip) {

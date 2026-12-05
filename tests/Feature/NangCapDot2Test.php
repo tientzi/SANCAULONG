@@ -270,4 +270,104 @@ class NangCapDot2Test extends TestCase
 
         $this->assertTrue(Hash::check('MatKhauMoi2026!', $khach->fresh()->mat_khau_hash));
     }
+
+    public function test_admin_cau_hinh_dong_gia_2_khung_ap_dung_tat_ca_san_va_ma_tran_gon(): void
+    {
+        $owner = $this->taoNguoiDung(VaiTro::OWNER);
+        $coSo = $this->taoCoSo($owner);
+        $san1 = $this->taoSan($coSo, ['so_san' => 1, 'ten_san' => 'Sân 1']);
+        $san2 = $this->taoSan($coSo, ['so_san' => 2, 'ten_san' => 'Sân 2']);
+        $khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
+
+        // Khách không được phép sửa đồng giá
+        $this->actingAs($khach)->post(route('quan-tri.co-so.dong-gia', $coSo), [
+            'gio_bat_dau_cao_diem' => '17:00',
+            'gia_gio_thuong' => 65000,
+            'gia_gio_cao_diem' => 85000,
+        ])->assertForbidden();
+
+        // Owner cập nhật đồng giá 2 mức (65k giờ thường, 85k từ 17:00) cho toàn cơ sở
+        $this->actingAs($owner)->post(route('quan-tri.co-so.dong-gia', $coSo), [
+            'gio_bat_dau_cao_diem' => '17:00',
+            'gia_gio_thuong' => 65000,
+            'gia_gio_cao_diem' => 85000,
+        ])->assertRedirect()->assertSessionHas('thanh_cong');
+
+        // Cả 2 sân đều có đúng 2 khung giá đang hoạt động cho VANG_LAI NGAY_THUONG
+        foreach ([$san1, $san2] as $s) {
+            $gias = BangGiaSan::where('ma_san', $s->ma_san)
+                ->where('loai_ngay', 'NGAY_THUONG')
+                ->where('loai_khach', 'VANG_LAI')
+                ->where('dang_hoat_dong', true)
+                ->orderBy('gio_bat_dau')
+                ->get();
+            $this->assertCount(2, $gias);
+            $this->assertEquals(65000.0, (float) $gias[0]->gia_moi_gio);
+            $this->assertEquals(85000.0, (float) $gias[1]->gia_moi_gio);
+            $this->assertSame('17:00:00', $gias[1]->gio_bat_dau);
+        }
+
+        // Ma trận đặt sân hiển thị đúng 2 mức giá niêm yết, cột chỉ ghi "Khung giờ" và không ghi giá trong ô
+        $res = $this->actingAs($khach)->get(route('dat-san.index', ['ma_co_so' => $coSo->ma_co_so]));
+        $res->assertOk();
+        $res->assertSee('65.000 đ/giờ');
+        $res->assertSee('85.000 đ/giờ');
+        $res->assertSee('Khung giờ');
+        $res->assertDontSee('Khung giờ &amp; Giá', false);
+        $res->assertDontSee('65k/g');
+        $res->assertDontSee('>33k<', false);
+    }
+
+    public function test_don_lich_co_dinh_hien_thi_gon_ngay_bat_dau_den_ngay_ket_thuc(): void
+    {
+        $d = $this->taoSanGiaChuan60_80();
+        $tuNgay = now()->addDay()->startOfDay();
+        $denNgay = $tuNgay->copy()->addDays(6);
+
+        $this->actingAs($d['khach'])->post(route('lich-co-dinh.store'), [
+            'ma_san' => $d['san']->ma_san,
+            'tu_ngay' => $tuNgay->toDateString(),
+            'so_ngay' => 7,
+            'cac_thu' => [1, 2, 3, 4, 5, 6, 7],
+            'gio_bat_dau' => '05:00',
+            'gio_ket_thuc' => '07:00',
+        ]);
+
+        $khoangNgay = $tuNgay->format('d/m/Y').' – '.$denNgay->format('d/m/Y');
+
+        // Danh sách đơn Quản trị chỉ hiện 1 dòng ngày bắt đầu – ngày kết thúc thay vì 7 dòng rời rạc
+        $resQt = $this->actingAs($d['owner'])->get(route('quan-tri.don-dat-san.index'));
+        $resQt->assertOk();
+        $resQt->assertSee('Lịch cố định');
+        $resQt->assertSee($khoangNgay);
+        $resQt->assertSee('(7 buổi)');
+
+        // Danh sách đơn Khách hàng cũng hiển thị gọn khoảng ngày
+        $resKh = $this->actingAs($d['khach'])->get(route('don-cua-toi.index'));
+        $resKh->assertOk();
+        $resKh->assertSee('Lịch cố định');
+        $resKh->assertSee($khoangNgay);
+    }
+
+    public function test_trang_chu_basic_hien_du_lieu_that_va_lien_ket_tuong_tac(): void
+    {
+        $d = $this->taoSanGiaChuan60_80();
+        DichVu::create([
+            'ma_co_so' => $d['coSo']->ma_co_so,
+            'ten_dich_vu' => 'Quấn cán vợt tại sân Test',
+            'don_vi' => 'lượt',
+            'don_gia' => 25000,
+            'cach_tinh' => DichVu::CACH_TINH_THEO_LAN,
+            'dang_hoat_dong' => true,
+        ]);
+
+        $res = $this->get(route('trang-chu'));
+        $res->assertOk();
+        $res->assertSee('Bảng giá niêm yết');
+        $res->assertSee('Xem lịch &amp; Đặt sân', false);
+        $res->assertSee(route('dat-san.index'), false);
+        $res->assertSee(route('lich-co-dinh.index'), false);
+        $res->assertSee(route('tich-diem.index'), false);
+        $res->assertDontSee('Ưu đãi thành viên');
+    }
 }

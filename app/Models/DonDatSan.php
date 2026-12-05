@@ -264,4 +264,39 @@ class DonDatSan extends Model
     {
         return $this->trang_thai === 'DA_XAC_NHAN' && ! $this->daQuaGioChoi();
     }
+
+    /**
+     * Tóm tắt gọn cho đơn lịch cố định (chỉ gồm ngày bắt đầu, ngày kết thúc, khung giờ, sân và số buổi).
+     *
+     * @return array{ten_san: string, ten_co_so: string, gio_bat_dau: string, gio_ket_thuc: string, tu_ngay: Carbon, den_ngay: Carbon, so_buoi: int}|null
+     */
+    public function tomTatLichCoDinh(): ?array
+    {
+        if (! $this->ma_lich_co_dinh) {
+            return null;
+        }
+
+        $chiTiets = ($this->relationLoaded('chiTietDatSans')
+            ? $this->chiTietDatSans
+            : $this->chiTietDatSans()->with('san.coSo')->get())
+            ->sortBy([['ngay_choi', 'asc'], ['gio_bat_dau', 'asc']])
+            ->values();
+
+        if ($chiTiets->isEmpty()) {
+            return null;
+        }
+
+        $dau = $chiTiets->first();
+        $cuoi = $chiTiets->last();
+
+        return [
+            'ten_san' => (string) ($dau->san?->ten_san ?? 'Sân'),
+            'ten_co_so' => (string) ($dau->san?->coSo?->ten_co_so ?? ''),
+            'gio_bat_dau' => substr((string) $dau->gio_bat_dau, 0, 5),
+            'gio_ket_thuc' => substr((string) $dau->gio_ket_thuc, 0, 5),
+            'tu_ngay' => $dau->ngay_choi,
+            'den_ngay' => $cuoi->ngay_choi,
+            'so_buoi' => $chiTiets->count(),
+        ];
+    }
 }

@@ -83,9 +83,22 @@
                             <td class="px-5 py-3"><a href="{{ route('quan-tri.don-dat-san.show', $don) }}" class="font-mono font-bold text-emerald-700 hover:underline">{{ $don->ma_don_code }}</a></td>
                             <td class="px-5 py-3">{{ $don->khachHang?->ho_ten }}<div class="text-xs text-gray-500">{{ $don->khachHang?->so_dien_thoai }}</div></td>
                             <td class="px-5 py-3 text-xs">
-                                @foreach ($don->chiTietDatSans->sortBy([['ngay_choi', 'asc'], ['gio_bat_dau', 'asc']]) as $ct)
-                                    <div>{{ $ct->san?->ten_san }} · {{ $ct->ngay_choi->format('d/m') }} {{ substr($ct->gio_bat_dau, 0, 5) }}–{{ substr($ct->gio_ket_thuc, 0, 5) }}</div>
-                                @endforeach
+                                @if ($tomTatCd = $don->tomTatLichCoDinh())
+                                    <div class="space-y-0.5">
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-semibold text-[10px]">Lịch cố định</span>
+                                            <span class="font-medium text-gray-800">{{ $tomTatCd['ten_san'] }} · {{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}</span>
+                                        </div>
+                                        <div class="text-gray-600">
+                                            {{ $tomTatCd['tu_ngay']->format('d/m/Y') }} – {{ $tomTatCd['den_ngay']->format('d/m/Y') }}
+                                            <span class="text-gray-400">({{ $tomTatCd['so_buoi'] }} buổi)</span>
+                                        </div>
+                                    </div>
+                                @else
+                                    @foreach ($don->chiTietDatSans->sortBy([['ngay_choi', 'asc'], ['gio_bat_dau', 'asc']]) as $ct)
+                                        <div>{{ $ct->san?->ten_san }} · {{ $ct->ngay_choi->format('d/m') }} {{ substr($ct->gio_bat_dau, 0, 5) }}–{{ substr($ct->gio_ket_thuc, 0, 5) }}</div>
+                                    @endforeach
+                                @endif
                             </td>
                             <td class="px-5 py-3 text-right whitespace-nowrap">{{ number_format((float) $don->tong_thanh_toan, 0, ',', '.') }} đ</td>
                             <td class="px-5 py-3 text-right whitespace-nowrap">{{ number_format((float) $don->da_tra, 0, ',', '.') }} đ</td>

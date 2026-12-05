@@ -9,8 +9,11 @@ use App\Http\Requests\QuanTri\UpdateCoSoSanRequest;
 use App\Models\CoSoSan;
 use App\Models\DichVu;
 use App\Models\NguoiDung;
+use App\Models\NhatKyKiemToan;
 use App\Models\VaiTro;
+use App\Services\DongGiaCoSoService;
 use App\Services\KiemTraDonSapToiService;
+use App\Services\NhatKyService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -111,7 +114,7 @@ class CoSoSanController extends Controller
      * Xem thông tin chi tiết một cơ sở sân.
      * OWNER chỉ được xem cơ sở của chính mình.
      */
-    public function show(CoSoSan $coSo): View
+    public function show(CoSoSan $coSo, DongGiaCoSoService $dongGiaService): View
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
@@ -129,7 +132,82 @@ class CoSoSanController extends Controller
             ->where('dang_hoat_dong', true)
             ->count();
 
-        return view('quan-tri.co-so.show', compact('coSo', 'soDichVuHoatDong'));
+        $dongGiaHienTai = $dongGiaService->layDongGiaHienTai($coSo);
+        $danhSachMocCaoDiem = $dongGiaService->danhSachMocCaoDiem($coSo);
+
+        return view('quan-tri.co-so.show', compact('coSo', 'soDichVuHoatDong', 'dongGiaHienTai', 'danhSachMocCaoDiem'));
+    }
+
+    /**
+     * Cập nhật đồng giá 2 khung duy nhất (Giờ thường & Giờ cao điểm) cho toàn bộ sân của cơ sở.
+     */
+    public function capNhatDongGia(Request $request, CoSoSan $coSo, DongGiaCoSoService $dongGiaService, NhatKyService $nhatKy): RedirectResponse
+    {
+        /** @var NguoiDung $user */
+        $user = Auth::user();
+
+        $this->kiemTraQuyenCoSo($user, $coSo);
+
+        $mocHopLe = $dongGiaService->danhSachMocCaoDiem($coSo);
+        if (empty($mocHopLe)) {
+            return back()->with('loi', 'Giờ mở cửa và đóng cửa của cơ sở không đủ để tách khung giờ thường & cao điểm.');
+        }
+
+        $duLieu = $request->validate([
+            'gio_bat_dau_cao_diem' => ['required', 'string', 'in:'.implode(',', $mocHopLe)],
+            'gia_gio_thuong' => ['required', 'numeric', 'min:1000', 'max:10000000'],
+            'gia_gio_cao_diem' => ['required', 'numeric', 'min:1000', 'max:10000000'],
+        ], [
+            'gio_bat_dau_cao_diem.in' => 'Mốc bắt đầu giờ cao điểm phải nằm trong thời gian mở cửa của cơ sở (bước 30 phút).',
+            'gia_gio_thuong.required' => 'Vui lòng nhập giá giờ thường.',
+            'gia_gio_thuong.min' => 'Giá giờ thường tối thiểu 1.000 đ/giờ.',
+            'gia_gio_cao_diem.required' => 'Vui lòng nhập giá giờ cao điểm.',
+            'gia_gio_cao_diem.min' => 'Giá giờ cao điểm tối thiểu 1.000 đ/giờ.',
+        ]);
+
+        $giaThuong = (int) round((float) $duLieu['gia_gio_thuong']);
+        $giaCaoDiem = (int) round((float) $duLieu['gia_gio_cao_diem']);
+        $mocCaoDiem = $duLieu['gio_bat_dau_cao_diem'];
+
+        $soSan = $dongGiaService->apDungDongGia($coSo, $mocCaoDiem, $giaThuong, $giaCaoDiem);
+        if ($soSan === 0) {
+            return back()->with('loi', 'Cơ sở chưa có sân nào để áp dụng bảng giá. Vui lòng thêm sân trước.');
+        }
+
+        $nhatKy->ghi(
+            hanhDong: NhatKyKiemToan::BANG_GIA_SUA,
+            doiTuongLoai: 'co_so_san',
+            doiTuongId: (int) $coSo->ma_co_so,
+            moTa: sprintf(
+                'Cập nhật đồng giá toàn cơ sở %s (%d sân): Giờ thường (%s–%s) = %s đ/giờ, Giờ cao điểm (%s–%s) = %s đ/giờ.',
+                $coSo->ten_co_so,
+                $soSan,
+                substr((string) $coSo->gio_mo_cua, 0, 5),
+                $mocCaoDiem,
+                number_format($giaThuong, 0, ',', '.'),
+                $mocCaoDiem,
+                substr((string) $coSo->gio_dong_cua, 0, 5),
+                number_format($giaCaoDiem, 0, ',', '.'),
+            ),
+            nguoiThucHien: $user,
+            maCoSo: (int) $coSo->ma_co_so,
+            duLieuMoi: [
+                'gio_bat_dau_cao_diem' => $mocCaoDiem,
+                'gia_gio_thuong' => $giaThuong,
+                'gia_gio_cao_diem' => $giaCaoDiem,
+            ],
+        );
+
+        return back()->with(
+            'thanh_cong',
+            sprintf(
+                'Đã cập nhật đồng giá cho %d sân: Giờ thường %s đ/giờ, Giờ cao điểm từ %s là %s đ/giờ (Lễ tự động +20%%).',
+                $soSan,
+                number_format($giaThuong, 0, ',', '.'),
+                $mocCaoDiem,
+                number_format($giaCaoDiem, 0, ',', '.'),
+            )
+        );
     }
 
     /**

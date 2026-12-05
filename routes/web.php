@@ -30,12 +30,11 @@ use App\Http\Controllers\QuanTri\SaoLuuController;
 use App\Http\Controllers\QuanTri\XacNhanTaiKhoanController;
 use App\Http\Controllers\TaiKhoanController;
 use App\Http\Controllers\ThongBaoController;
+use App\Http\Controllers\TrangChuController;
 use Illuminate\Support\Facades\Route;
 
 // Trang chủ
-Route::get('/', function () {
-    return view('trang-chu');
-})->name('trang-chu');
+Route::get('/', [TrangChuController::class, 'index'])->name('trang-chu');
 
 // Xác thực tài khoản
 Route::get('/dang-nhap', [DangNhapController::class, 'hienForm'])
@@ -90,6 +89,10 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
             Route::get('/{coSo}/chinh-sua', [CoSoSanController::class, 'edit'])->whereNumber('coSo')->name('edit');
             Route::put('/{coSo}', [CoSoSanController::class, 'update'])->whereNumber('coSo')->name('update');
             Route::delete('/{coSo}', [CoSoSanController::class, 'destroy'])->whereNumber('coSo')->name('destroy');
+        });
+
+        Route::middleware('quyen:bang_gia.quan_ly')->group(function () {
+            Route::post('/{coSo}/dong-gia', [CoSoSanController::class, 'capNhatDongGia'])->whereNumber('coSo')->name('dong-gia');
         });
 
         Route::middleware('quyen:co_so.quan_ly,don.van_hanh')->group(function () {

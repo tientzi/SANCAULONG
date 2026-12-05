@@ -28,8 +28,7 @@ class ThongNhatLuongThaoTacTest extends TestCase
 
         $res->assertOk();
         $res->assertSee("Xin chào {$owner->ho_ten}");
-        $res->assertSee('Hướng dẫn thiết lập cơ sở lần đầu');
-        $res->assertSee('Còn 1 sân chưa có bảng giá');
+        $res->assertDontSee('Hướng dẫn thiết lập cơ sở lần đầu');
         $res->assertSee('Việc cần xử lý ngay');
         $res->assertSee('Chờ xác nhận tiền');
         $res->assertSee('Thu tiền / Duyệt');
@@ -74,7 +73,7 @@ class ThongNhatLuongThaoTacTest extends TestCase
 
         $resDon = $this->actingAs($khach)->get(route('don-cua-toi.show', $don));
         $resDon->assertOk();
-        $resDon->assertSee('Bước tiếp theo: Thanh toán hoặc đặt cọc để chốt sân');
+        $resDon->assertSee('Đang giữ chỗ — Vui lòng thanh toán hoặc đặt cọc');
         $resDon->assertSee('id="dem-nguoc-giu-cho"', false);
     }
 
@@ -96,7 +95,7 @@ class ThongNhatLuongThaoTacTest extends TestCase
 
         $resShow = $this->actingAs($owner)->get(route('quan-tri.don-dat-san.show', $don));
         $resShow->assertOk();
-        $resShow->assertSee('Hành động tiếp theo: Bước 2 — Xác nhận thu tiền / đặt cọc');
+        $resShow->assertSee('Đang chờ xác nhận thanh toán / đặt cọc');
         $resShow->assertSee('Thao tác nâng cao: Hủy đơn đặt sân');
     }
 
@@ -108,7 +107,8 @@ class ThongNhatLuongThaoTacTest extends TestCase
 
         $resCoSo = $this->actingAs($owner)->get(route('quan-tri.co-so.show', $coSo));
         $resCoSo->assertOk();
-        $resCoSo->assertSee('Tiến độ sẵn sàng nhận đặt sân');
+        $resCoSo->assertSee('Cấu hình đồng giá toàn cơ sở (2 mức giá)');
+        $resCoSo->assertDontSee('Tiến độ sẵn sàng nhận đặt sân');
         $resCoSo->assertSee('Chưa có giá');
 
         $resBangGia = $this->actingAs($owner)->get(route('quan-tri.bang-gia.index', [$coSo, $san]));

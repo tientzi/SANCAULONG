@@ -177,7 +177,7 @@ class LuoiGioService
             ];
         }
 
-        // Dựng bảng giá niêm yết tóm tắt theo khung giờ (lấy từ sân đầu tiên làm chuẩn hiển thị, kèm giá từng ô chính xác trên lưới)
+        // Dựng bảng giá niêm yết tóm tắt (gộp các khung liền kề cùng đơn giá để chỉ hiển thị đúng 2 mức: Giờ thường & Cao điểm)
         $bangGiaHienThi = [];
         $sanChuan = $sans->first();
         if ($sanChuan) {
@@ -185,12 +185,21 @@ class LuoiGioService
             $giaMinChuan = $cacMucChuan->min('gia_moi_gio');
             foreach ($cacMucChuan as $g) {
                 $giaApDung = round((float) $g->gia_moi_gio * $heSo, 2);
-                $bangGiaHienThi[] = [
-                    'tu' => substr($g->gio_bat_dau, 0, 5),
-                    'den' => substr($g->gio_ket_thuc, 0, 5),
-                    'gia_gio' => $giaApDung,
-                    'la_cao_diem' => $giaMinChuan !== null && (float) $g->gia_moi_gio > (float) $giaMinChuan,
-                ];
+                $tu = substr($g->gio_bat_dau, 0, 5);
+                $den = substr($g->gio_ket_thuc, 0, 5);
+                $laCaoDiem = $giaMinChuan !== null && (float) $g->gia_moi_gio > (float) $giaMinChuan;
+
+                $cuoiIdx = count($bangGiaHienThi) - 1;
+                if ($cuoiIdx >= 0 && $bangGiaHienThi[$cuoiIdx]['gia_gio'] === $giaApDung && $bangGiaHienThi[$cuoiIdx]['den'] === $tu) {
+                    $bangGiaHienThi[$cuoiIdx]['den'] = $den;
+                } else {
+                    $bangGiaHienThi[] = [
+                        'tu' => $tu,
+                        'den' => $den,
+                        'gia_gio' => $giaApDung,
+                        'la_cao_diem' => $laCaoDiem,
+                    ];
+                }
             }
         }
 
@@ -232,7 +241,7 @@ class LuoiGioService
         return [
             'loai_ngay' => $loaiNgayTra,
             'loai_ngay_tra' => $loaiNgayTra,
-            'nhan' => $laCuoiTuan ? 'Cuối tuần' : 'Ngày thường',
+            'nhan' => 'Giá niêm yết',
             'ten_ngay_le' => null,
             'he_so' => 1.00,
         ];
