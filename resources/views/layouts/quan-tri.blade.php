@@ -157,25 +157,25 @@
     <!-- Khu vực nội dung chính bên phải -->
     <div class="flex-1 flex flex-col min-w-0">
         <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 sticky top-0 z-40">
-            <div class="flex items-center space-x-3">
-                <h1 class="text-lg font-semibold text-gray-800">
+            <div class="flex items-center space-x-3 min-w-0">
+                <h1 class="text-lg font-semibold text-gray-800 truncate">
                     {{ $nhomDangChon ? $nhomDangChon['ten'] : 'Khu Vực Quản Trị' }} &bull; Sân Cầu Lông Ngôi Sao
                 </h1>
             </div>
 
-            <div class="flex items-center space-x-4">
+            <div class="flex items-center space-x-3 shrink-0">
                 @include('partials.chuong-thong-bao')
 
-                <div class="text-right">
-                    <div class="text-sm font-semibold text-gray-800">{{ $nguoiDungHienTai->ho_ten }}</div>
-                    <div class="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full inline-block">
+                <div class="text-right max-w-[180px]">
+                    <div class="text-sm font-semibold text-gray-800 truncate" title="{{ $nguoiDungHienTai->ho_ten }}">{{ $nguoiDungHienTai->ho_ten }}</div>
+                    <div class="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full inline-block whitespace-nowrap">
                         {{ $nguoiDungHienTai->vaiTro?->ten_vai_tro }}
                     </div>
                 </div>
 
-                <form action="{{ route('dang-xuat') }}" method="POST" class="inline">
+                <form action="{{ route('dang-xuat') }}" method="POST" class="inline shrink-0">
                     @csrf
-                    <button type="submit" class="bg-gray-100 hover:bg-red-50 text-gray-700 hover:text-red-600 px-3 py-1.5 rounded-lg text-sm font-medium border border-gray-200 hover:border-red-200 transition cursor-pointer flex items-center space-x-1.5">
+                    <button type="submit" class="bg-gray-100 hover:bg-red-50 text-gray-700 hover:text-red-600 px-3 py-1.5 rounded-lg text-sm font-medium border border-gray-200 hover:border-red-200 whitespace-nowrap transition cursor-pointer flex items-center space-x-1.5">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
                         </svg>
