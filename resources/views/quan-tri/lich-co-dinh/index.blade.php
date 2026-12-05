@@ -14,40 +14,104 @@
     </div>
 
     @if (Auth::user()->coQuyen('bang_gia.quan_ly') && isset($coSoQuanLy) && $coSoQuanLy->isNotEmpty())
-        <form method="POST" action="{{ route('quan-tri.lich-co-dinh.cau-hinh-giam') }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-            @csrf
-            <div class="sm:col-span-5">
-                <label for="lcd_giam_co_so" class="block text-xs font-semibold text-gray-600 mb-1">Cơ sở áp dụng mức giảm cố định</label>
-                <select id="lcd_giam_co_so" name="ma_co_so" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
-                    <option value="">Tất cả cơ sở ({{ $coSoQuanLy->count() }})</option>
-                    @foreach ($coSoQuanLy as $csItem)
-                        <option value="{{ $csItem->ma_co_so }}">
-                            {{ $csItem->ten_co_so }} (hiện tại: {{ $csItem->nhanPhanTramGiamCoDinh() }}%)
-                        </option>
-                    @endforeach
-                </select>
+        @php
+            $giamTheoCoSo = $coSoQuanLy->mapWithKeys(fn ($cs) => [
+                (string) $cs->ma_co_so => [
+                    'ten_co_so' => $cs->ten_co_so,
+                    'phan_tram' => $cs->phanTramGiamCoDinh(),
+                    'nhan' => $cs->nhanPhanTramGiamCoDinh(),
+                ],
+            ]);
+            $lcdCoSoChon = (string) old('ma_co_so', session('lcd_giam_ma_co_so', ''));
+            if ($lcdCoSoChon !== '' && ! $giamTheoCoSo->has($lcdCoSoChon)) {
+                $lcdCoSoChon = '';
+            }
+            $lcdMin = (float) $giamTheoCoSo->min('phan_tram');
+            $lcdMax = (float) $giamTheoCoSo->max('phan_tram');
+            $fmtPct = fn (float $v) => rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
+            if ($lcdCoSoChon !== '') {
+                $nhanGiamLcdBadge = $giamTheoCoSo[$lcdCoSoChon]['nhan'].'%';
+                $giaTriGiamLcdMacDinh = $giamTheoCoSo[$lcdCoSoChon]['phan_tram'];
+            } else {
+                $nhanGiamLcdBadge = $lcdMin === $lcdMax
+                    ? $fmtPct($lcdMin).'%'
+                    : $fmtPct($lcdMin).'% – '.$fmtPct($lcdMax).'%';
+                $giaTriGiamLcdMacDinh = $coSoQuanLy->first()->phanTramGiamCoDinh();
+            }
+        @endphp
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-base font-bold text-gray-900">Cấu hình giảm giá lịch cố định</h3>
+                <span class="px-2.5 py-1 rounded-lg bg-gray-50 border border-gray-200 text-xs text-gray-700">
+                    Mức giảm hiện tại: <strong id="lcd_badge_giam" class="text-purple-700">{{ $nhanGiamLcdBadge }}</strong>
+                </span>
             </div>
-            <div class="sm:col-span-4">
-                <label for="lcd_phan_tram_giam" class="block text-xs font-semibold text-gray-600 mb-1">Phần trăm giảm lịch cố định (%)</label>
-                <input
-                    id="lcd_phan_tram_giam"
-                    type="number"
-                    name="phan_tram_giam_co_dinh"
-                    value="{{ old('phan_tram_giam_co_dinh', $coSoQuanLy->first()->phanTramGiamCoDinh()) }}"
-                    min="0"
-                    max="100"
-                    step="0.5"
-                    required
-                    data-label="Phần trăm giảm lịch cố định"
-                    class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-                >
-            </div>
-            <div class="sm:col-span-3">
-                <button type="submit" class="w-full px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer">
-                    Lưu % giảm
-                </button>
-            </div>
-        </form>
+            <form method="POST" action="{{ route('quan-tri.lich-co-dinh.cau-hinh-giam') }}" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                @csrf
+                <div class="sm:col-span-5">
+                    <label for="lcd_giam_co_so" class="block text-xs font-semibold text-gray-600 mb-1">Cơ sở áp dụng mức giảm cố định</label>
+                    <select id="lcd_giam_co_so" name="ma_co_so" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+                        <option value="" @selected($lcdCoSoChon === '')>Tất cả cơ sở ({{ $coSoQuanLy->count() }})</option>
+                        @foreach ($coSoQuanLy as $csItem)
+                            <option value="{{ $csItem->ma_co_so }}" @selected($lcdCoSoChon === (string) $csItem->ma_co_so)>
+                                {{ $csItem->ten_co_so }} (hiện tại: {{ $csItem->nhanPhanTramGiamCoDinh() }}%)
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="sm:col-span-4">
+                    <label for="lcd_phan_tram_giam" class="block text-xs font-semibold text-gray-600 mb-1">Phần trăm giảm lịch cố định (%)</label>
+                    <input
+                        id="lcd_phan_tram_giam"
+                        type="number"
+                        name="phan_tram_giam_co_dinh"
+                        value="{{ old('phan_tram_giam_co_dinh', $giaTriGiamLcdMacDinh) }}"
+                        min="0"
+                        max="100"
+                        step="0.5"
+                        required
+                        data-label="Phần trăm giảm lịch cố định"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                    >
+                </div>
+                <div class="sm:col-span-3">
+                    <button type="submit" class="w-full px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer">
+                        Lưu % giảm
+                    </button>
+                </div>
+            </form>
+        </div>
+        <script>
+            (function () {
+                const duLieuGiam = @json($giamTheoCoSo);
+                const selCoSo = document.getElementById('lcd_giam_co_so');
+                const inpGiam = document.getElementById('lcd_phan_tram_giam');
+                const badgeGiam = document.getElementById('lcd_badge_giam');
+                if (!selCoSo || !inpGiam || !badgeGiam) return;
+
+                const fmtPct = (n) => {
+                    const num = Number(n) || 0;
+                    return (Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, '')) + '%';
+                };
+
+                selCoSo.addEventListener('change', () => {
+                    const id = selCoSo.value;
+                    const tatCa = Object.values(duLieuGiam);
+                    if (tatCa.length === 0) return;
+
+                    if (id && duLieuGiam[id]) {
+                        badgeGiam.textContent = fmtPct(duLieuGiam[id].phan_tram);
+                        inpGiam.value = duLieuGiam[id].phan_tram;
+                        return;
+                    }
+
+                    const minV = Math.min(...tatCa.map((c) => Number(c.phan_tram)));
+                    const maxV = Math.max(...tatCa.map((c) => Number(c.phan_tram)));
+                    badgeGiam.textContent = minV === maxV ? fmtPct(minV) : fmtPct(minV) + ' – ' + fmtPct(maxV);
+                    inpGiam.value = tatCa[0].phan_tram;
+                });
+            })();
+        </script>
     @endif
 
 

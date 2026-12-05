@@ -58,17 +58,61 @@ class CoSoSanController extends Controller
             ->orderBy('ma_co_so')
             ->get();
 
-        $coSoDau = $coSoQuanLy->first();
-        $dongGiaChung = $coSoDau
-            ? $dongGiaService->layDongGiaHienTai($coSoDau)
-            : [
-                'gio_mo_cua' => '05:00',
-                'gio_dong_cua' => '22:00',
-                'gio_bat_dau_cao_diem' => DongGiaCoSoService::GIO_CAO_DIEM_MAC_DINH,
-                'gia_gio_thuong' => DongGiaCoSoService::GIA_THUONG_MAC_DINH,
-                'gia_gio_cao_diem' => DongGiaCoSoService::GIA_CAO_DIEM_MAC_DINH,
-                'da_cau_hinh' => false,
+        $bangGiaTheoCoSo = [];
+        foreach ($coSoQuanLy as $cs) {
+            $dg = $dongGiaService->layDongGiaHienTai($cs);
+            $bangGiaTheoCoSo[(string) $cs->ma_co_so] = [
+                'ten_co_so' => $cs->ten_co_so,
+                'gio_mo_cua' => $dg['gio_mo_cua'],
+                'gio_dong_cua' => $dg['gio_dong_cua'],
+                'gio_bat_dau_cao_diem' => $dg['gio_bat_dau_cao_diem'],
+                'gia_gio_thuong' => (int) $dg['gia_gio_thuong'],
+                'gia_gio_cao_diem' => (int) $dg['gia_gio_cao_diem'],
+                'phan_tram_giam_co_dinh' => $cs->phanTramGiamCoDinh(),
+                'nhan_giam_co_dinh' => $cs->nhanPhanTramGiamCoDinh(),
+                'moc_hop_le' => $dongGiaService->danhSachMocCaoDiem($cs),
             ];
+        }
+
+        // Đảm bảo các cơ sở hiển thị trong bảng danh sách đều có thông tin giá
+        foreach ($danhSachCoSo as $cs) {
+            $key = (string) $cs->ma_co_so;
+            if (! isset($bangGiaTheoCoSo[$key])) {
+                $dg = $dongGiaService->layDongGiaHienTai($cs);
+                $bangGiaTheoCoSo[$key] = [
+                    'ten_co_so' => $cs->ten_co_so,
+                    'gio_mo_cua' => $dg['gio_mo_cua'],
+                    'gio_dong_cua' => $dg['gio_dong_cua'],
+                    'gio_bat_dau_cao_diem' => $dg['gio_bat_dau_cao_diem'],
+                    'gia_gio_thuong' => (int) $dg['gia_gio_thuong'],
+                    'gia_gio_cao_diem' => (int) $dg['gia_gio_cao_diem'],
+                    'phan_tram_giam_co_dinh' => $cs->phanTramGiamCoDinh(),
+                    'nhan_giam_co_dinh' => $cs->nhanPhanTramGiamCoDinh(),
+                    'moc_hop_le' => $dongGiaService->danhSachMocCaoDiem($cs),
+                ];
+            }
+        }
+
+        $coSoGiaChon = (string) old('ma_co_so', session('dg_ma_co_so', ''));
+        if ($coSoGiaChon !== '' && ! isset($bangGiaTheoCoSo[$coSoGiaChon])) {
+            $coSoGiaChon = '';
+        }
+
+        $coSoDau = $coSoQuanLy->first();
+        $dongGiaChung = $coSoGiaChon !== ''
+            ? $bangGiaTheoCoSo[$coSoGiaChon]
+            : ($coSoDau
+                ? $bangGiaTheoCoSo[(string) $coSoDau->ma_co_so]
+                : [
+                    'gio_mo_cua' => '05:00',
+                    'gio_dong_cua' => '22:00',
+                    'gio_bat_dau_cao_diem' => DongGiaCoSoService::GIO_CAO_DIEM_MAC_DINH,
+                    'gia_gio_thuong' => DongGiaCoSoService::GIA_THUONG_MAC_DINH,
+                    'gia_gio_cao_diem' => DongGiaCoSoService::GIA_CAO_DIEM_MAC_DINH,
+                    'phan_tram_giam_co_dinh' => 10.0,
+                    'nhan_giam_co_dinh' => '10',
+                    'moc_hop_le' => [],
+                ]);
 
         $danhSachMocChung = [];
         for ($p = 6 * 60; $p <= 21 * 60; $p += 30) {
@@ -78,6 +122,8 @@ class CoSoSanController extends Controller
         return view('quan-tri.co-so.index', compact(
             'danhSachCoSo',
             'coSoQuanLy',
+            'bangGiaTheoCoSo',
+            'coSoGiaChon',
             'dongGiaChung',
             'danhSachMocChung',
         ));
@@ -180,18 +226,20 @@ class CoSoSanController extends Controller
 
         $chuoiGiam = $coCapNhatGiam ? ', Giảm lịch cố định '.rtrim(rtrim(number_format($phanTramGiam, 2, '.', ''), '0'), '.').'%' : '';
 
-        return back()->with(
-            'thanh_cong',
-            sprintf(
-                'Đã áp dụng giá mới cho %d sân (%d cơ sở): Giờ thường %s đ/giờ, Cao điểm từ %s là %s đ/giờ%s.',
-                $tongSan,
-                $soCoSo,
-                number_format($giaThuong, 0, ',', '.'),
-                $mocCaoDiem,
-                number_format($giaCaoDiem, 0, ',', '.'),
-                $chuoiGiam,
-            )
-        );
+        return back()
+            ->with('dg_ma_co_so', (string) ($duLieu['ma_co_so'] ?? ''))
+            ->with(
+                'thanh_cong',
+                sprintf(
+                    'Đã áp dụng giá mới cho %d sân (%d cơ sở): Giờ thường %s đ/giờ, Cao điểm từ %s là %s đ/giờ%s.',
+                    $tongSan,
+                    $soCoSo,
+                    number_format($giaThuong, 0, ',', '.'),
+                    $mocCaoDiem,
+                    number_format($giaCaoDiem, 0, ',', '.'),
+                    $chuoiGiam,
+                )
+            );
     }
 
     /**

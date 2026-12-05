@@ -85,7 +85,9 @@ class LichCoDinhController extends Controller
             );
         }
 
-        return back()->with('thanh_cong', "Đã cập nhật mức giảm lịch cố định thành {$nhan}% cho {$dsCoSo->count()} cơ sở.");
+        return back()
+            ->with('lcd_giam_ma_co_so', (string) ($duLieu['ma_co_so'] ?? ''))
+            ->with('thanh_cong', "Đã cập nhật mức giảm lịch cố định thành {$nhan}% cho {$dsCoSo->count()} cơ sở.");
     }
 
     public function store(LichCoDinhRequest $request, KhachTaiQuayService $khachTaiQuay, LichCoDinhService $service): RedirectResponse
