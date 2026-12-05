@@ -7,11 +7,11 @@
     <!-- Breadcrumb điều hướng -->
     <nav class="flex items-center text-sm text-gray-500 space-x-2">
         <a href="{{ route('quan-tri.dashboard') }}" class="hover:text-emerald-600 transition">Tổng quan</a>
-        <span>&bull;</span>
+        <span>/</span>
         <a href="{{ route('quan-tri.co-so.index') }}" class="hover:text-emerald-600 transition">Cơ sở sân</a>
-        <span>&bull;</span>
+        <span>/</span>
         <a href="{{ route('quan-tri.san.index', $coSo) }}" class="hover:text-emerald-600 transition">{{ $coSo->ten_co_so }}</a>
-        <span>&bull;</span>
+        <span>/</span>
         <span class="text-emerald-600 font-semibold">Thêm sân mới</span>
     </nav>
 

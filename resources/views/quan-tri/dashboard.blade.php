@@ -13,7 +13,7 @@
             Xin chào {{ Auth::user()->ho_ten }}, vai trò {{ Auth::user()->vaiTro?->ten_vai_tro }}
         </h2>
         <p class="text-sm text-gray-500 mt-1">
-            Trung tâm điều hành ngày <strong>{{ now()->format('d/m/Y') }}</strong> · {{ $coSos->count() }} cơ sở · {{ $sansHoatDong->count() }} sân đang hoạt động.
+            Trung tâm điều hành ngày <strong>{{ now()->format('d/m/Y') }}</strong> ({{ $coSos->count() }} cơ sở, {{ $sansHoatDong->count() }} sân đang hoạt động).
         </p>
     </div>
 
@@ -23,7 +23,7 @@
             <div class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">Đơn chơi hôm nay</div>
             <div class="text-3xl font-extrabold text-gray-900">{{ $donHomNay }}</div>
             <p class="text-xs text-gray-500 mt-2">
-                <strong class="text-emerald-700">{{ $sapNhanSan }}</strong> sắp nhận sân &bull; <strong class="text-indigo-700">{{ $dangChoi }}</strong> đang chơi
+                <strong class="text-emerald-700">{{ $sapNhanSan }}</strong> sắp nhận sân, <strong class="text-indigo-700">{{ $dangChoi }}</strong> đang chơi
             </p>
         </a>
 
@@ -100,9 +100,9 @@
                                 </div>
                                 <div class="text-xs text-gray-500">
                                     @if ($tomTatCd)
-                                        {{ $tomTatCd['ten_san'] }} · {{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }} · {{ $tomTatCd['tu_ngay']->format('d/m/Y') }} – {{ $tomTatCd['den_ngay']->format('d/m/Y') }} ·
+                                        {{ $tomTatCd['ten_san'] }} ({{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}), {{ $tomTatCd['tu_ngay']->format('d/m/Y') }} – {{ $tomTatCd['den_ngay']->format('d/m/Y') }} -
                                     @elseif ($ctDau)
-                                        {{ $ctDau->san?->ten_san }} · {{ $ctDau->ngay_choi?->format('d/m') }} {{ substr($ctDau->gio_bat_dau, 0, 5) }}–{{ substr($ctDau->gio_ket_thuc, 0, 5) }} ·
+                                        {{ $ctDau->san?->ten_san }} - {{ $ctDau->ngay_choi?->format('d/m') }} {{ substr($ctDau->gio_bat_dau, 0, 5) }}–{{ substr($ctDau->gio_ket_thuc, 0, 5) }} -
                                     @endif
                                     <span>{{ $item['goi_y'] }}</span>
                                 </div>

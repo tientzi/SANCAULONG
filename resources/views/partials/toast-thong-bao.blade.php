@@ -17,7 +17,7 @@
         $dsLoi = $errors->all();
         $noiDungLoi = count($dsLoi) === 1
             ? $dsLoi[0]
-            : implode(' • ', array_slice($dsLoi, 0, 4)).(count($dsLoi) > 4 ? ' ...' : '');
+            : implode('; ', array_slice($dsLoi, 0, 4)).(count($dsLoi) > 4 ? ' ...' : '');
         $toastBanDau[] = ['loai' => 'loi', 'tieu_de' => 'Vui lòng kiểm tra lại thông tin', 'noi_dung' => $noiDungLoi];
     }
 @endphp

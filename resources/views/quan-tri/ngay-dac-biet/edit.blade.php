@@ -7,9 +7,9 @@
     <!-- Breadcrumb điều hướng -->
     <nav class="flex items-center text-sm text-gray-500 space-x-2">
         <a href="{{ route('quan-tri.dashboard') }}" class="hover:text-emerald-600 transition">Tổng quan</a>
-        <span>&bull;</span>
+        <span>/</span>
         <a href="{{ route('quan-tri.ngay-dac-biet.index') }}" class="hover:text-emerald-600 transition">Ngày đặc biệt</a>
-        <span>&bull;</span>
+        <span>/</span>
         <span class="text-emerald-600 font-semibold">Chỉnh sửa</span>
     </nav>
 
@@ -28,16 +28,6 @@
             </svg>
             <span>Quay lại danh sách</span>
         </a>
-    </div>
-
-    <!-- Thông báo hướng dẫn nghiệp vụ -->
-    <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-start space-x-3 text-sm text-blue-800 shadow-sm">
-        <svg class="w-5 h-5 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-        </svg>
-        <div>
-            <span class="font-bold">Lưu ý nghiệp vụ:</span> Ngày được tick <span class="font-semibold underline">"Áp dụng giá lễ"</span> và <span class="font-semibold underline">đang hoạt động</span> sẽ tự động được hệ thống tính theo bảng giá <span class="font-mono font-bold bg-blue-100 px-1 py-0.5 rounded text-blue-900">NGAY_LE</span> khi khách hàng đặt sân.
-        </div>
     </div>
 
     <!-- Form chỉnh sửa -->

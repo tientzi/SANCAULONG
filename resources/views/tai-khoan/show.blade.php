@@ -85,9 +85,9 @@
                         <h2 class="font-semibold text-gray-800 mb-2">Lịch cố định hàng tuần</h2>
                         @foreach ($lichCoDinh as $lich)
                             <div class="text-sm text-gray-700 py-1">
-                                <strong>{{ $lich->san?->ten_san }}</strong> · {{ $lich->san?->coSo?->ten_co_so }}<br>
-                                {{ $lich->moTaThu() }} · {{ substr($lich->gio_bat_dau, 0, 5) }}–{{ substr($lich->gio_ket_thuc, 0, 5) }}
-                                <span class="text-xs text-gray-500">{{ $lich->trang_thai === 'HOAT_DONG' ? '· đã giữ đến '.$lich->den_ngay->format('d/m/Y') : '· chờ đóng tiền tháng đầu' }}</span>
+                                <strong>{{ $lich->san?->ten_san }}</strong> ({{ $lich->san?->coSo?->ten_co_so }})<br>
+                                {{ $lich->moTaThu() }}, {{ substr($lich->gio_bat_dau, 0, 5) }}–{{ substr($lich->gio_ket_thuc, 0, 5) }}
+                                <span class="text-xs text-gray-500">{{ $lich->trang_thai === 'HOAT_DONG' ? '(đã giữ đến '.$lich->den_ngay->format('d/m/Y').')' : '(chờ đóng tiền tháng đầu)' }}</span>
                             </div>
                         @endforeach
                         <p class="text-xs text-gray-500 mt-2">Trước khi hết tháng, đơn tháng sau sẽ xuất hiện trong "Đơn của tôi" — đóng tiền trước hết ngày cuối tháng để giữ sân.</p>
@@ -108,7 +108,7 @@
                                     @include('partials.trang-thai-don', ['don' => $don])
                                 </div>
                                 @if ($ct)
-                                    <div class="text-xs text-gray-600 mt-1">{{ $ct->san?->coSo?->ten_co_so }} · {{ $ct->san?->ten_san }} · {{ $ct->ngay_choi->format('d/m/Y') }} {{ substr($ct->gio_bat_dau, 0, 5) }}–{{ substr($ct->gio_ket_thuc, 0, 5) }}</div>
+                                    <div class="text-xs text-gray-600 mt-1">{{ $ct->san?->coSo?->ten_co_so }} - {{ $ct->san?->ten_san }}, {{ $ct->ngay_choi->format('d/m/Y') }} {{ substr($ct->gio_bat_dau, 0, 5) }}–{{ substr($ct->gio_ket_thuc, 0, 5) }}</div>
                                 @endif
                             </a>
                         @empty

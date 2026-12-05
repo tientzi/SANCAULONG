@@ -43,8 +43,8 @@
         @forelse ($danhSachPhieu as $p)
             <a href="{{ route('ho-tro.show', $p) }}" class="block px-5 py-4 hover:bg-gray-50 flex items-center justify-between gap-4">
                 <div>
-                    <div class="font-semibold text-gray-900 text-sm"><span class="font-mono text-emerald-700">{{ $p->ma_phieu_code }}</span> · {{ $p->tieu_de }}</div>
-                    <div class="text-xs text-gray-500 mt-0.5">{{ $p->ngay_tao?->format('H:i d/m/Y') }} @if ($p->donDatSan) · Đơn {{ $p->donDatSan->ma_don_code }} @endif</div>
+                    <div class="font-semibold text-gray-900 text-sm"><span class="font-mono text-emerald-700">{{ $p->ma_phieu_code }}</span> - {{ $p->tieu_de }}</div>
+                    <div class="text-xs text-gray-500 mt-0.5">{{ $p->ngay_tao?->format('H:i d/m/Y') }} @if ($p->donDatSan) | Đơn {{ $p->donDatSan->ma_don_code }} @endif</div>
                 </div>
                 <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700">{{ $p->trang_thai }}</span>
             </a>

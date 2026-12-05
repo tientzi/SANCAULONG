@@ -30,7 +30,7 @@
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="font-semibold text-gray-800">Đổi điểm lấy mã voucher giảm giá</h2>
-            <span class="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full font-medium">Mỗi đơn đặt sân chỉ áp dụng tối đa 1 mã voucher</span>
+            <span class="text-xs text-gray-500">Mỗi đơn đặt sân chỉ áp dụng tối đa 1 mã voucher</span>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             @foreach ($phanThuongs as $pt)
@@ -46,8 +46,8 @@
                         </div>
                         <div class="font-semibold text-gray-900 text-sm">{{ $pt->ten_phan_thuong }}</div>
                         <div class="text-xs text-gray-500 mt-0.5">
-                            Cần <strong>{{ $pt->so_diem_can }} điểm</strong> · HSD {{ $pt->so_ngay_hieu_luc }} ngày
-                            @if ((float) $pt->don_hang_toi_thieu > 0) · Đơn từ {{ number_format((float) $pt->don_hang_toi_thieu, 0, ',', '.') }} đ @endif
+                            Cần <strong>{{ $pt->so_diem_can }} điểm</strong>, HSD {{ $pt->so_ngay_hieu_luc }} ngày
+                            @if ((float) $pt->don_hang_toi_thieu > 0), đơn từ {{ number_format((float) $pt->don_hang_toi_thieu, 0, ',', '.') }} đ @endif
                         </div>
                     </div>
                     <form method="POST" action="{{ route('tich-diem.doi-thuong', $pt) }}">
@@ -76,7 +76,7 @@
                             <span class="text-gray-600 ml-2">{{ $v->ten_khuyen_mai }}</span>
                         </div>
                         <div class="text-xs text-gray-500">
-                            HSD: {{ $v->den_luc?->format('d/m/Y') }} ·
+                            HSD: {{ $v->den_luc?->format('d/m/Y') }},
                             <strong>{{ $v->so_luong_da_dung >= $v->so_luong_toi_da ? 'Đã dùng' : 'Chưa dùng' }}</strong>
                         </div>
                     </div>

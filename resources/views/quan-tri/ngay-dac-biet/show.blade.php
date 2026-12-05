@@ -14,9 +14,9 @@
     <!-- Breadcrumb điều hướng -->
     <nav class="flex items-center text-sm text-gray-500 space-x-2">
         <a href="{{ route('quan-tri.dashboard') }}" class="hover:text-emerald-600 transition">Tổng quan</a>
-        <span>&bull;</span>
+        <span>/</span>
         <a href="{{ route('quan-tri.ngay-dac-biet.index') }}" class="hover:text-emerald-600 transition">Ngày đặc biệt</a>
-        <span>&bull;</span>
+        <span>/</span>
         <span class="text-emerald-600 font-semibold">{{ $ngayDacBiet->ten_ngay }}</span>
     </nav>
 
@@ -40,7 +40,7 @@
             </div>
             <p class="text-sm text-gray-500 mt-1">
                 Ngày: <span class="font-bold text-gray-800 font-mono">{{ $carbonNgay->format('d/m/Y') }}</span>
-                &bull; <span class="capitalize">{{ $carbonNgay->isoFormat('dddd') }}</span>
+                (<span class="capitalize">{{ $carbonNgay->isoFormat('dddd') }}</span>)
                 @if ($laNgayDaQua)
                     <span class="text-xs text-gray-500 ml-1 font-semibold">(Đã qua)</span>
                 @elseif ($chuoiNgay === $homNay)
@@ -115,7 +115,7 @@
                 <div class="mt-1">
                     @if ($ngayDacBiet->ap_dung_gia_ngay_le)
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            Có &bull; Tính theo biểu phí NGAY_LE
+                            Có (Tính theo biểu phí NGAY_LE)
                         </span>
                     @else
                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200">

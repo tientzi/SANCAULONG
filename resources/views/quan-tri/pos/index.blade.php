@@ -25,9 +25,9 @@
 
     @if ($coSo)
         @if (! $caDangMo && Auth::user()->coQuyen('ca.quan_ly'))
-            <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex flex-wrap items-center justify-between gap-2">
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-900 flex flex-wrap items-center justify-between gap-2">
                 <span>Bạn chưa mở <strong>Ca tiền mặt</strong> tại {{ $coSo->ten_co_so }}. Hãy mở ca để các giao dịch tiền mặt POS được tính vào két cuối ca.</span>
-                <a href="{{ route('quan-tri.ca-thu-ngan.index', ['ma_co_so' => $coSo->ma_co_so]) }}" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">Mở ca ngay</a>
+                <a href="{{ route('quan-tri.ca-thu-ngan.index', ['ma_co_so' => $coSo->ma_co_so]) }}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Mở ca ngay</a>
             </div>
         @endif
 
@@ -42,7 +42,7 @@
                         <div class="flex items-center justify-between border border-gray-100 rounded-lg px-3 py-2 text-sm">
                             <div>
                                 <div class="font-medium text-gray-800">{{ $sp->ten_san_pham }}</div>
-                                <div class="text-xs text-gray-500">{{ $tien($sp->gia_ban) }}/{{ $sp->don_vi }} · Tồn: <strong>{{ $sp->ton_kho }}</strong></div>
+                                <div class="text-xs text-gray-500">{{ $tien($sp->gia_ban) }}/{{ $sp->don_vi }}, Tồn: <strong>{{ $sp->ton_kho }}</strong></div>
                             </div>
                             <input type="number" name="san_pham[{{ $sp->ma_san_pham }}]" value="0" min="0" max="{{ $sp->ton_kho }}" class="w-20 px-2 py-1 border border-gray-300 rounded-lg text-sm text-center">
                         </div>
@@ -82,7 +82,7 @@
                         <div class="flex items-center justify-between border border-gray-100 rounded-lg px-3 py-2 text-sm">
                             <div>
                                 <div class="font-medium text-gray-800">{{ $sp->ten_san_pham }}</div>
-                                <div class="text-xs text-gray-500">{{ $tien($sp->gia_ban) }}/{{ $sp->don_vi }} · Tồn: <strong>{{ $sp->ton_kho }}</strong></div>
+                                <div class="text-xs text-gray-500">{{ $tien($sp->gia_ban) }}/{{ $sp->don_vi }}, Tồn: <strong>{{ $sp->ton_kho }}</strong></div>
                             </div>
                             <input type="number" name="san_pham[{{ $sp->ma_san_pham }}]" value="0" min="0" max="{{ $sp->ton_kho }}" class="w-20 px-2 py-1 border border-gray-300 rounded-lg text-sm text-center">
                         </div>

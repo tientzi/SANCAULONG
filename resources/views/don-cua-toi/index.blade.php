@@ -31,17 +31,17 @@
                     @if ($tomTatCd)
                         <div class="text-sm text-gray-600 mt-0.5">
                             {{ $tomTatCd['ten_san'] }}@if($tomTatCd['ten_co_so']) ({{ $tomTatCd['ten_co_so'] }})@endif
-                            · <span class="font-mono">{{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}</span>
-                            · {{ $tomTatCd['tu_ngay']->format('d/m/Y') }} – {{ $tomTatCd['den_ngay']->format('d/m/Y') }}
+                            , <span class="font-mono">{{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}</span>
+                            ({{ $tomTatCd['tu_ngay']->format('d/m/Y') }} – {{ $tomTatCd['den_ngay']->format('d/m/Y') }})
                             <span class="text-xs text-gray-400">({{ $tomTatCd['so_buoi'] }} buổi)</span>
                         </div>
                     @else
                         <div class="text-sm text-gray-600">
                             {{ $chiTietDau?->san?->coSo?->ten_co_so }}
                             @if ($chiTietDau)
-                                · {{ $chiTietDau->ngay_choi->format('d/m/Y') }}
+                                - {{ $chiTietDau->ngay_choi->format('d/m/Y') }}
                             @endif
-                            · {{ $don->chiTietDatSans->count() }} khung giờ
+                            ({{ $don->chiTietDatSans->count() }} khung giờ)
                         </div>
                     @endif
                 </div>

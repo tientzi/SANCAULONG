@@ -128,8 +128,8 @@
                     <tr>
                         <td class="px-5 py-3">{{ $lich->khachHang?->ho_ten }}<div class="text-xs text-gray-500 font-mono">{{ $lich->khachHang?->so_dien_thoai }}</div></td>
                         <td class="px-5 py-3">
-                            {{ $lich->san?->ten_san }} <span class="text-gray-400">· {{ $lich->san?->coSo?->ten_co_so }}</span>
-                            <div class="text-xs text-gray-600">{{ $lich->moTaThu() }} · {{ substr($lich->gio_bat_dau, 0, 5) }}–{{ substr($lich->gio_ket_thuc, 0, 5) }} · từ {{ $lich->tu_ngay->format('d/m/Y') }}</div>
+                            {{ $lich->san?->ten_san }} <span class="text-gray-400">({{ $lich->san?->coSo?->ten_co_so }})</span>
+                            <div class="text-xs text-gray-600">{{ $lich->moTaThu() }} ({{ substr($lich->gio_bat_dau, 0, 5) }}–{{ substr($lich->gio_ket_thuc, 0, 5) }}), từ {{ $lich->tu_ngay->format('d/m/Y') }}</div>
                         </td>
                         <td class="px-5 py-3">
                             {{ $tenTrangThai[$lich->trang_thai] ?? $lich->trang_thai }}
@@ -139,7 +139,7 @@
                         </td>
                         <td class="px-5 py-3 text-xs space-y-0.5">
                             @foreach ($lich->donThangs->take(3) as $don)
-                                <div><a href="{{ route('quan-tri.don-dat-san.show', $don) }}" class="text-emerald-700 hover:underline font-mono">{{ $don->ky_lich_co_dinh->format('m/Y') }}</a> · {{ $tien($don->tong_thanh_toan) }} · @include('partials.trang-thai-don', ['don' => $don])</div>
+                                <div><a href="{{ route('quan-tri.don-dat-san.show', $don) }}" class="text-emerald-700 hover:underline font-mono">{{ $don->ky_lich_co_dinh->format('m/Y') }}</a> - {{ $tien($don->tong_thanh_toan) }} @include('partials.trang-thai-don', ['don' => $don])</div>
                             @endforeach
                         </td>
                         <td class="px-5 py-3 text-right">

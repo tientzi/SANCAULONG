@@ -17,7 +17,7 @@
         <a href="{{ $urlQuayLai }}" class="text-sm text-gray-500 hover:text-emerald-600">&larr; Quay lại đơn {{ $don->ma_don_code }}</a>
         <h2 class="text-2xl font-bold text-gray-800 mt-1">Đổi sân / Đổi giờ</h2>
         <p class="text-sm text-gray-500 mt-1">
-            Cơ sở: <strong>{{ $coSo->ten_co_so }}</strong> ({{ $coSo->dia_chi }}) · Mở cửa {{ substr($coSo->gio_mo_cua, 0, 5) }}–{{ substr($coSo->gio_dong_cua, 0, 5) }}.
+            Cơ sở: <strong>{{ $coSo->ten_co_so }}</strong> ({{ $coSo->dia_chi }}), mở cửa {{ substr($coSo->gio_mo_cua, 0, 5) }}–{{ substr($coSo->gio_dong_cua, 0, 5) }}.
             @if (! Auth::user()->isQuanTri())
                 Đơn đã thanh toán chỉ được tự đổi trước giờ chơi cũ ít nhất {{ \App\Services\DatSan\DoiLichService::SO_GIO_KHACH_DOI_TRUOC_TOI_THIEU }} tiếng.
             @endif
@@ -167,13 +167,13 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                 <div class="rounded-lg bg-gray-50 p-3 space-y-1">
                     <div class="text-xs font-semibold text-gray-500 uppercase">Lịch cũ</div>
-                    <div>{{ $xemTruoc['sanCu']->ten_san }} · {{ \Carbon\Carbon::parse($xemTruoc['ngayCu'])->format('d/m/Y') }} · <span class="font-mono">{{ $xemTruoc['gioBatDauCu'] }}–{{ $xemTruoc['gioKetThucCu'] }}</span></div>
+                    <div>{{ $xemTruoc['sanCu']->ten_san }}, {{ \Carbon\Carbon::parse($xemTruoc['ngayCu'])->format('d/m/Y') }} (<span class="font-mono">{{ $xemTruoc['gioBatDauCu'] }}–{{ $xemTruoc['gioKetThucCu'] }}</span>)</div>
                     <div>Tiền buổi cũ: <strong>{{ $tien($xemTruoc['tienChiTietCu']) }}</strong></div>
                     <div>Tổng đơn cũ: <strong>{{ $tien($xemTruoc['tongCu']) }}</strong></div>
                 </div>
                 <div class="rounded-lg bg-emerald-50 p-3 space-y-1">
                     <div class="text-xs font-semibold text-emerald-700 uppercase">Lịch mới</div>
-                    <div>{{ $xemTruoc['sanMoi']->ten_san }} · {{ \Carbon\Carbon::parse($xemTruoc['ngayMoi'])->format('d/m/Y') }} · <span class="font-mono">{{ $xemTruoc['gioBatDauMoi'] }}–{{ $xemTruoc['gioKetThucMoi'] }}</span></div>
+                    <div>{{ $xemTruoc['sanMoi']->ten_san }}, {{ \Carbon\Carbon::parse($xemTruoc['ngayMoi'])->format('d/m/Y') }} (<span class="font-mono">{{ $xemTruoc['gioBatDauMoi'] }}–{{ $xemTruoc['gioKetThucMoi'] }}</span>)</div>
                     <div>Tiền buổi mới: <strong>{{ $tien($xemTruoc['tienChiTietMoi']) }}</strong></div>
                     <div>Tổng đơn mới: <strong>{{ $tien($xemTruoc['tongMoi']) }}</strong></div>
                 </div>
@@ -203,7 +203,7 @@
                     </div>
                 @endif
                 @if ($xemTruoc['boKhuyenMai'])
-                    <div class="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800 mt-2">
+                    <div class="rounded-lg bg-emerald-50/70 border border-emerald-200 px-3 py-2 text-xs text-emerald-900 mt-2">
                         Lưu ý: Tiền sân mới không còn đủ điều kiện áp dụng mã khuyến mãi <strong>{{ $xemTruoc['tenKhuyenMai'] }}</strong> nên mã sẽ được gỡ và trả lại lượt dùng.
                     </div>
                 @endif

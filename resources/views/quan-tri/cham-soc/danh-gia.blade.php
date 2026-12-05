@@ -15,7 +15,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <strong class="text-gray-900">{{ $dg->khachHang?->ho_ten }}</strong>
-                        <span class="text-xs text-gray-500">· {{ $dg->coSo?->ten_co_so }} · Đơn {{ $dg->donDatSan?->ma_don_code }}</span>
+                        <span class="text-xs text-gray-500">({{ $dg->coSo?->ten_co_so }} - Đơn {{ $dg->donDatSan?->ma_don_code }})</span>
                         <div class="text-amber-500 font-bold text-sm mt-0.5">{{ str_repeat('★', $dg->so_sao) }}{{ str_repeat('☆', 5 - $dg->so_sao) }} ({{ $dg->so_sao }}/5)</div>
                     </div>
                     <div class="flex items-center gap-2">

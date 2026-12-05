@@ -68,7 +68,7 @@
                 @forelse ($danhSachKhoa as $khoa)
                     <tr>
                         <td class="px-5 py-3 whitespace-nowrap">{{ $khoa->ngay->format('d/m/Y') }}</td>
-                        <td class="px-5 py-3">{{ $khoa->san?->ten_san }} <span class="text-gray-400">· {{ $khoa->san?->coSo?->ten_co_so }}</span></td>
+                        <td class="px-5 py-3">{{ $khoa->san?->ten_san }} <span class="text-gray-400">({{ $khoa->san?->coSo?->ten_co_so }})</span></td>
                         <td class="px-5 py-3 font-mono">{{ $khoa->khoaCaNgay() ? 'Cả ngày' : substr($khoa->gio_bat_dau, 0, 5).'–'.substr($khoa->gio_ket_thuc, 0, 5) }}</td>
                         <td class="px-5 py-3">{{ $khoa->ly_do }}</td>
                         <td class="px-5 py-3 text-right">

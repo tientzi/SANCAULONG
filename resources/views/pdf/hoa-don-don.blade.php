@@ -30,8 +30,8 @@
         <p class="title">HÓA ĐƠN ĐẶT SÂN CẦU LÔNG</p>
         <div class="sub">
             {{ $coSo?->ten_co_so ?? 'Sân Cầu Lông' }}
-            @if ($coSo?->dia_chi) · {{ $coSo->dia_chi }} @endif
-            @if ($coSo?->so_dien_thoai) · ĐT: {{ $coSo->so_dien_thoai }} @endif
+            @if ($coSo?->dia_chi) | {{ $coSo->dia_chi }} @endif
+            @if ($coSo?->so_dien_thoai) | ĐT: {{ $coSo->so_dien_thoai }} @endif
         </div>
     </div>
 
@@ -173,7 +173,7 @@
     @endif
 
     <div class="footer">
-        Xuất lúc {{ now()->format('H:i d/m/Y') }} · Cảm ơn quý khách đã sử dụng dịch vụ!
+        Xuất lúc {{ now()->format('H:i d/m/Y') }} - Cảm ơn quý khách đã sử dụng dịch vụ!
     </div>
 </body>
 </html>

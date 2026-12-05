@@ -26,7 +26,7 @@
                     @endif
                     <span>{{ $tongSanHoatDong }} sân đang hoạt động</span>
                     @if ($tongDanhGia > 0)
-                        <span>· <strong class="text-amber-600">★ {{ number_format($diemTrungBinh, 1) }}/5</strong> ({{ $tongDanhGia }} đánh giá)</span>
+                        <span>| <strong class="text-amber-600">★ {{ number_format($diemTrungBinh, 1) }}/5</strong> ({{ $tongDanhGia }} đánh giá)</span>
                     @endif
                 </div>
 
@@ -124,7 +124,7 @@
                 @if ($danhSachCoSo->count() > 1)
                     <div class="flex flex-wrap items-baseline justify-between gap-2 pt-2">
                         <h3 class="text-sm font-bold text-gray-800">{{ $coSo->ten_co_so }}</h3>
-                        <span class="text-xs text-gray-500">{{ $coSo->dia_chi }} · {{ substr((string) $coSo->gio_mo_cua, 0, 5) }}–{{ substr((string) $coSo->gio_dong_cua, 0, 5) }}</span>
+                        <span class="text-xs text-gray-500">{{ $coSo->dia_chi }} | {{ substr((string) $coSo->gio_mo_cua, 0, 5) }}–{{ substr((string) $coSo->gio_dong_cua, 0, 5) }}</span>
                     </div>
                 @endif
 

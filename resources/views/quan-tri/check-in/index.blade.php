@@ -66,7 +66,7 @@
                         @include('partials.trang-thai-don', ['don' => $don])
                     </div>
                     <p class="text-sm text-gray-600 mt-1">
-                        Khách: <strong>{{ $don->khachHang?->ho_ten }}</strong> · {{ $don->khachHang?->so_dien_thoai }}
+                        Khách: <strong>{{ $don->khachHang?->ho_ten }}</strong> ({{ $don->khachHang?->so_dien_thoai }})
                     </p>
                 </div>
                 <div class="flex items-center gap-2">
@@ -89,7 +89,7 @@
                     <div class="text-xs font-semibold text-gray-500 uppercase">Khung giờ đặt</div>
                     @foreach ($don->chiTietDatSans as $ct)
                         <div class="flex justify-between bg-gray-50 px-3 py-2 rounded-lg">
-                            <span><strong>{{ $ct->san->ten_san }}</strong> · {{ $ct->ngay_choi->format('d/m/Y') }}</span>
+                            <span><strong>{{ $ct->san->ten_san }}</strong> - {{ $ct->ngay_choi->format('d/m/Y') }}</span>
                             <span class="font-mono">{{ substr($ct->gio_bat_dau, 0, 5) }}–{{ substr($ct->gio_ket_thuc, 0, 5) }}</span>
                         </div>
                     @endforeach

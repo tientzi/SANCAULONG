@@ -20,23 +20,7 @@
 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
     <div>
         <h1 class="text-2xl font-bold text-gray-800">Đăng ký Lịch cố định</h1>
-        <p class="text-sm text-gray-500 mt-1">Giữ sân cố định theo khung giờ yêu thích suốt tháng — tiết kiệm hơn và không lo hết sân giờ đẹp.</p>
-    </div>
-
-    {{-- Quyền lợi lịch cố định --}}
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5">
-            <div class="font-bold text-emerald-900">Giảm <span class="lcd-pct-text">{{ $nhanGiamMacDinh }}</span>% tổng hóa đơn</div>
-            <p class="text-emerald-700 mt-0.5">Tự động trừ <span class="lcd-pct-text">{{ $nhanGiamMacDinh }}</span>% trên tổng tiền sân của toàn bộ các buổi trong gói cố định.</p>
-        </div>
-        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5">
-            <div class="font-bold text-indigo-900">Đồng giá ngày thường cả ngày lễ</div>
-            <p class="text-indigo-700 mt-0.5">Quyền lợi riêng: dù ngày lễ vẫn tính đúng giá ngày thường, không phụ thu +20%.</p>
-        </div>
-        <div class="bg-purple-50 border border-purple-200 rounded-xl p-3.5">
-            <div class="font-bold text-purple-900">Khóa sân riêng trên lịch</div>
-            <p class="text-purple-700 mt-0.5">Khung giờ cố định được khóa cứng trên ma trận đặt sân, không ai đặt đè được.</p>
-        </div>
+        <p class="text-sm text-gray-500 mt-1">Giữ sân cố định theo khung giờ yêu thích suốt tháng — đồng giá ngày thường cả ngày lễ và giảm <span class="lcd-pct-text">{{ $nhanGiamMacDinh }}</span>% tổng hóa đơn.</p>
     </div>
 
     @include('partials.thong-bao')
@@ -80,8 +64,8 @@
                         <div class="flex flex-wrap gap-1.5 text-[11px]">
                             <button type="button" onclick="chonNhomThu([1,2,3,4,5,6,7])" class="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-pointer">Mỗi ngày (30/30)</button>
                             <button type="button" onclick="chonNhomThu([1,2,3,4,5])" class="px-2 py-0.5 rounded bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200 cursor-pointer">T2–T6</button>
-                            <button type="button" onclick="chonNhomThu([2,4,6])" class="px-2 py-0.5 rounded bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200 cursor-pointer">T3 · T5 · T7</button>
-                            <button type="button" onclick="chonNhomThu([1,3,5])" class="px-2 py-0.5 rounded bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200 cursor-pointer">T2 · T4 · T6</button>
+                            <button type="button" onclick="chonNhomThu([2,4,6])" class="px-2 py-0.5 rounded bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200 cursor-pointer">T3, T5, T7</button>
+                            <button type="button" onclick="chonNhomThu([1,3,5])" class="px-2 py-0.5 rounded bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200 cursor-pointer">T2, T4, T6</button>
                         </div>
                     </div>
                     <div class="grid grid-cols-7 gap-1.5">
@@ -156,8 +140,8 @@
                 <tbody class="divide-y divide-gray-100">
                     @foreach ($lichCuaToi as $lich)
                         <tr>
-                            <td class="px-4 py-2.5"><strong>{{ $lich->san?->ten_san }}</strong> · {{ $lich->san?->coSo?->ten_co_so }}</td>
-                            <td class="px-4 py-2.5">{{ $lich->moTaThu() }} · <span class="font-mono font-semibold">{{ substr($lich->gio_bat_dau, 0, 5) }}–{{ substr($lich->gio_ket_thuc, 0, 5) }}</span></td>
+                            <td class="px-4 py-2.5"><strong>{{ $lich->san?->ten_san }}</strong> - {{ $lich->san?->coSo?->ten_co_so }}</td>
+                            <td class="px-4 py-2.5">{{ $lich->moTaThu() }} (<span class="font-mono font-semibold">{{ substr($lich->gio_bat_dau, 0, 5) }}–{{ substr($lich->gio_ket_thuc, 0, 5) }}</span>)</td>
                             <td class="px-4 py-2.5 text-xs text-gray-600">{{ $lich->tu_ngay?->format('d/m/Y') }} – {{ $lich->den_ngay?->format('d/m/Y') }}</td>
                             <td class="px-4 py-2.5 text-center text-xs font-semibold">
                                 @if ($lich->trang_thai === 'HOAT_DONG')

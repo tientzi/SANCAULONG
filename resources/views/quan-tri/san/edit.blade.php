@@ -7,11 +7,11 @@
     <!-- Breadcrumb điều hướng -->
     <nav class="flex items-center text-sm text-gray-500 space-x-2">
         <a href="{{ route('quan-tri.dashboard') }}" class="hover:text-emerald-600 transition">Tổng quan</a>
-        <span>&bull;</span>
+        <span>/</span>
         <a href="{{ route('quan-tri.co-so.index') }}" class="hover:text-emerald-600 transition">Cơ sở sân</a>
-        <span>&bull;</span>
+        <span>/</span>
         <a href="{{ route('quan-tri.san.index', $coSo) }}" class="hover:text-emerald-600 transition">{{ $coSo->ten_co_so }}</a>
-        <span>&bull;</span>
+        <span>/</span>
         <span class="text-emerald-600 font-semibold">Chỉnh sửa sân</span>
     </nav>
 
@@ -20,7 +20,7 @@
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Chỉnh Sửa Sân Thi Đấu</h2>
             <p class="text-sm text-gray-500 mt-1">
-                Cập nhật thông tin cho <span class="font-semibold text-gray-700">{{ $san->ten_san }}</span> &bull; Cơ sở: <span class="font-semibold text-gray-700">{{ $coSo->ten_co_so }}</span>
+                Cập nhật thông tin cho <span class="font-semibold text-gray-700">{{ $san->ten_san }}</span> - Cơ sở: <span class="font-semibold text-gray-700">{{ $coSo->ten_co_so }}</span>
             </p>
         </div>
         <a href="{{ route('quan-tri.san.index', $coSo) }}" class="inline-flex items-center space-x-1.5 text-gray-600 hover:text-gray-900 bg-white hover:bg-gray-50 px-3.5 py-2 rounded-lg border border-gray-300 text-sm font-medium transition shadow-sm">

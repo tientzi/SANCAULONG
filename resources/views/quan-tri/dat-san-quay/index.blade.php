@@ -92,7 +92,7 @@
                     <input id="ghi_chu" name="ghi_chu" maxlength="500" value="{{ old('ghi_chu') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
                 </div>
                 <div class="flex flex-col justify-end gap-1.5">
-                    <p class="text-xs text-gray-600">Đã chọn: <strong data-so-o>0</strong> ô (<strong data-so-gio>0</strong> giờ) · <strong data-tong-tien-san class="text-emerald-700">0 đ</strong></p>
+                    <p class="text-xs text-gray-600">Đã chọn: <strong data-so-o>0</strong> ô (<strong data-so-gio>0</strong> giờ) - <strong data-tong-tien-san class="text-emerald-700">0 đ</strong></p>
                     <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm cursor-pointer">Tạo đơn giữ chỗ</button>
                 </div>
             </div>
@@ -130,7 +130,7 @@
                                     inpTen.value = data.ho_ten || '';
                                     tenTuDienGanNhat = inpTen.value;
                                 }
-                                boxTrangThai.innerHTML = `<span class="text-emerald-700 font-semibold">✓ Khách quen · ${data.hang} (${data.diem_kha_dung} điểm)</span>`;
+                                boxTrangThai.innerHTML = `<span class="text-emerald-700 font-semibold">✓ Khách quen - ${data.hang} (${data.diem_kha_dung} điểm)</span>`;
                                 if (nhanTen) nhanTen.textContent = '(đã tự động điền)';
                             } else if (data.la_nhan_su) {
                                 boxTrangThai.innerHTML = `<span class="text-rose-600 font-semibold">✕ ${data.thong_bao}</span>`;

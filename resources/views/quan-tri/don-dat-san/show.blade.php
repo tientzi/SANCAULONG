@@ -22,9 +22,9 @@
                 @include('partials.trang-thai-don', ['don' => $don])
             </h2>
             <p class="text-sm text-gray-500 mt-1">
-                Khách: <strong>{{ $don->khachHang?->ho_ten }}</strong> · {{ $don->khachHang?->so_dien_thoai }}
-                · Loại khách: {{ $don->loai_khach_ap_dung }}
-                @if ($don->nhanVienTao) · Tạo tại quầy bởi {{ $don->nhanVienTao->ho_ten }} @endif
+                Khách: <strong>{{ $don->khachHang?->ho_ten }}</strong> ({{ $don->khachHang?->so_dien_thoai }}),
+                Loại khách: {{ $don->loai_khach_ap_dung }}
+                @if ($don->nhanVienTao) - Tạo tại quầy bởi {{ $don->nhanVienTao->ho_ten }} @endif
             </p>
         </div>
         <a href="{{ route('quan-tri.don-dat-san.hoa-don-pdf', $don) }}" class="inline-flex items-center px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shrink-0">
@@ -38,8 +38,8 @@
                 ? rtrim(rtrim(number_format(((float) $don->tien_giam / (float) $don->tien_san) * 100, 1, '.', ''), '0'), '.')
                 : null;
         @endphp
-        <div class="rounded-lg border border-purple-200 bg-purple-50 px-4 py-3 text-sm text-purple-900">
-            <strong>Lịch cố định:</strong> {{ $tomTatCd['ten_san'] }} · Khung giờ <strong class="font-mono">{{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}</strong> · Từ <strong>{{ $tomTatCd['tu_ngay']->format('d/m/Y') }}</strong> đến <strong>{{ $tomTatCd['den_ngay']->format('d/m/Y') }}</strong> ({{ $tomTatCd['so_buoi'] }} buổi — đồng giá ngày thường cả dịp lễ{{ $pctGiamDonQt ? ', giảm '.$pctGiamDonQt.'%' : '' }}).
+        <div class="rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-900">
+            <strong>Lịch cố định:</strong> {{ $tomTatCd['ten_san'] }}, khung giờ <strong class="font-mono">{{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}</strong>, từ <strong>{{ $tomTatCd['tu_ngay']->format('d/m/Y') }}</strong> đến <strong>{{ $tomTatCd['den_ngay']->format('d/m/Y') }}</strong> ({{ $tomTatCd['so_buoi'] }} buổi — đồng giá ngày thường cả dịp lễ{{ $pctGiamDonQt ? ', giảm '.$pctGiamDonQt.'%' : '' }}).
         </div>
     @endif
 
@@ -49,12 +49,12 @@
             Đơn đã quá hạn giữ chỗ ({{ $don->thoi_gian_het_han_giu_cho->format('H:i d/m/Y') }}) và sẽ được hệ thống trả sân. Không ghi nhận tiền cho đơn này — nếu khách vẫn muốn chơi, hãy tạo đơn mới.
         </div>
     @elseif ($don->trang_thai === 'GIU_CHO')
-        <div class="rounded-xl border border-amber-200 bg-amber-50 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="text-sm text-amber-900">
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="text-sm text-emerald-900">
                 <div class="font-semibold">Đang chờ xác nhận thanh toán / đặt cọc</div>
-                <p class="text-xs text-amber-800 mt-0.5">Giữ chỗ đến <strong>{{ $don->thoi_gian_het_han_giu_cho->format('H:i d/m/Y') }}</strong> · Cọc tối thiểu: <strong>{{ $tien($cocToiThieu) }}</strong>.</p>
+                <p class="text-xs text-emerald-800 mt-0.5">Giữ chỗ đến <strong>{{ $don->thoi_gian_het_han_giu_cho->format('H:i d/m/Y') }}</strong>, cọc tối thiểu: <strong>{{ $tien($cocToiThieu) }}</strong>.</p>
             </div>
-            <a href="#khung-thu-tien" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 transition">Thu tiền &darr;</a>
+            <a href="#khung-thu-tien" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 transition">Thu tiền &darr;</a>
         </div>
     @elseif ($don->trang_thai === 'DA_XAC_NHAN')
         <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -65,12 +65,12 @@
             <a href="#khung-van-hanh" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 transition">Nhận sân &darr;</a>
         </div>
     @elseif ($don->trang_thai === 'DA_NHAN_SAN')
-        <div class="rounded-xl border border-indigo-200 bg-indigo-50 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="text-sm text-indigo-900">
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="text-sm text-emerald-900">
                 <div class="font-semibold">{{ $conLai > 0 ? 'Đang chơi — Còn phải thu '.$tien($conLai) : 'Đang chơi — Đã thanh toán đủ' }}</div>
-                <p class="text-xs text-indigo-700 mt-0.5">Kiểm tra dịch vụ/hàng POS phát sinh và bấm Hoàn thành khi khách kết thúc.</p>
+                <p class="text-xs text-emerald-700 mt-0.5">Kiểm tra dịch vụ/hàng POS phát sinh và bấm Hoàn thành khi khách kết thúc.</p>
             </div>
-            <a href="{{ $conLai > 0 ? '#khung-thu-tien' : '#khung-van-hanh' }}" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 transition">{{ $conLai > 0 ? 'Thu phần còn lại ↓' : 'Hoàn thành ↓' }}</a>
+            <a href="{{ $conLai > 0 ? '#khung-thu-tien' : '#khung-van-hanh' }}" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 transition">{{ $conLai > 0 ? 'Thu phần còn lại ↓' : 'Hoàn thành ↓' }}</a>
         </div>
     @elseif ($phaiHoan > 0)
         <div class="rounded-xl border border-rose-200 bg-rose-50 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -97,7 +97,7 @@
                                 <span class="font-mono text-gray-700">{{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}</span>
                             </div>
                             <div class="text-xs text-gray-600">
-                                Ngày bắt đầu: <strong>{{ $tomTatCd['tu_ngay']->format('d/m/Y') }}</strong> · Ngày kết thúc: <strong>{{ $tomTatCd['den_ngay']->format('d/m/Y') }}</strong> ({{ $tomTatCd['so_buoi'] }} buổi)
+                                Ngày bắt đầu: <strong>{{ $tomTatCd['tu_ngay']->format('d/m/Y') }}</strong>, ngày kết thúc: <strong>{{ $tomTatCd['den_ngay']->format('d/m/Y') }}</strong> ({{ $tomTatCd['so_buoi'] }} buổi)
                             </div>
                         </div>
                         <div class="text-right">
@@ -410,17 +410,17 @@
                     $tienSanConLai = max(round($tienSanSauGiam - $daTra, 2), 0);
                     $soTienMacDinh = ($daTra <= 0 && $laOption2 && $tienSanConLai > 0) ? min($tienSanConLai, $conLai) : $conLai;
                 @endphp
-                <form id="khung-thu-tien" method="POST" action="{{ route('quan-tri.don-dat-san.xac-nhan-thanh-toan', $don) }}" class="bg-white rounded-xl border-2 {{ ($don->trang_thai === 'GIU_CHO' || ($don->trang_thai === 'DA_NHAN_SAN' && $conLai > 0)) ? 'border-amber-400' : 'border-gray-200' }} shadow-sm p-5 space-y-3 scroll-mt-20">
+                <form id="khung-thu-tien" method="POST" action="{{ route('quan-tri.don-dat-san.xac-nhan-thanh-toan', $don) }}" class="bg-white rounded-xl border-2 {{ ($don->trang_thai === 'GIU_CHO' || ($don->trang_thai === 'DA_NHAN_SAN' && $conLai > 0)) ? 'border-emerald-400' : 'border-gray-200' }} shadow-sm p-5 space-y-3 scroll-mt-20">
                     @csrf
                     <h3 class="font-semibold text-gray-800">Xác nhận đã nhận tiền</h3>
                     @if (! $caDangMo && Auth::user()->coQuyen('ca.quan_ly'))
-                        <div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 flex items-center justify-between gap-2">
+                        <div class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700 flex items-center justify-between gap-2">
                             <span>Bạn chưa mở ca tiền mặt tại cơ sở này.</span>
-                            <a href="{{ route('quan-tri.ca-thu-ngan.index', ['ma_co_so' => $don->coSo()?->ma_co_so]) }}" class="font-semibold underline shrink-0">Mở ca</a>
+                            <a href="{{ route('quan-tri.ca-thu-ngan.index', ['ma_co_so' => $don->coSo()?->ma_co_so]) }}" class="font-semibold text-emerald-700 underline shrink-0">Mở ca</a>
                         </div>
                     @endif
                     @if ($coDichVuDon)
-                        <div class="rounded-lg px-3 py-2 text-xs {{ $laOption2 ? 'bg-amber-50 text-amber-900 border border-amber-200' : 'bg-emerald-50 text-emerald-900 border border-emerald-200' }}">
+                        <div class="rounded-lg px-3 py-2 text-xs {{ $laOption2 ? 'bg-gray-50 text-gray-800 border border-gray-200' : 'bg-emerald-50 text-emerald-900 border border-emerald-200' }}">
                             Khách chọn: <strong>{{ $laOption2 ? 'Option 2 — Chỉ thanh toán tiền sân, dịch vụ trả tại sân' : 'Option 1 — Thanh toán toàn bộ sân + dịch vụ' }}</strong>
                         </div>
                     @endif
@@ -430,7 +430,7 @@
                             Toàn bộ ({{ $tien($conLai) }})
                         </button>
                         @if ($coDichVuDon && $tienSanConLai > 0 && $tienSanConLai < $conLai)
-                            <button type="button" onclick="document.getElementById('so_tien').value={{ (int) round($tienSanConLai) }}" class="px-2.5 py-1 rounded-md border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-medium cursor-pointer">
+                            <button type="button" onclick="document.getElementById('so_tien').value={{ (int) round($tienSanConLai) }}" class="px-2.5 py-1 rounded-md border border-gray-300 bg-gray-50 hover:bg-gray-100 text-gray-800 font-medium cursor-pointer">
                                 Chỉ tiền sân ({{ $tien($tienSanConLai) }})
                             </button>
                         @endif

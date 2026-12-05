@@ -31,16 +31,16 @@
             {{ $thongTinNgay['nhan'] }}@if(!empty($thongTinNgay['ten_ngay_le'])) — {{ $thongTinNgay['ten_ngay_le'] }}@endif
         </span>
         @forelse ($bangGiaHienThi as $muc)
-            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border {{ $muc['la_cao_diem'] ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-gray-50 border-gray-200 text-gray-700' }}">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border {{ $muc['la_cao_diem'] ? 'bg-emerald-50/70 border-emerald-200 text-gray-800' : 'bg-gray-50 border-gray-200 text-gray-700' }}">
                 <span class="font-mono font-semibold">{{ $muc['tu'] }}–{{ $muc['den'] }}</span>
                 <span>({{ $muc['la_cao_diem'] ? 'Cao điểm' : 'Giờ thường' }}):</span>
                 <strong class="text-emerald-700">{{ number_format($muc['gia_gio'], 0, ',', '.') }} đ/giờ</strong>
             </span>
         @empty
-            <span class="text-amber-700">Chưa cấu hình bảng giá cho ngày này.</span>
+            <span class="text-gray-600">Chưa cấu hình bảng giá cho ngày này.</span>
         @endforelse
     </div>
-    <span class="text-[11px] text-gray-500">Ngày lễ +20% · Tự tách giá khi chơi xuyên khung</span>
+    <span class="text-[11px] text-gray-500">Ngày lễ +20%, tự tách giá khi chơi xuyên khung</span>
 </div>
 
 {{-- Ma trận lưới giờ xếp DỌC: Hàng = |05:00 - 05:30|, Cột = từng Sân --}}
@@ -81,7 +81,7 @@
                                 @if ($trangThai === LuoiGioService::TRONG)
                                     <label
                                         class="block cursor-pointer o-gio-label"
-                                        title="{{ $dong['san']->ten_san }} · {{ $o['khoang'] }} · {{ number_format($giaO, 0, ',', '.') }} đ"
+                                        title="{{ $dong['san']->ten_san }} - {{ $o['khoang'] }} - {{ number_format($giaO, 0, ',', '.') }} đ"
                                     >
                                         <input
                                             type="checkbox"
@@ -104,7 +104,7 @@
                                     @endphp
                                     <span
                                         class="flex items-center justify-center h-8 w-full rounded-md border text-[10px] font-medium {{ $lopMau }}"
-                                        title="{{ $dong['san']->ten_san }} · {{ $o['khoang'] }} ({{ $nhanMau }})"
+                                        title="{{ $dong['san']->ten_san }} - {{ $o['khoang'] }} ({{ $nhanMau }})"
                                     >
                                         {{ $nhanMau }}
                                     </span>
@@ -240,25 +240,9 @@
                         chip.className = 'inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs text-emerald-900';
 
                         const text = document.createElement('span');
-                        const giaStr = khoi.tongTien > 0 ? ` · <strong>${dinhDangTien(khoi.tongTien)}</strong>` : '';
+                        const giaStr = khoi.tongTien > 0 ? `, <strong>${dinhDangTien(khoi.tongTien)}</strong>` : '';
                         text.innerHTML = `<strong>${khoi.tenSan}</strong>: ${phutSangGio(khoi.batDau)} – ${phutSangGio(khoi.ketThuc)} <span class="text-emerald-700">(${soOKhoi === 1 ? '30 phút' : dinhDangGio(soOKhoi)}${giaStr})</span>`;
                         chip.appendChild(text);
-
-                        if (soOKhoi === 1) {
-                            const oTiepTheo = timCheckbox(khoi.maSan, khoi.ketThuc);
-                            if (oTiepTheo && !oTiepTheo.checked) {
-                                const btnThem30 = document.createElement('button');
-                                btnThem30.type = 'button';
-                                btnThem30.className = 'ml-1 px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-800 font-semibold text-[11px] cursor-pointer';
-                                btnThem30.title = `Mở rộng thành ${phutSangGio(khoi.batDau)} – ${phutSangGio(khoi.ketThuc + BUOC_PHUT)} (1 giờ)`;
-                                btnThem30.textContent = '+30p';
-                                btnThem30.addEventListener('click', () => {
-                                    oTiepTheo.checked = true;
-                                    capNhat();
-                                });
-                                chip.appendChild(btnThem30);
-                            }
-                        }
 
                         const btnXoa = document.createElement('button');
                         btnXoa.type = 'button';

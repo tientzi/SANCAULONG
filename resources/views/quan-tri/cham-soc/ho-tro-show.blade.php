@@ -7,7 +7,7 @@
     <div>
         <a href="{{ route('quan-tri.ho-tro.index') }}" class="text-sm text-gray-500 hover:text-emerald-600">&larr; Danh sách phiếu hỗ trợ</a>
         <h2 class="text-xl font-bold text-gray-800 mt-1"><span class="font-mono text-emerald-700">{{ $phieu->ma_phieu_code }}</span> — {{ $phieu->tieu_de }}</h2>
-        <p class="text-xs text-gray-500 mt-0.5">Khách: <strong>{{ $phieu->khachHang?->ho_ten }}</strong> ({{ $phieu->khachHang?->so_dien_thoai }}) · Trạng thái: <strong>{{ $phieu->trang_thai }}</strong></p>
+        <p class="text-xs text-gray-500 mt-0.5">Khách: <strong>{{ $phieu->khachHang?->ho_ten }}</strong> ({{ $phieu->khachHang?->so_dien_thoai }}) | Trạng thái: <strong>{{ $phieu->trang_thai }}</strong></p>
     </div>
 
     <div class="space-y-3">

@@ -7,7 +7,7 @@
     <div>
         <a href="{{ route('ho-tro.index') }}" class="text-sm text-gray-500 hover:text-emerald-600">&larr; Danh sách phiếu hỗ trợ</a>
         <h1 class="text-xl font-bold text-gray-800 mt-1"><span class="font-mono text-emerald-700">{{ $phieu->ma_phieu_code }}</span> — {{ $phieu->tieu_de }}</h1>
-        <p class="text-xs text-gray-500 mt-0.5">Trạng thái: <strong>{{ $phieu->trang_thai }}</strong> @if ($phieu->donDatSan) · Đơn {{ $phieu->donDatSan->ma_don_code }} @endif</p>
+        <p class="text-xs text-gray-500 mt-0.5">Trạng thái: <strong>{{ $phieu->trang_thai }}</strong> @if ($phieu->donDatSan) | Đơn {{ $phieu->donDatSan->ma_don_code }} @endif</p>
     </div>
 
     @include('partials.thong-bao')

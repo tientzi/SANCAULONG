@@ -24,7 +24,7 @@
         <form method="GET" action="{{ route('dat-san.index') }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 border-b border-gray-100 pb-2">
                 <span class="font-semibold text-gray-800">{{ $coSo->ten_co_so }}</span>
-                <span>{{ $coSo->dia_chi }} · Mở cửa {{ substr($coSo->gio_mo_cua, 0, 5) }}–{{ substr($coSo->gio_dong_cua, 0, 5) }}</span>
+                <span>{{ $coSo->dia_chi }} | Mở cửa {{ substr($coSo->gio_mo_cua, 0, 5) }}–{{ substr($coSo->gio_dong_cua, 0, 5) }}</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                 <div class="sm:col-span-5">
@@ -96,7 +96,7 @@
                         @if (Auth::user()->isCustomer())
                             <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm cursor-pointer shadow-sm mt-1">Giữ chỗ {{ \App\Services\DatSan\DatSanService::SO_PHUT_GIU_CHO }} phút</button>
                         @else
-                            <p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Tài khoản quản trị chỉ xem lịch. Hãy dùng trang <a href="{{ route('quan-tri.dat-san-quay.index') }}" class="font-semibold underline">Đặt sân tại quầy</a> để đặt hộ khách.</p>
+                            <p class="text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">Tài khoản quản trị chỉ xem lịch. Hãy dùng trang <a href="{{ route('quan-tri.dat-san-quay.index') }}" class="font-semibold text-emerald-700 underline">Đặt sân tại quầy</a> để đặt hộ khách.</p>
                         @endif
                     @endguest
                 </div>

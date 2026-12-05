@@ -155,7 +155,7 @@
         <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 sticky top-0 z-40">
             <div class="flex items-center space-x-3 min-w-0">
                 <h1 class="text-lg font-semibold text-gray-800 truncate">
-                    {{ $nhomDangChon ? $nhomDangChon['ten'] : 'Khu Vực Quản Trị' }} &bull; Sân Cầu Lông Ngôi Sao
+                    {{ $nhomDangChon ? $nhomDangChon['ten'] : 'Khu Vực Quản Trị' }} - Sân Cầu Lông Ngôi Sao
                 </h1>
             </div>
 

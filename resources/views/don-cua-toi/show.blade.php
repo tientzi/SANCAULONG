@@ -27,8 +27,8 @@
                 ? rtrim(rtrim(number_format(((float) $don->tien_giam / (float) $don->tien_san) * 100, 1, '.', ''), '0'), '.')
                 : null;
         @endphp
-        <div class="rounded-lg border border-purple-200 bg-purple-50 px-4 py-3 text-sm text-purple-900">
-            <strong>Lịch cố định:</strong> {{ $tomTatCd['ten_san'] }} · Khung giờ <strong class="font-mono">{{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}</strong> · Từ <strong>{{ $tomTatCd['tu_ngay']->format('d/m/Y') }}</strong> đến <strong>{{ $tomTatCd['den_ngay']->format('d/m/Y') }}</strong> ({{ $tomTatCd['so_buoi'] }} buổi — đồng giá ngày thường cả dịp lễ{{ $pctGiamDon ? ', giảm '.$pctGiamDon.'%' : '' }}).
+        <div class="rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-900">
+            <strong>Lịch cố định:</strong> {{ $tomTatCd['ten_san'] }}, khung giờ <strong class="font-mono">{{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}</strong>, từ <strong>{{ $tomTatCd['tu_ngay']->format('d/m/Y') }}</strong> đến <strong>{{ $tomTatCd['den_ngay']->format('d/m/Y') }}</strong> ({{ $tomTatCd['so_buoi'] }} buổi — đồng giá ngày thường cả dịp lễ{{ $pctGiamDon ? ', giảm '.$pctGiamDon.'%' : '' }}).
         </div>
     @endif
 
@@ -36,16 +36,16 @@
 
     {{-- Trạng thái đơn hàng --}}
     @if ($don->trang_thai === 'GIU_CHO' && ! $don->daQuaHanGiuCho())
-        <div class="rounded-xl border border-amber-200 bg-amber-50 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="text-sm text-amber-900">
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="text-sm text-emerald-900">
                 <div class="font-semibold">Đang giữ chỗ — Vui lòng thanh toán hoặc đặt cọc</div>
-                <p class="text-xs text-amber-800 mt-0.5">
+                <p class="text-xs text-emerald-800 mt-0.5">
                     Giữ đến <strong>{{ $don->thoi_gian_het_han_giu_cho->format('H:i d/m/Y') }}</strong>
                     (<span id="dem-nguoc-giu-cho" class="font-mono font-bold"></span>). Quá hạn sân sẽ tự động trả lại.
                 </p>
             </div>
             @if ($coTheThanhToan)
-                <a href="#khung-thanh-toan" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 transition">
+                <a href="#khung-thanh-toan" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 transition">
                     Thanh toán &darr;
                 </a>
             @endif
@@ -82,9 +82,9 @@
             @endif
         </div>
     @elseif ($don->trang_thai === 'DA_NHAN_SAN')
-        <div class="rounded-xl border border-indigo-200 bg-indigo-50 px-5 py-3.5 text-sm text-indigo-900">
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-5 py-3.5 text-sm text-emerald-900">
             <div class="font-semibold">Đang trong buổi chơi</div>
-            <p class="text-xs text-indigo-700 mt-0.5">Nhân viên sẽ chốt hóa đơn và hoàn thành đơn khi bạn kết thúc.</p>
+            <p class="text-xs text-emerald-700 mt-0.5">Nhân viên sẽ chốt hóa đơn và hoàn thành đơn khi bạn kết thúc.</p>
         </div>
     @elseif ($don->trang_thai === 'HOAN_THANH' && ! $don->danhGia)
         <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm text-emerald-900">
@@ -111,12 +111,12 @@
                                 <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-semibold text-xs">Lịch cố định</span>
                                 <span class="font-semibold text-gray-900">{{ $tomTatCd['ten_san'] }}</span>
                                 @if ($tomTatCd['ten_co_so'])
-                                    <span class="text-gray-400">· {{ $tomTatCd['ten_co_so'] }}</span>
+                                    <span class="text-gray-400">({{ $tomTatCd['ten_co_so'] }})</span>
                                 @endif
                                 <span class="font-mono text-gray-700">{{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}</span>
                             </div>
                             <div class="text-xs text-gray-600">
-                                Ngày bắt đầu: <strong>{{ $tomTatCd['tu_ngay']->format('d/m/Y') }}</strong> · Ngày kết thúc: <strong>{{ $tomTatCd['den_ngay']->format('d/m/Y') }}</strong> ({{ $tomTatCd['so_buoi'] }} buổi)
+                                Ngày bắt đầu: <strong>{{ $tomTatCd['tu_ngay']->format('d/m/Y') }}</strong>, ngày kết thúc: <strong>{{ $tomTatCd['den_ngay']->format('d/m/Y') }}</strong> ({{ $tomTatCd['so_buoi'] }} buổi)
                             </div>
                         </div>
                         <div class="text-right">
@@ -175,7 +175,7 @@
                         <tbody class="divide-y divide-gray-100">
                             @foreach ($dsChiTietKhach as $ct)
                                 <tr>
-                                    <td class="px-4 py-2.5">{{ $ct->san->ten_san }} <span class="text-gray-400">· {{ $ct->san->coSo->ten_co_so }}</span></td>
+                                    <td class="px-4 py-2.5">{{ $ct->san->ten_san }} <span class="text-gray-400">({{ $ct->san->coSo->ten_co_so }})</span></td>
                                     <td class="px-4 py-2.5">{{ $ct->ngay_choi->format('d/m/Y') }}</td>
                                     <td class="px-4 py-2.5 font-mono">{{ substr($ct->gio_bat_dau, 0, 5) }}–{{ substr($ct->gio_ket_thuc, 0, 5) }}</td>
                                     <td class="px-4 py-2.5 text-right">{{ $tien($ct->tien_san) }}</td>
@@ -359,7 +359,7 @@
 
                     @if ($chuyenKhoan)
                         @if ($coDichVu && $daTra <= 0)
-                            <div class="rounded-lg px-3 py-2 text-xs font-medium {{ $laChiTraSanTruoc ? 'bg-amber-50 text-amber-900 border border-amber-200' : 'bg-emerald-50 text-emerald-900 border border-emerald-200' }}">
+                            <div class="rounded-lg px-3 py-2 text-xs font-medium {{ $laChiTraSanTruoc ? 'bg-gray-50 text-gray-800 border border-gray-200' : 'bg-emerald-50 text-emerald-900 border border-emerald-200' }}">
                                 @if ($laChiTraSanTruoc)
                                     Đang chọn <strong>Option 2</strong>: QR dưới đây chỉ thu <strong>tiền sân ({{ $tien($chuyenKhoan['soTien']) }})</strong>. Tiền dịch vụ <strong>{{ $tien($don->tien_dich_vu) }}</strong> thanh toán khi tới sân.
                                 @else

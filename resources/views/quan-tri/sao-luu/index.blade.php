@@ -17,8 +17,8 @@
         </form>
     </div>
 
-    <div class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs text-amber-900">
-        <strong>Cảnh báo:</strong> Khôi phục CSDL sẽ ghi đè toàn bộ dữ liệu hiện tại. Hệ thống bắt buộc xác nhận mật khẩu Admin, gõ <code>KHOI PHUC</code> và tự động tạo một bản sao lưu an toàn trước khi khôi phục.
+    <div class="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-xs text-gray-700">
+        <strong>Lưu ý:</strong> Khôi phục CSDL sẽ ghi đè toàn bộ dữ liệu hiện tại. Hệ thống bắt buộc xác nhận mật khẩu Admin, gõ <code>KHOI PHUC</code> và tự động tạo một bản sao lưu an toàn trước khi khôi phục.
     </div>
 
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">

@@ -103,7 +103,7 @@
                                     </span>
                                     <span class="font-medium text-gray-900">{{ $pt->ten_phan_thuong }}</span>
                                 </div>
-                                <div class="text-xs text-gray-500">{{ $pt->coSo?->ten_co_so ?? 'Toàn hệ thống' }} · HSD {{ $pt->so_ngay_hieu_luc }} ngày</div>
+                                <div class="text-xs text-gray-500">{{ $pt->coSo?->ten_co_so ?? 'Toàn hệ thống' }} | HSD {{ $pt->so_ngay_hieu_luc }} ngày</div>
                             </td>
                             <td class="px-4 py-2.5 text-right font-semibold text-emerald-700">{{ number_format($pt->so_diem_can) }} điểm</td>
                             <td class="px-4 py-2.5 text-right font-medium">
