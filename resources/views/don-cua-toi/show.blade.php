@@ -298,12 +298,10 @@
             @elseif (($trangThaiQr ?? null) === 'DA_CHECK_IN')
                 <div class="bg-gray-50 rounded-xl border border-gray-200 p-4 text-center space-y-1">
                     <div class="text-xs font-semibold text-gray-700">Mã QR Check-in đã được sử dụng</div>
-                    <p class="text-xs text-gray-500">Đơn đã được nhân viên duyệt nhận sân nên mã QR Check-in đã được hủy bỏ.</p>
                 </div>
             @elseif (($trangThaiQr ?? null) === 'DA_QUA_GIO')
                 <div class="bg-gray-50 rounded-xl border border-gray-200 p-4 text-center space-y-1">
                     <div class="text-xs font-semibold text-rose-700">Mã QR Check-in đã hết hiệu lực</div>
-                    <p class="text-xs text-gray-500">Khung giờ chơi của đơn đã trôi qua nên mã QR đã được tự động hủy bỏ.</p>
                 </div>
             @endif
             {{-- Thanh toán --}}
@@ -370,7 +368,6 @@
                                 <img src="{{ $chuyenKhoanCoc['url'] }}" alt="Mã VietQR đặt cọc đơn {{ $don->ma_don_code }}" class="w-full rounded-lg border border-gray-100 mt-2" loading="lazy">
                             </details>
                         @endif
-                        <p class="text-xs text-gray-500">Sau khi chuyển khoản, nhân viên sân sẽ kiểm tra và xác nhận. Bạn cũng có thể trả tiền mặt tại quầy.</p>
                     @else
                         <p class="text-sm text-gray-600">Vui lòng thanh toán (hoặc đặt cọc) tại quầy, đọc mã đơn <strong class="font-mono">{{ $don->ma_don_code }}</strong> cho nhân viên.</p>
                     @endif

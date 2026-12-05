@@ -22,9 +22,7 @@
                 @include('partials.trang-thai-don', ['don' => $don])
             </h2>
             <p class="text-sm text-gray-500 mt-1">
-                Khách: <strong>{{ $don->khachHang?->ho_ten }}</strong> ({{ $don->khachHang?->so_dien_thoai }}),
-                Loại khách: {{ $don->loai_khach_ap_dung }}
-                @if ($don->nhanVienTao) - Tạo tại quầy bởi {{ $don->nhanVienTao->ho_ten }} @endif
+                Tên: <strong>{{ $don->khachHang?->ho_ten }}</strong> &nbsp;·&nbsp; SĐT: <strong>{{ $don->khachHang?->so_dien_thoai }}</strong>
             </p>
         </div>
         <a href="{{ route('quan-tri.don-dat-san.hoa-don-pdf', $don) }}" class="inline-flex items-center px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shrink-0">
@@ -350,7 +348,6 @@
                             <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm cursor-pointer">{{ $conBuoiSau ? 'Kết thúc buổi hôm nay' : 'Hoàn thành' }}</button>
                         </form>
                         @if ($conBuoiSau)
-                            <p class="text-xs text-gray-500">Đơn còn buổi chơi sau: các buổi đó vẫn được giữ sân, khách check-in lại vào ngày chơi.</p>
                         @elseif ($conLai > 0)
                             <p class="text-xs text-amber-700">Khách còn nợ {{ $tien($conLai) }}: thu đủ trước khi hoàn thành.</p>
                         @endif
@@ -379,7 +376,6 @@
                             Khách chọn: <strong>{{ $laOption2 ? 'Option 2 — Chỉ thanh toán tiền sân, dịch vụ trả tại sân' : 'Option 1 — Thanh toán toàn bộ sân + dịch vụ' }}</strong>
                         </div>
                     @endif
-                    <p class="text-xs text-gray-500">Nhập đúng số tiền thực nhận. Cọc tối thiểu lần đầu: <strong>{{ $tien($cocToiThieu) }}</strong>.</p>
                     <div class="flex flex-wrap gap-1.5 text-xs">
                         <button type="button" onclick="document.getElementById('so_tien').value={{ (int) round($conLai) }}" class="px-2.5 py-1 rounded-md border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-medium cursor-pointer">
                             Toàn bộ ({{ $tien($conLai) }})
@@ -444,7 +440,7 @@
                         : 'Đơn chưa có khoản thu nào. Sân sẽ được giải phóng ngay sau khi hủy.';
                 @endphp
                 <details class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
-                    <summary class="font-semibold text-rose-700 cursor-pointer text-sm">Thao tác nâng cao: Hủy đơn đặt sân</summary>
+                    <summary class="font-semibold text-rose-700 cursor-pointer text-sm">Hủy đơn đặt sân</summary>
                     <form
                         method="POST"
                         action="{{ route('quan-tri.don-dat-san.huy', $don) }}"
@@ -457,7 +453,6 @@
                         data-confirm-extra="{{ $thongTinHuyQt }}"
                     >
                         @csrf
-                        <p class="text-xs text-gray-500">Lịch sử thanh toán vẫn được giữ nguyên sau khi hủy và sân sẽ được giải phóng.</p>
                         <textarea name="ly_do_huy" rows="2" maxlength="1000" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="Lý do hủy"></textarea>
                         @if ($tienCocSeMat > 0)
                             <label class="flex items-start gap-2 text-xs text-gray-700">

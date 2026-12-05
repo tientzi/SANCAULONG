@@ -9,7 +9,6 @@
 <div class="space-y-6">
     <div>
         <h2 class="text-2xl font-bold text-gray-800">QR Check-in tại quầy</h2>
-        <p class="text-sm text-gray-500 mt-1">Quét mã QR nhận sân của khách hoặc nhập mã đơn để xác nhận nhận sân nhanh.</p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">

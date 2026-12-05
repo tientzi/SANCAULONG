@@ -7,7 +7,6 @@
     <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200">
         <div class="text-center mb-8">
             <h2 class="text-2xl font-bold text-gray-900">Tạo tài khoản thành viên</h2>
-            <p class="text-sm text-gray-500 mt-2">Đăng ký để đặt sân nhanh chóng và nhận nhiều ưu đãi</p>
         </div>
 
         <form action="{{ route('dang-ky.xu-ly') }}" method="POST" class="space-y-4">

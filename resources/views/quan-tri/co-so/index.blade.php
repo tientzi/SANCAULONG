@@ -8,7 +8,6 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Quản Lý Cơ Sở Sân</h2>
-            <p class="text-sm text-gray-500 mt-1">Danh sách tất cả cơ sở sân cầu lông trong hệ thống.</p>
         </div>
 
         @if (Auth::user()->isAdmin() || Auth::user()->isOwner())

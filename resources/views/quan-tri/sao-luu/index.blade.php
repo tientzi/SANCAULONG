@@ -7,7 +7,6 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Sao lưu & Khôi phục CSDL mã hóa</h2>
-            <p class="text-sm text-gray-500 mt-1">Dành riêng cho Quản trị viên (ADMIN). Tệp sao lưu được nén Gzip và mã hóa AES-256 trước khi lưu trữ.</p>
         </div>
         <form method="POST" action="{{ route('quan-tri.sao-luu.tao') }}">
             @csrf

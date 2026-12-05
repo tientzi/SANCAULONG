@@ -5,7 +5,6 @@
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 space-y-3">
         <div>
             <h3 class="font-semibold text-sm text-gray-800">Dịch vụ đi kèm (tùy chọn)</h3>
-            <p class="text-xs text-gray-500">Tiền dịch vụ tách riêng, không áp dụng mã giảm giá của tiền sân.</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

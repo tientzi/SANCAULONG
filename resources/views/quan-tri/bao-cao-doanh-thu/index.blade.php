@@ -13,7 +13,6 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Báo cáo doanh thu</h2>
-            <p class="text-sm text-gray-500 mt-1">Doanh thu = tiền thực nhận của các đơn còn hiệu lực, theo ngày nhận tiền (không tính đơn đã hủy / hết hạn).</p>
         </div>
         @php
             $thamSoXuat = array_filter([

@@ -62,7 +62,6 @@
             <div class="px-6 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h3 class="font-bold text-gray-900 text-base">Việc cần xử lý ngay</h3>
-                    <p class="text-xs text-gray-500">Ưu tiên theo thứ tự: Chờ xác nhận tiền → Nhận sân &amp; Chốt đơn hôm nay.</p>
                 </div>
                 <a href="{{ route('quan-tri.don-dat-san.index') }}" class="text-xs font-semibold text-emerald-700 hover:underline">Xem toàn bộ đơn &rarr;</a>
             </div>

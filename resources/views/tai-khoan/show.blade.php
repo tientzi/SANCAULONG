@@ -8,7 +8,7 @@
     <div>
         <h1 class="text-2xl font-bold text-gray-800">Tài khoản của tôi</h1>
         @if ($user->so_dien_thoai)
-            <p class="text-sm text-gray-500 mt-1">Số điện thoại đăng nhập: <strong class="font-mono">{{ $user->so_dien_thoai }}</strong> (không đổi được; liên hệ sân nếu cần đổi).</p>
+            <p class="text-sm text-gray-500 mt-1">Số điện thoại đăng nhập: <strong class="font-mono">{{ $user->so_dien_thoai }}</strong></p>
         @else
             <p class="text-sm text-amber-700 mt-1">Bạn đăng nhập bằng Google và chưa bổ sung số điện thoại. Bạn có thể thêm số điện thoại bên dưới để sân dễ liên hệ và tích điểm tại quầy.</p>
         @endif
@@ -90,7 +90,6 @@
                                 <span class="text-xs text-gray-500">{{ $lich->trang_thai === 'HOAT_DONG' ? '(đã giữ đến '.$lich->den_ngay->format('d/m/Y').')' : '(chờ đóng tiền tháng đầu)' }}</span>
                             </div>
                         @endforeach
-                        <p class="text-xs text-gray-500 mt-2">Trước khi hết tháng, đơn tháng sau sẽ xuất hiện trong "Đơn của tôi" — đóng tiền trước hết ngày cuối tháng để giữ sân.</p>
                     </div>
                 @endif
 

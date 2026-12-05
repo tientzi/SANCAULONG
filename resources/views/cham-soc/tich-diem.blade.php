@@ -6,7 +6,6 @@
 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
     <div>
         <h1 class="text-2xl font-bold text-gray-800">Tích điểm & Đổi thưởng (Loyalty)</h1>
-        <p class="text-sm text-gray-500 mt-1">Tích 1 điểm cho mỗi 10.000đ thanh toán khi hoàn thành đơn đặt sân hoặc mua hàng POS lẻ. Dùng điểm khả dụng để đổi voucher giảm giá riêng.</p>
     </div>
 
     @include('partials.thong-bao')

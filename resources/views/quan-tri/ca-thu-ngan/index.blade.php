@@ -10,7 +10,6 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Quản lý Ca tiền mặt</h2>
-            <p class="text-sm text-gray-500 mt-1">Công thức tiền mặt kỳ vọng: Tiền đầu ca + Thu TM đặt sân + Thu TM bán lẻ POS − Nhập hàng TM (không tính chuyển khoản).</p>
         </div>
         @if ($danhSachCoSo->count() > 1)
             <form method="GET" action="{{ route('quan-tri.ca-thu-ngan.index') }}">

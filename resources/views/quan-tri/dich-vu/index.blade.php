@@ -10,7 +10,6 @@
 <div class="space-y-6">
     <div>
         <h2 class="text-2xl font-bold text-gray-800">Dịch vụ đi kèm sân</h2>
-        <p class="text-sm text-gray-500 mt-1">Thuê vợt, thuê đèn, dụng cụ đi kèm theo cơ sở (không quản lý tồn kho). Tiền dịch vụ tách riêng, không áp mã giảm giá tiền sân.</p>
     </div>
 
 

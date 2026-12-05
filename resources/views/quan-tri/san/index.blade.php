@@ -24,7 +24,6 @@
                     {{ $coSo->ten_co_so }}
                 </span>
             </div>
-            <p class="text-sm text-gray-500 mt-1">Quản lý các sân thi đấu thuộc cơ sở (Mã CS: <span class="font-mono">{{ $coSo->ma_co_so_code }}</span>).</p>
         </div>
 
         <div class="flex items-center space-x-3">

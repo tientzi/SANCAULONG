@@ -10,7 +10,6 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Kho hàng & Nhà cung cấp</h2>
-            <p class="text-sm text-gray-500 mt-1">Quản lý sản phẩm bán lẻ (SKU, giá vốn bình quân gia quyền, tồn kho), nhà cung cấp và lập phiếu nhập kho.</p>
         </div>
         @if ($danhSachCoSo->count() > 1)
             <form method="GET" action="{{ route('quan-tri.kho.index') }}">

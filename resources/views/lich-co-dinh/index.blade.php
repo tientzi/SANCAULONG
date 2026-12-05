@@ -20,7 +20,6 @@
 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
     <div>
         <h1 class="text-2xl font-bold text-gray-800">Đăng ký Lịch cố định</h1>
-        <p class="text-sm text-gray-500 mt-1">Giữ sân cố định theo khung giờ yêu thích suốt tháng và giảm <span class="lcd-pct-text">{{ $nhanGiamMacDinh }}</span>% tổng hóa đơn.</p>
     </div>
 
     @include('partials.thong-bao')
@@ -105,7 +104,6 @@
                         <span class="text-emerald-700">Ưu đãi cố định (-<span class="lcd-pct-text">{{ $nhanGiamMacDinh }}</span>%): <strong id="lcd-tien-giam">-0 đ</strong></span>
                         <span class="text-sm font-bold text-emerald-900">Thanh toán dự kiến: <span id="lcd-thanh-toan">0 đ</span></span>
                     </div>
-                    <p class="text-[11px] text-gray-500 pt-0.5">Nếu có ngày trùng lịch đã đặt trước, hệ thống sẽ tự động bỏ qua ngày đó và chỉ tính tiền các buổi trống thực tế.</p>
                 </div>
                 <div class="md:col-span-4">
                     @guest

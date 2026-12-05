@@ -7,7 +7,6 @@
 <div class="space-y-6">
     <div>
         <h2 class="text-2xl font-bold text-gray-800">Lịch khóa sân</h2>
-        <p class="text-sm text-gray-500 mt-1">Khóa sân để bảo trì hoặc tổ chức sự kiện. Không khóa được khoảng giờ đã có khách đặt — hãy hủy hoặc chuyển đơn của khách trước.</p>
     </div>
 
 

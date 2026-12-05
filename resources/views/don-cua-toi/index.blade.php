@@ -7,7 +7,6 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h1 class="text-2xl font-bold text-gray-800">Đơn đặt sân của tôi</h1>
-            <p class="text-sm text-gray-500 mt-1">Lịch sử và các lượt đặt sắp tới.</p>
         </div>
         <a href="{{ route('dat-san.index') }}" class="inline-flex justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-4 py-2 rounded-lg text-sm">Đặt sân mới</a>
     </div>
@@ -17,9 +16,7 @@
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm divide-y divide-gray-100">
         @forelse ($danhSachDon as $don)
             @php
-                $tomTatCd = $don->tomTatLichCoDinh();
-                $chiTietDau = $don->chiTietDatSans->sortBy([['ngay_choi', 'asc'], ['gio_bat_dau', 'asc']])->first();
-            @endphp
+                $tomTatCd = $don->tomTatLichCoDinh();            @endphp
             <a href="{{ route('don-cua-toi.show', $don) }}" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-5 py-4 hover:bg-gray-50">
                 <div>
                     <div class="flex items-center gap-2">
@@ -30,19 +27,14 @@
                     </div>
                     @if ($tomTatCd)
                         <div class="text-sm text-gray-600 mt-0.5">
-                            {{ $tomTatCd['ten_san'] }}@if($tomTatCd['ten_co_so']) ({{ $tomTatCd['ten_co_so'] }})@endif
-                            , <span class="font-mono">{{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}</span>
-                            ({{ $tomTatCd['tu_ngay']->format('d/m/Y') }} – {{ $tomTatCd['den_ngay']->format('d/m/Y') }})
-                            <span class="text-xs text-gray-400">({{ $tomTatCd['so_buoi'] }} buổi)</span>
+                            {{ $tomTatCd['ten_san'] }} - {{ $tomTatCd['tu_ngay']->format('d/m/Y') }} – {{ $tomTatCd['den_ngay']->format('d/m/Y') }} - {{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}
                         </div>
                     @else
-                        <div class="text-sm text-gray-600">
-                            {{ $chiTietDau?->san?->coSo?->ten_co_so }}
-                            @if ($chiTietDau)
-                                - {{ $chiTietDau->ngay_choi->format('d/m/Y') }}
-                            @endif
-                            ({{ $don->chiTietDatSans->count() }} khung giờ)
-                        </div>
+                        @foreach ($don->chiTietDatSans->sortBy([['ngay_choi', 'asc'], ['gio_bat_dau', 'asc']]) as $ct)
+                            <div class="text-sm text-gray-600">
+                                {{ $ct->san?->ten_san }} - {{ $ct->ngay_choi->format('d/m/Y') }} - {{ substr($ct->gio_bat_dau, 0, 5) }}–{{ substr($ct->gio_ket_thuc, 0, 5) }}
+                            </div>
+                        @endforeach
                     @endif
                 </div>
                 <div class="flex items-center gap-3">

@@ -6,7 +6,6 @@
 <div class="space-y-6">
     <div>
         <h2 class="text-2xl font-bold text-gray-800">Nhật ký kiểm toán (Audit Log)</h2>
-        <p class="text-sm text-gray-500 mt-1">Theo dõi toàn bộ thao tác tiền, đổi lịch, hủy đơn, kho hàng, ca tiền mặt, bảng giá và phân quyền.</p>
     </div>
 
     <form method="GET" action="{{ route('quan-tri.nhat-ky.index') }}" class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">

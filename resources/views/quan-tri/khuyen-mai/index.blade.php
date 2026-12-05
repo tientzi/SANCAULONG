@@ -10,7 +10,6 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Mã khuyến mãi</h2>
-            <p class="text-sm text-gray-500 mt-1">Danh sách các mã giảm giá và voucher đổi điểm áp dụng khi khách đặt sân.</p>
         </div>
 
         @if (Auth::user()->isAdmin() || Auth::user()->isOwner())

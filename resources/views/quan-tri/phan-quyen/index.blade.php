@@ -6,7 +6,6 @@
 <div class="space-y-6">
     <div>
         <h2 class="text-2xl font-bold text-gray-800">Phân quyền động theo vai trò</h2>
-        <p class="text-sm text-gray-500 mt-1">Bật/tắt quyền chi tiết cho Chủ sân (OWNER), Nhân viên (STAFF) và Thu ngân (CASHIER). Quản trị viên (ADMIN) luôn giữ toàn quyền.</p>
     </div>
 
     <form method="POST" action="{{ route('quan-tri.phan-quyen.cap-nhat') }}" class="space-y-6">

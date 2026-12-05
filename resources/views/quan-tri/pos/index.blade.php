@@ -10,7 +10,6 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Bán hàng POS tại quầy</h2>
-            <p class="text-sm text-gray-500 mt-1">Bán lẻ thu tiền ngay hoặc gộp hàng hóa trực tiếp vào hóa đơn sân đang mở; hỗ trợ đổi hàng ngang/cao giá.</p>
         </div>
         @if ($danhSachCoSo->count() > 1)
             <form method="GET" action="{{ route('quan-tri.pos.index') }}">
