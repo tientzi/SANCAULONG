@@ -68,7 +68,31 @@ class DonDatSanController extends Controller
 
         $danhSachDon = $query->orderByDesc('ma_don_dat')->paginate(15)->withQueryString();
 
-        return view('quan-tri.don-dat-san.index', compact('danhSachDon'));
+        $homNay = now()->toDateString();
+        $thongKeTab = [
+            'tat_ca' => $this->donDuocQuanLy($user)->count(),
+            'hom_nay' => $this->donDuocQuanLy($user)
+                ->whereNotIn('trang_thai', ['DA_HUY', 'HET_HAN'])
+                ->whereHas('chiTietDatSans', fn ($q) => $q->whereDate('ngay_choi', $homNay))
+                ->count(),
+            'GIU_CHO' => $this->donDuocQuanLy($user)
+                ->where('trang_thai', 'GIU_CHO')
+                ->where('thoi_gian_het_han_giu_cho', '>', now())
+                ->count(),
+            'DA_XAC_NHAN' => $this->donDuocQuanLy($user)
+                ->where('trang_thai', 'DA_XAC_NHAN')
+                ->count(),
+            'DA_NHAN_SAN' => $this->donDuocQuanLy($user)
+                ->where('trang_thai', 'DA_NHAN_SAN')
+                ->count(),
+            'CHO_HOAN' => $this->donDuocQuanLy($user)
+                ->whereIn('trang_thai', ['DA_HUY', 'HET_HAN'])
+                ->whereRaw("(SELECT COALESCE(SUM(tt.so_tien), 0) FROM thanh_toan tt WHERE tt.ma_don_dat = don_dat_san.ma_don_dat AND tt.trang_thai = 'DA_THANH_TOAN')
+                    > (SELECT COALESCE(SUM(ht.so_tien), 0) FROM hoan_tien ht WHERE ht.ma_don_dat = don_dat_san.ma_don_dat)")
+                ->count(),
+        ];
+
+        return view('quan-tri.don-dat-san.index', compact('danhSachDon', 'thongKeTab', 'homNay'));
     }
 
     public function show(DonDatSan $don, DoiLichService $doiLichService): View

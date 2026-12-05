@@ -12,6 +12,7 @@ use App\Http\Controllers\QuanTri\CaThuNganController;
 use App\Http\Controllers\QuanTri\ChamSocController as QuanTriChamSocController;
 use App\Http\Controllers\QuanTri\CheckInQrController;
 use App\Http\Controllers\QuanTri\DangKyThanhVienController;
+use App\Http\Controllers\QuanTri\DashboardController;
 use App\Http\Controllers\QuanTri\DatSanQuayController;
 use App\Http\Controllers\QuanTri\DichVuController;
 use App\Http\Controllers\QuanTri\DonDatSanController;
@@ -67,9 +68,9 @@ use App\Http\Controllers\QuanTri\SanController;
 
 // Khu vực Quản trị
 Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(function () {
-    Route::get('/', function () {
-        return view('quan-tri.dashboard');
-    })->middleware('vai_tro:ADMIN,OWNER,STAFF,CASHIER')->name('dashboard');
+    Route::get('/', [DashboardController::class, 'index'])
+        ->middleware('vai_tro:ADMIN,OWNER,STAFF,CASHIER')
+        ->name('dashboard');
 
     // Quản lý cơ sở sân
     Route::prefix('co-so')->name('co-so.')->group(function () {
@@ -206,6 +207,7 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
     // Đặt sân tại quầy
     Route::prefix('dat-san-quay')->name('dat-san-quay.')->middleware('quyen:don.dat_quay')->group(function () {
         Route::get('/', [DatSanQuayController::class, 'index'])->name('index');
+        Route::get('/tim-khach', [DatSanQuayController::class, 'timKhach'])->name('tim-khach');
         Route::post('/', [DatSanQuayController::class, 'store'])->name('store');
     });
 

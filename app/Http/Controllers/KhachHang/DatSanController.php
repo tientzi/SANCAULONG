@@ -5,6 +5,7 @@ namespace App\Http\Controllers\KhachHang;
 use App\Exceptions\DatSan\DatSanException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DatSan\DatSanRequest;
+use App\Models\BangGiaSan;
 use App\Models\CoSoSan;
 use App\Models\DanhGia;
 use App\Models\DichVu;
@@ -37,6 +38,21 @@ class DatSanController extends Controller
             ? DichVu::where('ma_co_so', $coSo->ma_co_so)->where('dang_hoat_dong', true)->orderBy('ten_dich_vu')->get()
             : collect();
 
+        $khoangGiaSan = null;
+        if ($coSo) {
+            $giaStats = BangGiaSan::query()
+                ->where('dang_hoat_dong', true)
+                ->whereHas('san', fn ($q) => $q->where('ma_co_so', $coSo->ma_co_so)->where('trang_thai', 'HOAT_DONG'))
+                ->selectRaw('MIN(gia_moi_gio) as gia_min, MAX(gia_moi_gio) as gia_max')
+                ->first();
+            if ($giaStats && $giaStats->gia_min !== null) {
+                $khoangGiaSan = [
+                    'min' => (float) $giaStats->gia_min,
+                    'max' => (float) $giaStats->gia_max,
+                ];
+            }
+        }
+
         $thongKeDanhGia = $coSo
             ? DanhGia::where('ma_co_so', $coSo->ma_co_so)
                 ->where('bi_an', false)
@@ -54,7 +70,7 @@ class DatSanController extends Controller
                 ->get()
             : collect();
 
-        return view('dat-san.index', compact('danhSachCoSo', 'coSo', 'ngay', 'luoi', 'cacNgay', 'danhSachDichVu', 'danhGiaCongKhai', 'tongDanhGia', 'diemTrungBinh'));
+        return view('dat-san.index', compact('danhSachCoSo', 'coSo', 'ngay', 'luoi', 'cacNgay', 'danhSachDichVu', 'khoangGiaSan', 'danhGiaCongKhai', 'tongDanhGia', 'diemTrungBinh'));
     }
 
     public function store(DatSanRequest $request, DatSanService $datSan): RedirectResponse

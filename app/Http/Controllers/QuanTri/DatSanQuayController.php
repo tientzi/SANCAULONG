@@ -12,6 +12,7 @@ use App\Services\DatSan\DatSanService;
 use App\Services\DatSan\KhachTaiQuayService;
 use App\Services\DatSan\KhungGioDat;
 use App\Services\DatSan\LuoiGioService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -39,6 +40,40 @@ class DatSanQuayController extends Controller
             : collect();
 
         return view('quan-tri.dat-san-quay.index', compact('danhSachCoSo', 'coSo', 'ngay', 'luoi', 'cacNgay', 'danhSachDichVu'));
+    }
+
+    /**
+     * Tra cứu nhanh khách hàng theo SĐT ngay khi nhân viên nhập trên form đặt sân tại quầy.
+     */
+    public function timKhach(Request $request): JsonResponse
+    {
+        $sdt = preg_replace('/\D+/', '', (string) $request->query('sdt', ''));
+        if (! preg_match('/^0\d{9,10}$/', $sdt)) {
+            return response()->json(['tim_thay' => false]);
+        }
+
+        $nguoiDung = NguoiDung::with(['vaiTro', 'hoSoKhachHang.hang'])
+            ->where('so_dien_thoai', $sdt)
+            ->first();
+
+        if (! $nguoiDung) {
+            return response()->json(['tim_thay' => false]);
+        }
+
+        if (! $nguoiDung->isCustomer()) {
+            return response()->json([
+                'tim_thay' => false,
+                'la_nhan_su' => true,
+                'thong_bao' => 'Số điện thoại này thuộc tài khoản nhân sự/quản trị, không thể dùng để đặt hộ khách.',
+            ]);
+        }
+
+        return response()->json([
+            'tim_thay' => true,
+            'ho_ten' => $nguoiDung->ho_ten,
+            'hang' => $nguoiDung->hoSoKhachHang?->hang?->ten_hang ?? 'Thành viên mới',
+            'diem_kha_dung' => (int) ($nguoiDung->hoSoKhachHang?->diem_kha_dung ?? 0),
+        ]);
     }
 
     public function store(DatSanQuayRequest $request, KhachTaiQuayService $khachTaiQuay, DatSanService $datSan): RedirectResponse

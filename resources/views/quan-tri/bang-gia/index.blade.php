@@ -12,15 +12,17 @@
     {{-- Breadcrumb & Tiêu đề --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <div class="flex items-center gap-2 text-sm text-slate-500 mb-1">
+            <nav class="flex flex-wrap items-center gap-2 text-sm text-slate-500 mb-1">
                 <a href="{{ route('quan-tri.dashboard') }}" class="hover:text-emerald-600 transition">Tổng quan</a>
-                <span>/</span>
+                <span class="text-slate-300">&rsaquo;</span>
+                <a href="{{ route('quan-tri.co-so.index') }}" class="hover:text-emerald-600 transition">Cơ sở sân</a>
+                <span class="text-slate-300">&rsaquo;</span>
                 <a href="{{ route('quan-tri.co-so.show', $coSo) }}" class="hover:text-emerald-600 transition">{{ $coSo->ten_co_so }}</a>
-                <span>/</span>
+                <span class="text-slate-300">&rsaquo;</span>
                 <a href="{{ route('quan-tri.san.index', $coSo) }}" class="hover:text-emerald-600 transition">Danh sách sân</a>
-                <span>/</span>
-                <span class="text-slate-700 font-medium">Bảng giá: {{ $san->ten_san }}</span>
-            </div>
+                <span class="text-slate-300">&rsaquo;</span>
+                <span class="text-emerald-700 font-semibold">Bảng giá: {{ $san->ten_san }}</span>
+            </nav>
             <h1 class="text-2xl font-bold text-slate-900 flex items-center gap-3">
                 <span>Bảng giá sân {{ $san->ten_san }}</span>
                 <span class="text-xs px-2.5 py-1 rounded-full font-mono font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -48,29 +50,6 @@
             @endif
         </div>
     </div>
-
-    {{-- Thông báo session flash --}}
-    @if(session('thanh_cong'))
-        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                </svg>
-                <span>{{ session('thanh_cong') }}</span>
-            </div>
-        </div>
-    @endif
-
-    @if(session('loi'))
-        <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-                <span>{{ session('loi') }}</span>
-            </div>
-        </div>
-    @endif
 
     {{-- Cảnh báo độ phủ giờ của bảng giá --}}
     @if(!empty($canhBaoDoPhu))

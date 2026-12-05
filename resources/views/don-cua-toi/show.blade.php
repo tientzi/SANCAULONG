@@ -29,9 +29,65 @@
 
     @include('partials.thong-bao')
 
+    {{-- Thanh tiến trình 4 bước của đơn đặt sân --}}
+    @include('partials.tien-trinh-don', ['don' => $don])
+
+    {{-- Hộp hướng dẫn "Bước tiếp theo của bạn" --}}
     @if ($don->trang_thai === 'GIU_CHO' && ! $don->daQuaHanGiuCho())
-        <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Sân được giữ đến <strong>{{ $don->thoi_gian_het_han_giu_cho->format('H:i d/m/Y') }}</strong>. Quá thời gian này mà chưa thanh toán, đơn sẽ tự hết hạn và sân được trả lại.
+        <div class="rounded-xl border-2 border-amber-300 bg-amber-50 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="text-sm text-amber-900">
+                <div class="font-bold">Bước tiếp theo: Thanh toán hoặc đặt cọc để chốt sân</div>
+                <p class="text-xs text-amber-800 mt-0.5">
+                    Sân được giữ đến <strong>{{ $don->thoi_gian_het_han_giu_cho->format('H:i d/m/Y') }}</strong>
+                    (<span id="dem-nguoc-giu-cho" class="font-mono font-bold"></span>). Quá hạn mà chưa thanh toán, sân sẽ tự động trả lại.
+                </p>
+            </div>
+            @if ($coTheThanhToan)
+                <a href="#khung-thanh-toan" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 transition">
+                    Đi tới thanh toán &darr;
+                </a>
+            @endif
+        </div>
+        <script>
+            (function () {
+                const el = document.getElementById('dem-nguoc-giu-cho');
+                if (!el) return;
+                const hetHanMs = {{ $don->thoi_gian_het_han_giu_cho->getTimestampMs() }};
+                const capNhat = () => {
+                    const conGiay = Math.max(0, Math.floor((hetHanMs - Date.now()) / 1000));
+                    if (conGiay <= 0) {
+                        el.textContent = 'đã hết hạn';
+                        return;
+                    }
+                    const phut = Math.floor(conGiay / 60);
+                    const giay = conGiay % 60;
+                    el.textContent = `còn ${String(phut).padStart(2, '0')}:${String(giay).padStart(2, '0')}`;
+                };
+                capNhat();
+                setInterval(capNhat, 1000);
+            })();
+        </script>
+    @elseif ($don->trang_thai === 'DA_XAC_NHAN')
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-emerald-900">
+            <div>
+                <div class="font-bold">Bước tiếp theo: Tới sân đúng giờ và đưa Mã QR Check-in cho nhân viên</div>
+                <p class="text-xs text-emerald-700 mt-0.5">Đơn của bạn đã được giữ chắc chắn. Nếu cần đổi khung giờ, bấm "Đổi lịch" ở bảng bên dưới.</p>
+            </div>
+            @if ($qrCheckIn)
+                <a href="#khung-qr-checkin" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 transition">
+                    Mở mã QR Check-in &darr;
+                </a>
+            @endif
+        </div>
+    @elseif ($don->trang_thai === 'DA_NHAN_SAN')
+        <div class="rounded-xl border border-indigo-200 bg-indigo-50 px-5 py-3.5 text-sm text-indigo-900">
+            <div class="font-bold">Bạn đang trong buổi chơi!</div>
+            <p class="text-xs text-indigo-700 mt-0.5">Chúc bạn chơi cầu vui vẻ. Sau khi kết thúc, nhân viên sẽ chốt hóa đơn (nếu có dịch vụ/hàng POS phát sinh) và hoàn thành đơn.</p>
+        </div>
+    @elseif ($don->trang_thai === 'HOAN_THANH' && ! $don->danhGia)
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm text-emerald-900">
+            <div class="font-bold">Buổi chơi đã hoàn thành!</div>
+            <p class="text-xs text-emerald-700 mt-0.5">Hãy dành 10 giây gửi đánh giá ở cột bên phải để nhận xét chất lượng sân nhé.</p>
         </div>
     @elseif ($don->daQuaHanGiuCho() || $don->trang_thai === 'HET_HAN')
         <div class="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700">
@@ -178,7 +234,7 @@
         <div class="space-y-6">
             {{-- Mã QR Check-in nhận sân --}}
             @if ($qrCheckIn)
-                <div class="bg-white rounded-xl border border-emerald-200 shadow-sm p-5 text-center space-y-2">
+                <div id="khung-qr-checkin" class="bg-white rounded-xl border border-emerald-200 shadow-sm p-5 text-center space-y-2 scroll-mt-20">
                     <h2 class="font-semibold text-emerald-800 text-sm">Mã QR Check-in nhận sân</h2>
                     <img src="{{ $qrCheckIn }}" alt="QR Check-in đơn {{ $don->ma_don_code }}" class="w-44 h-44 mx-auto rounded-lg border border-gray-100 p-1">
                     <p class="text-xs text-gray-500">Đưa mã này (hoặc đọc mã <strong class="font-mono text-gray-800">{{ $don->ma_don_code }}</strong>) cho nhân viên khi tới sân.</p>
@@ -186,7 +242,7 @@
             @endif
             {{-- Thanh toán --}}
             @if ($coTheThanhToan)
-                <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-3">
+                <div id="khung-thanh-toan" class="bg-white rounded-xl border-2 {{ $don->trang_thai === 'GIU_CHO' ? 'border-amber-300' : 'border-gray-200' }} shadow-sm p-5 space-y-3 scroll-mt-20">
                     <h2 class="font-semibold text-gray-800">Thanh toán</h2>
 
                     @if ($coTheChonOptionThanhToan)

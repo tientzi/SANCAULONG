@@ -4,15 +4,15 @@
 
 @section('noi-dung')
 <div class="space-y-6">
-    <!-- Breadcrumb điều hướng -->
-    <nav class="flex items-center text-sm text-gray-500 space-x-2">
+    <!-- Breadcrumb điều hướng phân cấp chuẩn -->
+    <nav class="flex flex-wrap items-center text-sm text-gray-500 gap-2">
         <a href="{{ route('quan-tri.dashboard') }}" class="hover:text-emerald-600 transition">Tổng quan</a>
-        <span>&bull;</span>
+        <span class="text-gray-300">&rsaquo;</span>
         <a href="{{ route('quan-tri.co-so.index') }}" class="hover:text-emerald-600 transition">Cơ sở sân</a>
-        <span>&bull;</span>
+        <span class="text-gray-300">&rsaquo;</span>
         <a href="{{ route('quan-tri.co-so.show', $coSo) }}" class="font-medium text-gray-700 hover:text-emerald-600 transition truncate max-w-xs">{{ $coSo->ten_co_so }}</a>
-        <span>&bull;</span>
-        <span class="text-emerald-600 font-semibold">Danh sách sân</span>
+        <span class="text-gray-300">&rsaquo;</span>
+        <span class="text-emerald-700 font-semibold">Danh sách sân</span>
     </nav>
 
     <!-- Tiêu đề trang & Nút hành động -->

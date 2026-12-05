@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\QuanTri\StoreCoSoSanRequest;
 use App\Http\Requests\QuanTri\UpdateCoSoSanRequest;
 use App\Models\CoSoSan;
+use App\Models\DichVu;
 use App\Models\NguoiDung;
 use App\Models\VaiTro;
 use App\Services\KiemTraDonSapToiService;
@@ -117,10 +118,18 @@ class CoSoSanController extends Controller
 
         $this->kiemTraQuyenCoSo($user, $coSo);
 
-        $coSo->load(['chuSan', 'sans']);
+        $coSo->load([
+            'chuSan',
+            'sans' => fn ($q) => $q->orderBy('so_san')->withCount([
+                'bangGiaSans as so_bang_gia_hieu_luc' => fn ($bq) => $bq->where('dang_hoat_dong', true),
+            ]),
+        ]);
         $coSo->loadCount('sans');
+        $soDichVuHoatDong = DichVu::where('ma_co_so', $coSo->ma_co_so)
+            ->where('dang_hoat_dong', true)
+            ->count();
 
-        return view('quan-tri.co-so.show', compact('coSo'));
+        return view('quan-tri.co-so.show', compact('coSo', 'soDichVuHoatDong'));
     }
 
     /**

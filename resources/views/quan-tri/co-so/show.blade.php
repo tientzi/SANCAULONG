@@ -4,6 +4,15 @@
 
 @section('noi-dung')
 <div class="max-w-5xl mx-auto space-y-6">
+    <!-- Breadcrumb phân cấp chuẩn -->
+    <nav class="flex flex-wrap items-center text-sm text-gray-500 gap-2">
+        <a href="{{ route('quan-tri.dashboard') }}" class="hover:text-emerald-600 transition">Tổng quan</a>
+        <span class="text-gray-300">&rsaquo;</span>
+        <a href="{{ route('quan-tri.co-so.index') }}" class="hover:text-emerald-600 transition">Cơ sở sân</a>
+        <span class="text-gray-300">&rsaquo;</span>
+        <span class="text-emerald-700 font-semibold truncate max-w-xs">{{ $coSo->ten_co_so }}</span>
+    </nav>
+
     <!-- Header thông tin & Điều hướng -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -59,6 +68,79 @@
                     </button>
                 </form>
             @endif
+        </div>
+    </div>
+
+    <!-- Thanh kiểm tra tiến độ thiết lập cơ sở 4 bước -->
+    @php
+        $sanHoatDongs = $coSo->sans->where('trang_thai', 'HOAT_DONG');
+        $sanChuaCoGia = $sanHoatDongs->filter(fn ($s) => (int) ($s->so_bang_gia_hieu_luc ?? 0) === 0);
+        $sanDauThieuGia = $sanChuaCoGia->first();
+        $sanDauTien = $sanHoatDongs->first() ?? $coSo->sans->first();
+        $buocSetupCoSo = [
+            [
+                'so' => 1,
+                'ten' => 'Thông tin cơ sở',
+                'xong' => (bool) $coSo->dang_hoat_dong,
+                'mo_ta' => $coSo->dang_hoat_dong ? 'Mở cửa '.substr($coSo->gio_mo_cua, 0, 5).'–'.substr($coSo->gio_dong_cua, 0, 5) : 'Cơ sở đang tạm ngừng',
+                'url' => route('quan-tri.co-so.edit', $coSo),
+                'nut' => 'Chỉnh sửa',
+            ],
+            [
+                'so' => 2,
+                'ten' => 'Tạo sân hoạt động',
+                'xong' => $sanHoatDongs->isNotEmpty(),
+                'mo_ta' => $sanHoatDongs->isNotEmpty() ? $sanHoatDongs->count().' sân đang hoạt động' : 'Chưa có sân hoạt động',
+                'url' => route('quan-tri.san.index', $coSo),
+                'nut' => $sanHoatDongs->isNotEmpty() ? 'Quản lý sân' : '+ Thêm sân',
+            ],
+            [
+                'so' => 3,
+                'ten' => 'Bảng giá cho từng sân',
+                'xong' => $sanHoatDongs->isNotEmpty() && $sanChuaCoGia->isEmpty(),
+                'mo_ta' => $sanHoatDongs->isEmpty()
+                    ? 'Tạo sân ở bước 2 trước'
+                    : ($sanChuaCoGia->isEmpty() ? 'Đủ bảng giá cho mọi sân' : 'Còn '.$sanChuaCoGia->count().' sân chưa có giá!'),
+                'url' => $sanDauThieuGia
+                    ? route('quan-tri.bang-gia.index', [$coSo, $sanDauThieuGia])
+                    : ($sanDauTien ? route('quan-tri.bang-gia.index', [$coSo, $sanDauTien]) : route('quan-tri.san.index', $coSo)),
+                'nut' => $sanChuaCoGia->isNotEmpty() ? 'Thiết lập giá →' : 'Xem bảng giá',
+            ],
+            [
+                'so' => 4,
+                'ten' => 'Dịch vụ đi kèm',
+                'xong' => ($soDichVuHoatDong ?? 0) > 0,
+                'mo_ta' => ($soDichVuHoatDong ?? 0) > 0 ? $soDichVuHoatDong.' dịch vụ đang bật' : 'Chưa cấu hình dịch vụ',
+                'url' => route('quan-tri.dich-vu.index', ['ma_co_so' => $coSo->ma_co_so]),
+                'nut' => 'Quản lý dịch vụ',
+            ],
+        ];
+        $soXongCoSo = collect($buocSetupCoSo)->where('xong', true)->count();
+    @endphp
+    <div class="bg-white rounded-xl border {{ $soXongCoSo === 4 ? 'border-emerald-200' : 'border-amber-300' }} shadow-sm p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h3 class="text-sm font-bold text-gray-800">Tiến độ sẵn sàng nhận đặt sân ({{ $soXongCoSo }}/4 bước)</h3>
+                <p class="text-xs text-gray-500">Thiết lập theo trình tự từ trái sang phải để khách hàng đặt sân không bị lỗi thiếu bảng giá.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $soXongCoSo === 4 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
+                {{ $soXongCoSo === 4 ? '✓ Sẵn sàng vận hành' : 'Còn bước chưa xong' }}
+            </span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            @foreach ($buocSetupCoSo as $b)
+                <div class="rounded-lg border p-3 flex flex-col justify-between gap-2 {{ $b['xong'] ? 'border-emerald-200 bg-emerald-50/40' : 'border-amber-200 bg-amber-50/40' }}">
+                    <div>
+                        <div class="flex items-center justify-between text-[11px] font-bold {{ $b['xong'] ? 'text-emerald-700' : 'text-amber-700' }}">
+                            <span>Bước {{ $b['so'] }}</span>
+                            <span>{{ $b['xong'] ? '✓ Xong' : '● Cần làm' }}</span>
+                        </div>
+                        <div class="text-sm font-semibold text-gray-900 mt-0.5">{{ $b['ten'] }}</div>
+                        <div class="text-xs text-gray-600 mt-0.5">{{ $b['mo_ta'] }}</div>
+                    </div>
+                    <a href="{{ $b['url'] }}" class="text-xs font-semibold {{ $b['xong'] ? 'text-emerald-700 hover:underline' : 'text-amber-800 hover:underline' }}">{{ $b['nut'] }}</a>
+                </div>
+            @endforeach
         </div>
     </div>
 
@@ -161,11 +243,12 @@
                         <th class="px-5 py-3">Loại sân</th>
                         <th class="px-5 py-3">Mặt sân</th>
                         <th class="px-5 py-3 text-center">Trạng thái</th>
+                        <th class="px-5 py-3 text-right">Bảng giá</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200 text-gray-700">
                     @forelse ($coSo->sans as $san)
-                        <tr class="hover:bg-gray-50/75 transition">
+                        <tr data-row-href="{{ route('quan-tri.bang-gia.index', [$coSo, $san]) }}" class="hover:bg-emerald-50/40 cursor-pointer transition">
                             <td class="px-5 py-3.5 font-mono text-xs font-semibold text-gray-900">{{ $san->ma_san_code }}</td>
                             <td class="px-5 py-3.5 font-medium text-gray-800">{{ $san->ten_san }}</td>
                             <td class="px-5 py-3.5 text-center font-semibold text-gray-700">Sân {{ $san->so_san }}</td>
@@ -188,10 +271,21 @@
                                     </span>
                                 @endif
                             </td>
+                            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                                @if ((int) ($san->so_bang_gia_hieu_luc ?? 0) > 0)
+                                    <a href="{{ route('quan-tri.bang-gia.index', [$coSo, $san]) }}" class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition">
+                                        ✓ {{ $san->so_bang_gia_hieu_luc }} khung giá
+                                    </a>
+                                @else
+                                    <a href="{{ route('quan-tri.bang-gia.index', [$coSo, $san]) }}" class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold transition">
+                                        Chưa có giá &rarr;
+                                    </a>
+                                @endif
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-5 py-8 text-center text-gray-500 text-xs">
+                            <td colspan="7" class="px-5 py-8 text-center text-gray-500 text-xs">
                                 Cơ sở này hiện chưa có sân nào được tạo.
                             </td>
                         </tr>
