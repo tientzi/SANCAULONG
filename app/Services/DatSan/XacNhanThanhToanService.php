@@ -22,7 +22,6 @@ use Illuminate\Support\Facades\DB;
  * - Được trả một phần (TIỀN CỌC, tối thiểu 50% tổng) rồi trả nốt sau.
  * - Lần xác nhận đầu tiên chuyển đơn GIU_CHO -> DA_XAC_NHAN và chi tiết GIU_CHO -> DA_DAT,
  *   nên đơn đã có cọc không bị cron cho hết hạn nữa.
- * - Đơn hủy / hết hạn: tiền đã nhận phải hoàn lại cho khách (HoanTienService) và không tính doanh thu.
  */
 class XacNhanThanhToanService
 {
@@ -69,7 +68,7 @@ class XacNhanThanhToanService
             /** @var DonDatSan $don */
             $don = DonDatSan::query()->whereKey($don->getKey())->lockForUpdate()->firstOrFail();
 
-            if ($don->laDonPhaiHoanTien()) {
+            if ($don->laDonDaHuyHoacHetHan()) {
                 throw new ThanhToanKhongHopLeException("Đơn {$don->ma_don_code} đã hủy hoặc hết hạn, không thể ghi nhận thanh toán.");
             }
 
@@ -147,51 +146,6 @@ class XacNhanThanhToanService
         );
 
         return $thanhToan;
-    }
-
-    /**
-     * Khách chuyển khoản SAU KHI đơn đã hủy / hết hạn: vẫn ghi lại để có dấu vết tiền đã về.
-     * Đơn không được khôi phục; số tiền này trở thành "phải hoàn" (HoanTienService) và không tính doanh thu.
-     *
-     * @throws ThanhToanKhongHopLeException
-     * @throws KhongCoQuyenDatSanException
-     */
-    public function ghiNhanTienSauKhiHuy(DonDatSan $don, NguoiDung $nguoiXacNhan, float $soTien, string $phuongThuc, ?string $maGiaoDich = null): ThanhToan
-    {
-        $this->kiemTraPhuongThucVaQuyen($don, $nguoiXacNhan, $phuongThuc);
-        $soTien = round($soTien, 2);
-
-        if ($soTien <= 0) {
-            throw new ThanhToanKhongHopLeException('Số tiền nhận phải lớn hơn 0.');
-        }
-
-        return DB::transaction(function () use ($don, $nguoiXacNhan, $soTien, $phuongThuc, $maGiaoDich) {
-            /** @var DonDatSan $don */
-            $don = DonDatSan::query()->whereKey($don->getKey())->lockForUpdate()->firstOrFail();
-
-            if ($don->daQuaHanGiuCho()) {
-                throw new ThanhToanKhongHopLeException('Đơn đang được hệ thống chuyển sang hết hạn, vui lòng thử lại sau 1 phút.');
-            }
-
-            if (! $don->laDonPhaiHoanTien()) {
-                throw new ThanhToanKhongHopLeException("Đơn {$don->ma_don_code} vẫn còn hiệu lực, hãy dùng chức năng xác nhận thanh toán.");
-            }
-
-            $thanhToan = $this->taoThanhToan($don, $nguoiXacNhan, $soTien, $phuongThuc, $maGiaoDich);
-
-            $tenPt = $phuongThuc === self::TIEN_MAT ? 'tiền mặt' : 'chuyển khoản';
-            app(NhatKyService::class)->ghi(
-                hanhDong: NhatKyKiemToan::DON_GHI_NHAN_TIEN_SAU_HUY,
-                doiTuongLoai: 'don_dat_san',
-                doiTuongId: (int) $don->ma_don_dat,
-                moTa: sprintf('Ghi nhận tiền nhận sau hủy/hết hạn %s đ (%s) cho đơn %s (cần hoàn lại khách).', $this->dinhDangTien($soTien), $tenPt, $don->ma_don_code),
-                nguoiThucHien: $nguoiXacNhan,
-                maCoSo: $don->coSo()?->ma_co_so,
-                duLieuMoi: ['so_tien' => $soTien, 'phuong_thuc' => $phuongThuc, 'ma_giao_dich' => $maGiaoDich],
-            );
-
-            return $thanhToan;
-        });
     }
 
     /** Nội dung chuyển khoản chuẩn để đối soát: "THANHTOAN <mã đơn>". */

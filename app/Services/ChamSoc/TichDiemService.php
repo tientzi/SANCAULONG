@@ -47,7 +47,7 @@ class TichDiemService
             return 0;
         }
 
-        $daTraRong = max($don->soTienDaTra() - $don->soTienDaHoan(), 0);
+        $daTraRong = max($don->soTienDaTra(), 0);
         $soDiem = (int) floor($daTraRong / self::TIEN_MOI_DIEM);
         if ($soDiem <= 0) {
             return 0;

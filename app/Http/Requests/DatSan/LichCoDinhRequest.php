@@ -31,7 +31,6 @@ class LichCoDinhRequest extends FormRequest
             'gio_ket_thuc' => ['required', 'regex:/^\d{2}:(00|30)$/', 'after:gio_bat_dau'],
             'tu_ngay' => ['required', 'date_format:Y-m-d'],
             'kieu_giu_cho' => ['required', Rule::in([DatSanService::GIU_CHO_15_PHUT, DatSanService::GIU_CHO_DEN_GIO_CHOI])],
-            'ma_khuyen_mai' => ['nullable', 'string', 'max:50'],
         ];
     }
 

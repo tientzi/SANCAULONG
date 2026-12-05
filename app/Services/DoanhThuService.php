@@ -13,8 +13,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Không bao giờ tính từ don_dat_san.tong_thanh_toan, vì vậy:
  *   - Đơn giữ chỗ rồi hết hạn (chưa trả đồng nào) => không góp vào doanh thu.
- *   - Đơn đã đặt cọc rồi bị hủy => tiền đã thu là tiền PHẢI HOÀN cho khách, không tính doanh thu;
- *     xem tongPhaiHoan() và bảng hoan_tien. NGOẠI TRỪ phần tiền cọc sân giữ lại
+ *   - Đơn đã đặt cọc rồi bị hủy => không tính doanh thu; NGOẠI TRỪ phần tiền cọc sân giữ lại
  *     (khách hủy sau khi cọc / không đến: don_dat_san.tien_giu_lai) được tính doanh thu
  *     tại thời điểm giữ cọc (thoi_gian_giu_lai), xem tongTienGiuCoc().
  * Lưu ý: khi một đơn bị hủy, doanh thu các kỳ trước có tiền của đơn đó sẽ giảm tương ứng.
@@ -35,14 +34,7 @@ class DoanhThuService
     {
         $daThu = (float) $this->truyVanDaThu($tu, $den, $maCoSo)->sum('tt.so_tien');
 
-        // Trừ các khoản hoàn tiền trả dư (vd sau khi đổi lịch sang giờ rẻ hơn) trên đơn còn hiệu lực
-        $hoanTrenDonHieuLuc = DB::table('hoan_tien as tt')
-            ->join('don_dat_san as d', 'd.ma_don_dat', '=', 'tt.ma_don_dat')
-            ->whereNotIn('d.trang_thai', self::TRANG_THAI_KHONG_TINH)
-            ->whereBetween('tt.thoi_gian_hoan', [$tu, $den]);
-        $this->locTheoCoSo($hoanTrenDonHieuLuc, $maCoSo);
-
-        return round(max($daThu - (float) $hoanTrenDonHieuLuc->sum('tt.so_tien'), 0) + $this->tongTienGiuCoc($tu, $den, $maCoSo), 2);
+        return round(max($daThu, 0) + $this->tongTienGiuCoc($tu, $den, $maCoSo), 2);
     }
 
     /**
@@ -116,57 +108,6 @@ class DoanhThuService
             ->whereBetween('tt.thoi_gian_thanh_toan', [$tu, $den])
             ->when($maCoSos !== null, fn ($q) => $q->whereIn('db.ma_co_so', $maCoSos))
             ->sum('tt.so_tien'), 2);
-    }
-
-    /**
-     * Tổng tiền sân còn nợ khách (đơn hủy / hết hạn: đã thu - đã hoàn), không giới hạn thời gian.
-     *
-     * @param  int|array<int, int>|null  $maCoSo
-     */
-    public function tongPhaiHoan(int|array|null $maCoSo = null): float
-    {
-        // Đơn hủy / hết hạn: đã thu - tiền cọc sân giữ lại - đã hoàn (từng đơn, không âm)
-        $donHuyQuery = DB::table('don_dat_san as d')
-            ->whereIn('d.trang_thai', self::TRANG_THAI_KHONG_TINH);
-        $this->locDonTheoCoSo($donHuyQuery, $maCoSo);
-
-        $phaiHoanDonHuy = (float) $donHuyQuery
-            ->selectRaw("COALESCE(SUM(GREATEST(
-                (SELECT COALESCE(SUM(tt.so_tien), 0) FROM thanh_toan tt WHERE tt.ma_don_dat = d.ma_don_dat AND tt.trang_thai = 'DA_THANH_TOAN')
-                - d.tien_giu_lai
-                - (SELECT COALESCE(SUM(ht.so_tien), 0) FROM hoan_tien ht WHERE ht.ma_don_dat = d.ma_don_dat),
-                0
-            )), 0) as tong_hoan")
-            ->value('tong_hoan');
-
-        // Cộng thêm phần trả dư của đơn còn hiệu lực (vd sau khi đổi lịch sang giờ rẻ hơn)
-        $donHieuLucQuery = DB::table('don_dat_san as d')
-            ->whereNotIn('d.trang_thai', self::TRANG_THAI_KHONG_TINH);
-        $this->locDonTheoCoSo($donHieuLucQuery, $maCoSo);
-
-        $phaiHoanTraDu = (float) $donHieuLucQuery
-            ->selectRaw("COALESCE(SUM(GREATEST(
-                (SELECT COALESCE(SUM(tt.so_tien), 0) FROM thanh_toan tt WHERE tt.ma_don_dat = d.ma_don_dat AND tt.trang_thai = 'DA_THANH_TOAN')
-                - d.tong_thanh_toan
-                - (SELECT COALESCE(SUM(ht.so_tien), 0) FROM hoan_tien ht WHERE ht.ma_don_dat = d.ma_don_dat),
-                0
-            )), 0) as tong_du")
-            ->value('tong_du');
-
-        return round($phaiHoanDonHuy + $phaiHoanTraDu, 2);
-    }
-
-    /**
-     * Tiền đã chuyển trả khách trong khoảng thời gian (theo thoi_gian_hoan).
-     *
-     * @param  int|array<int, int>|null  $maCoSo
-     */
-    public function tongDaHoan(CarbonInterface $tu, CarbonInterface $den, int|array|null $maCoSo = null): float
-    {
-        $query = DB::table('hoan_tien as tt')->whereBetween('tt.thoi_gian_hoan', [$tu, $den]);
-        $this->locTheoCoSo($query, $maCoSo);
-
-        return round((float) $query->sum('tt.so_tien'), 2);
     }
 
     /**

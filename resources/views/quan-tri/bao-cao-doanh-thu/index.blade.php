@@ -13,7 +13,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Báo cáo doanh thu</h2>
-            <p class="text-sm text-gray-500 mt-1">Doanh thu = tiền thực nhận của các đơn còn hiệu lực, theo ngày nhận tiền. Đơn hủy / hết hạn không tính; tiền khách đã trả cho các đơn đó nằm ở mục "phải hoàn".</p>
+            <p class="text-sm text-gray-500 mt-1">Doanh thu = tiền thực nhận của các đơn còn hiệu lực, theo ngày nhận tiền (không tính đơn đã hủy / hết hạn).</p>
         </div>
         @php
             $thamSoXuat = array_filter([
@@ -53,7 +53,7 @@
     </form>
 
     {{-- Các chỉ số chính --}}
-    <div class="grid grid-cols-2 lg:grid-cols-6 gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 col-span-2 lg:col-span-1">
             <div class="text-xs font-semibold text-gray-500 uppercase">Doanh thu đặt sân</div>
             <div class="text-2xl font-bold text-gray-900 mt-1" data-chi-so="doanh-thu">{{ $tien($baoCao['tongDaThu']) }}</div>
@@ -72,11 +72,6 @@
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
             <div class="text-xs font-semibold text-gray-500 uppercase">Chuyển khoản</div>
             <div class="text-lg font-semibold text-gray-900 mt-1">{{ $tien($baoCao['theoPhuongThuc']['CHUYEN_KHOAN']) }}</div>
-        </div>
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
-            <div class="text-xs font-semibold text-gray-500 uppercase">Đã hoàn trong kỳ</div>
-            <div class="text-lg font-semibold text-gray-900 mt-1">{{ $tien($baoCao['daHoan']) }}</div>
-            <div class="text-xs text-gray-500 mt-1">Còn phải hoàn: <strong class="{{ $baoCao['phaiHoan'] > 0 ? 'text-rose-700' : '' }}">{{ $tien($baoCao['phaiHoan']) }}</strong></div>
         </div>
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
             <div class="text-xs font-semibold text-gray-500 uppercase">Tỷ lệ lấp đầy</div>

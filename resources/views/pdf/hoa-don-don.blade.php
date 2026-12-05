@@ -129,23 +129,10 @@
             <td>Đã thanh toán</td>
             <td class="right">{{ $tien($daTra) }}</td>
         </tr>
-        @if ($daHoan > 0)
-            <tr>
-                <td>Đã hoàn lại</td>
-                <td class="right">-{{ $tien($daHoan) }}</td>
-            </tr>
-        @endif
-        @if ($phaiHoan > 0)
-            <tr>
-                <td class="bold">Còn phải hoàn khách</td>
-                <td class="right bold">{{ $tien($phaiHoan) }}</td>
-            </tr>
-        @else
-            <tr>
-                <td class="bold">Còn phải thu</td>
-                <td class="right bold">{{ $tien($conLai) }}</td>
-            </tr>
-        @endif
+        <tr>
+            <td class="bold">Còn phải thu</td>
+            <td class="right bold">{{ $tien($conLai) }}</td>
+        </tr>
     </table>
 
     @if ($don->thanhToans->isNotEmpty())

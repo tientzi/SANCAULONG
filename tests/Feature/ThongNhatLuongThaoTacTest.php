@@ -90,7 +90,7 @@ class ThongNhatLuongThaoTacTest extends TestCase
         $resList->assertSee('Điều phối đơn đặt sân');
         $resList->assertSee('Chờ xác nhận tiền');
         $resList->assertSee('Đang chơi');
-        $resList->assertSee('Chờ hoàn tiền');
+        $resList->assertDontSee('Chờ hoàn tiền');
         $resList->assertSee('+ Đặt sân tại quầy');
 
         $resShow = $this->actingAs($owner)->get(route('quan-tri.don-dat-san.show', $don));

@@ -10,7 +10,6 @@ use App\Models\NhatKyKiemToan;
 use App\Models\San;
 use App\Models\VaiTro;
 use App\Services\DatSan\DatSanService;
-use App\Services\DatSan\HoanTienService;
 use App\Services\DatSan\HuyDonService;
 use App\Services\DatSan\KhungGioDat;
 use App\Services\DatSan\LichKhoaSanService;
@@ -156,16 +155,14 @@ class GiaiDoan0NenTangTest extends TestCase
     // 0.2 Lõi Nhật ký kiểm toán
     // =====================================================================
 
-    public function test_nhat_ky_kiem_toan_ghi_nhan_thanh_toan_huy_hoan_va_khoa_san(): void
+    public function test_nhat_ky_kiem_toan_ghi_nhan_thanh_toan_huy_va_khoa_san(): void
     {
         $don = $this->taoDonMau();
         app(XacNhanThanhToanService::class)->xacNhan($don, $this->staff1, 60000, XacNhanThanhToanService::TIEN_MAT);
         app(HuyDonService::class)->huy($don, $this->staff1, 'Khách đổi kế hoạch');
-        app(HoanTienService::class)->hoan($don->fresh(), $this->staff1, 60000, XacNhanThanhToanService::CHUYEN_KHOAN, 'FT-HT-01', 'VCB 0123456');
 
         $this->assertTrue(NhatKyKiemToan::where('hanh_dong', NhatKyKiemToan::DON_XAC_NHAN_THANH_TOAN)->where('doi_tuong_id', $don->ma_don_dat)->exists());
         $this->assertTrue(NhatKyKiemToan::where('hanh_dong', NhatKyKiemToan::DON_HUY)->where('doi_tuong_id', $don->ma_don_dat)->exists());
-        $this->assertTrue(NhatKyKiemToan::where('hanh_dong', NhatKyKiemToan::DON_HOAN_TIEN)->where('doi_tuong_id', $don->ma_don_dat)->exists());
 
         // Khóa và mở khóa sân cũng phải ghi nhật ký
         $khoaService = app(LichKhoaSanService::class);
@@ -178,24 +175,20 @@ class GiaiDoan0NenTangTest extends TestCase
         $this->assertTrue(NhatKyKiemToan::where('hanh_dong', NhatKyKiemToan::SAN_MO_KHOA)->where('doi_tuong_id', $maKhoa)->exists());
     }
 
-    public function test_nhat_ky_kiem_toan_ghi_nhan_khi_sua_bang_gia(): void
+    public function test_nhat_ky_kiem_toan_ghi_nhan_khi_sua_dong_gia_co_so(): void
     {
-        $bangGia = $this->san1->bangGiaSans()->firstOrFail();
-
         $this->actingAs($this->owner1)
-            ->put(route('quan-tri.bang-gia.update', [$this->coSo1, $this->san1, $bangGia]), [
-                'loai_ngay' => $bangGia->loai_ngay,
-                'loai_khach' => $bangGia->loai_khach,
-                'gio_bat_dau' => substr($bangGia->gio_bat_dau, 0, 5),
-                'gio_ket_thuc' => substr($bangGia->gio_ket_thuc, 0, 5),
-                'gia_moi_gio' => 85000,
-                'dang_hoat_dong' => 1,
+            ->post(route('quan-tri.co-so.dong-gia', $this->coSo1), [
+                'gio_bat_dau_cao_diem' => '17:00',
+                'gia_gio_thuong' => 70000,
+                'gia_gio_cao_diem' => 110000,
+                'phan_tram_giam_co_dinh' => 10,
             ])
-            ->assertRedirect(route('quan-tri.bang-gia.index', [$this->coSo1, $this->san1]));
+            ->assertRedirect();
 
         $this->assertTrue(
             NhatKyKiemToan::where('hanh_dong', NhatKyKiemToan::BANG_GIA_SUA)
-                ->where('doi_tuong_id', $bangGia->ma_gia)
+                ->where('doi_tuong_id', $this->coSo1->ma_co_so)
                 ->where('ma_nguoi_thuc_hien', $this->owner1->ma_nguoi_dung)
                 ->exists()
         );

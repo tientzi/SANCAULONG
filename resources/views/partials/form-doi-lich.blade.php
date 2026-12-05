@@ -187,19 +187,13 @@
                     </strong>
                 </div>
                 <div class="flex justify-between">
-                    <span class="text-gray-600">Đã thanh toán (ròng)</span>
+                    <span class="text-gray-600">Đã thanh toán</span>
                     <span>{{ $tien($xemTruoc['daTraRong']) }}</span>
                 </div>
                 @if ($xemTruoc['conPhaiThuMoi'] > 0)
                     <div class="flex justify-between font-semibold text-amber-700">
                         <span>Còn phải thanh toán sau khi đổi</span>
                         <span>{{ $tien($xemTruoc['conPhaiThuMoi']) }}</span>
-                    </div>
-                @endif
-                @if ($xemTruoc['tienTraDuMoi'] > 0)
-                    <div class="flex justify-between font-semibold text-emerald-700">
-                        <span>Tiền đã trả dư (sân sẽ hoàn lại)</span>
-                        <span>{{ $tien($xemTruoc['tienTraDuMoi']) }}</span>
                     </div>
                 @endif
                 @if ($xemTruoc['boKhuyenMai'])

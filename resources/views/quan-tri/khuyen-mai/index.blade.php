@@ -45,8 +45,7 @@
                 <select name="ap_dung_cho" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
                     <option value="">-- Tất cả đối tượng --</option>
                     <option value="TAT_CA" {{ request('ap_dung_cho') === 'TAT_CA' ? 'selected' : '' }}>Mọi loại khách</option>
-                    <option value="VANG_LAI" {{ request('ap_dung_cho') === 'VANG_LAI' ? 'selected' : '' }}>Khách vãng lai</option>
-                    <option value="CO_DINH" {{ request('ap_dung_cho') === 'CO_DINH' ? 'selected' : '' }}>Đặt cố định</option>
+                    <option value="VANG_LAI" {{ request('ap_dung_cho') === 'VANG_LAI' ? 'selected' : '' }}>Khách đặt sân vãng lai</option>
                 </select>
             </div>
 

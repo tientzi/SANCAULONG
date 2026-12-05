@@ -28,7 +28,6 @@ class XuatFileService
             'chiTietDatSans.san.coSo',
             'donDichVus',
             'thanhToans.nguoiXacNhan',
-            'hoanTiens',
         ]);
 
         $coSo = $don->coSo();
@@ -37,8 +36,6 @@ class XuatFileService
             'coSo' => $coSo,
             'daTra' => $don->soTienDaTra(),
             'conLai' => $don->soTienConLai(),
-            'daHoan' => $don->soTienDaHoan(),
-            'phaiHoan' => $don->soTienPhaiHoan(),
         ])->render();
 
         $tenFile = 'hoa-don-'.$don->ma_don_code.'.pdf';
@@ -95,8 +92,6 @@ class XuatFileService
             ['Tổng thực nhận (sân + POS)', (float) $baoCao['tongDaThu'] + $doanhThuPos],
             ['Thu bằng tiền mặt (đặt sân)', (float) ($baoCao['theoPhuongThuc']['TIEN_MAT'] ?? 0)],
             ['Thu bằng chuyển khoản (đặt sân)', (float) ($baoCao['theoPhuongThuc']['CHUYEN_KHOAN'] ?? 0)],
-            ['Đã hoàn tiền trong kỳ', (float) $baoCao['daHoan']],
-            ['Còn phải hoàn cho khách', (float) $baoCao['phaiHoan']],
             ['Tỷ lệ lấp đầy (%)', round((float) ($baoCao['lapDay']['tong'] ?? 0), 2)],
         ];
 
@@ -203,8 +198,6 @@ class XuatFileService
         fputcsv($stream, ['Doanh thu bán lẻ POS', $baoCao['doanhThuPos'] ?? 0]);
         fputcsv($stream, ['Tiền mặt', $baoCao['theoPhuongThuc']['TIEN_MAT'] ?? 0]);
         fputcsv($stream, ['Chuyển khoản', $baoCao['theoPhuongThuc']['CHUYEN_KHOAN'] ?? 0]);
-        fputcsv($stream, ['Đã hoàn tiền trong kỳ', $baoCao['daHoan']]);
-        fputcsv($stream, ['Còn phải hoàn', $baoCao['phaiHoan']]);
         fputcsv($stream, ['Tỷ lệ lấp đầy (%)', round((float) ($baoCao['lapDay']['tong'] ?? 0), 2)]);
         fputcsv($stream, []);
 

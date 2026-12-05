@@ -5,7 +5,6 @@ namespace App\Http\Controllers\QuanTri;
 use App\Exceptions\DatSan\DatSanException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DatSan\DoiLichRequest;
-use App\Http\Requests\DatSan\HoanTienRequest;
 use App\Http\Requests\DatSan\HuyDonRequest;
 use App\Http\Requests\DatSan\XacNhanThanhToanRequest;
 use App\Models\ChiTietDatSan;
@@ -17,7 +16,6 @@ use App\Models\San;
 use App\Services\DatSan\DichVuDonService;
 use App\Services\DatSan\DoiLichService;
 use App\Services\DatSan\GiaiPhongGiuChoService;
-use App\Services\DatSan\HoanTienService;
 use App\Services\DatSan\HuyDonService;
 use App\Services\DatSan\TrangThaiDonService;
 use App\Services\DatSan\XacNhanThanhToanService;
@@ -45,15 +43,9 @@ class DonDatSanController extends Controller
 
         $query = $this->donDuocQuanLy($user)
             ->with(['khachHang', 'chiTietDatSans.san'])
-            ->withSum(['thanhToans as da_tra' => fn ($q) => $q->where('trang_thai', 'DA_THANH_TOAN')], 'so_tien')
-            ->withSum('hoanTiens as da_hoan', 'so_tien');
+            ->withSum(['thanhToans as da_tra' => fn ($q) => $q->where('trang_thai', 'DA_THANH_TOAN')], 'so_tien');
 
-        if ($request->input('trang_thai') === 'CHO_HOAN') {
-            // Đơn hủy / hết hạn mà tiền đã thu > tiền đã hoàn
-            $query->whereIn('trang_thai', ['DA_HUY', 'HET_HAN'])
-                ->whereRaw("(SELECT COALESCE(SUM(tt.so_tien), 0) FROM thanh_toan tt WHERE tt.ma_don_dat = don_dat_san.ma_don_dat AND tt.trang_thai = 'DA_THANH_TOAN')
-                    > (SELECT COALESCE(SUM(ht.so_tien), 0) FROM hoan_tien ht WHERE ht.ma_don_dat = don_dat_san.ma_don_dat) + don_dat_san.tien_giu_lai");
-        } elseif ($request->filled('trang_thai')) {
+        if ($request->filled('trang_thai')) {
             $query->where('trang_thai', $request->input('trang_thai'));
         }
 
@@ -88,11 +80,6 @@ class DonDatSanController extends Controller
             'DA_NHAN_SAN' => $this->donDuocQuanLy($user)
                 ->where('trang_thai', 'DA_NHAN_SAN')
                 ->count(),
-            'CHO_HOAN' => $this->donDuocQuanLy($user)
-                ->whereIn('trang_thai', ['DA_HUY', 'HET_HAN'])
-                ->whereRaw("(SELECT COALESCE(SUM(tt.so_tien), 0) FROM thanh_toan tt WHERE tt.ma_don_dat = don_dat_san.ma_don_dat AND tt.trang_thai = 'DA_THANH_TOAN')
-                    > (SELECT COALESCE(SUM(ht.so_tien), 0) FROM hoan_tien ht WHERE ht.ma_don_dat = don_dat_san.ma_don_dat) + don_dat_san.tien_giu_lai")
-                ->count(),
         ];
 
         return view('quan-tri.don-dat-san.index', compact('danhSachDon', 'thongKeTab', 'homNay'));
@@ -117,13 +104,10 @@ class DonDatSanController extends Controller
             'lichSuDoiLichs.sanMoi',
             'lichSuDoiLichs.nguoiThucHien',
             'thanhToans.nguoiXacNhan',
-            'hoanTiens.nguoiThucHien',
         ]);
         $daTra = $don->soTienDaTra();
         $conLai = $don->soTienConLai();
         $quaHan = $don->daQuaHanGiuCho();
-        $daHoan = $don->soTienDaHoan();
-        $phaiHoan = $don->soTienPhaiHoan();
         $cocToiThieu = XacNhanThanhToanService::tienCocToiThieu($don);
         $tienSanSauGiam = $don->tienSanPhaiTra();
         $coSo = $don->coSo();
@@ -139,8 +123,6 @@ class DonDatSanController extends Controller
             'daTra',
             'conLai',
             'quaHan',
-            'daHoan',
-            'phaiHoan',
             'cocToiThieu',
             'tienSanSauGiam',
             'caDangMo',
@@ -302,47 +284,6 @@ class DonDatSanController extends Controller
             : 'Đã đánh dấu khách không đến đơn '.$don->ma_don_code.'. Sân giữ lại tiền cọc '.number_format((float) $donSau->tien_giu_lai, 0, ',', '.').' đ.';
 
         return redirect()->route('quan-tri.don-dat-san.show', $don)->with('thanh_cong', $thongBao);
-    }
-
-    /** Khách chuyển khoản sau khi đơn đã hủy / hết hạn: ghi lại để hoàn tiền (không khôi phục đơn). */
-    public function ghiNhanTienSauHuy(XacNhanThanhToanRequest $request, DonDatSan $don, XacNhanThanhToanService $service): RedirectResponse
-    {
-        $this->kiemTraQuyen($don);
-        $duLieu = $request->validated();
-
-        try {
-            $service->ghiNhanTienSauKhiHuy($don, $request->user(), (float) $duLieu['so_tien'], $duLieu['phuong_thuc'], $duLieu['ma_giao_dich'] ?? null);
-        } catch (DatSanException $e) {
-            return back()->withInput()->with('loi', $e->getMessage());
-        }
-
-        return redirect()
-            ->route('quan-tri.don-dat-san.show', $don)
-            ->with('thanh_cong', 'Đã ghi nhận tiền khách chuyển. Khoản này cần được hoàn lại cho khách.');
-    }
-
-    public function hoanTien(HoanTienRequest $request, DonDatSan $don, HoanTienService $service): RedirectResponse
-    {
-        $this->kiemTraQuyen($don);
-        $duLieu = $request->validated();
-
-        try {
-            $service->hoan(
-                $don,
-                $request->user(),
-                (float) $duLieu['so_tien'],
-                $duLieu['phuong_thuc'],
-                $duLieu['ma_giao_dich'] ?? null,
-                $duLieu['tai_khoan_nhan'] ?? null,
-                $duLieu['ghi_chu'] ?? null,
-            );
-        } catch (DatSanException $e) {
-            return back()->withInput()->with('loi', $e->getMessage());
-        }
-
-        return redirect()
-            ->route('quan-tri.don-dat-san.show', $don)
-            ->with('thanh_cong', 'Đã ghi nhận hoàn '.number_format((float) $duLieu['so_tien'], 0, ',', '.').' đ cho khách.');
     }
 
     /** Khách đến sân: DA_XAC_NHAN -> DA_NHAN_SAN. */

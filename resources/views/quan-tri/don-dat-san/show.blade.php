@@ -72,14 +72,6 @@
             </div>
             <a href="{{ $conLai > 0 ? '#khung-thu-tien' : '#khung-van-hanh' }}" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 transition">{{ $conLai > 0 ? 'Thu phần còn lại ↓' : 'Hoàn thành ↓' }}</a>
         </div>
-    @elseif ($phaiHoan > 0)
-        <div class="rounded-xl border border-rose-200 bg-rose-50 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="text-sm text-rose-900">
-                <div class="font-semibold">Cần hoàn tiền {{ $tien($phaiHoan) }} cho khách</div>
-                <p class="text-xs text-rose-700 mt-0.5">Chuyển khoản lại khoản tiền khách đã trả rồi ghi nhận biên lai hoàn tiền bên dưới.</p>
-            </div>
-            <a href="#khung-hoan-tien" class="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shrink-0 transition">Ghi nhận hoàn tiền &darr;</a>
-        </div>
     @endif
 
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
@@ -304,31 +296,16 @@
                 @endif
                 <div class="flex justify-between font-bold border-t border-gray-100 pt-2"><span>Tổng</span><span>{{ $tien($don->tong_thanh_toan) }}</span></div>
                 <div class="flex justify-between text-emerald-700 font-semibold"><span>Đã thu (thực nhận)</span><span>{{ $tien($daTra) }}</span></div>
-                @if ($don->laDonPhaiHoanTien())
+                @if ($don->laDonDaHuyHoacHetHan())
                     @if ((float) $don->tien_giu_lai > 0)
                         <div class="flex justify-between text-amber-700"><span>Sân giữ lại tiền cọc</span><span>{{ $tien($don->tien_giu_lai) }}</span></div>
                     @endif
-                    <div class="flex justify-between"><span class="text-gray-600">Đã hoàn cho khách</span><span>{{ $tien($daHoan) }}</span></div>
-                    <div class="flex justify-between font-semibold {{ $phaiHoan > 0 ? 'text-rose-700' : 'text-gray-700' }}"><span>Còn phải hoàn</span><span>{{ $tien($phaiHoan) }}</span></div>
-                    <p class="text-xs text-gray-500">
-                        @if ((float) $don->tien_giu_lai > 0)
-                            Khách hủy sau khi đã cọc / không đến: sân giữ lại tiền cọc (tính doanh thu), phần còn lại hoàn cho khách.
-                        @else
-                            Đơn đã hủy / hết hạn: toàn bộ tiền đã thu phải hoàn lại cho khách và không tính vào doanh thu.
-                        @endif
-                    </p>
                 @else
                     <div class="flex justify-between"><span class="text-gray-600">Còn phải thu</span><span>{{ $tien($conLai) }}</span></div>
                     @if ($daTra <= 0 && $conLai > 0)
                         <div class="flex justify-between text-amber-700">
                             <span>{{ $don->kieu_thanh_toan_dich_vu === \App\Models\DonDatSan::KIEU_TT_DICH_VU_GOM_VOI_COC && (float) $don->tien_dich_vu > 0 ? 'Cọc tối thiểu (50% sân + dịch vụ)' : 'Cọc tối thiểu (50% tiền sân)' }}</span>
                             <span>{{ $tien($cocToiThieu) }}</span>
-                        </div>
-                    @endif
-                    @if ($phaiHoan > 0)
-                        <div class="flex justify-between font-semibold text-rose-700">
-                            <span>Trả dư cần hoàn khách</span>
-                            <span>{{ $tien($phaiHoan) }}</span>
                         </div>
                     @endif
                 @endif
@@ -351,28 +328,6 @@
                     </tbody>
                 </table>
             </div>
-
-            @if ($don->hoanTiens->isNotEmpty())
-                <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                    <div class="px-5 py-3 border-b border-gray-100 font-semibold text-gray-800">Lịch sử hoàn tiền</div>
-                    <table class="w-full text-sm">
-                        <tbody class="divide-y divide-gray-100">
-                            @foreach ($don->hoanTiens->sortBy('ma_hoan_tien') as $ht)
-                                <tr>
-                                    <td class="px-5 py-2.5">{{ $ht->thoi_gian_hoan?->format('d/m/Y H:i') }}</td>
-                                    <td class="px-5 py-2.5">
-                                        {{ $ht->phuong_thuc === 'TIEN_MAT' ? 'Tiền mặt' : 'Chuyển khoản' }}
-                                        @if ($ht->ma_giao_dich) <span class="text-xs text-gray-500 font-mono">({{ $ht->ma_giao_dich }})</span> @endif
-                                        @if ($ht->tai_khoan_nhan) <div class="text-xs text-gray-500">Nhận: {{ $ht->tai_khoan_nhan }}</div> @endif
-                                    </td>
-                                    <td class="px-5 py-2.5 text-xs text-gray-500">{{ $ht->nguoiThucHien?->ho_ten }}</td>
-                                    <td class="px-5 py-2.5 text-right font-semibold text-rose-700">-{{ $tien($ht->so_tien) }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
         </div>
 
         <div class="space-y-6">
@@ -467,52 +422,10 @@
                 </form>
             @endif
 
-            @if ($phaiHoan > 0)
-                <form id="khung-hoan-tien" method="POST" action="{{ route('quan-tri.don-dat-san.hoan-tien', $don) }}" class="bg-white rounded-xl border-2 border-rose-300 shadow-sm p-5 space-y-3 scroll-mt-20">
-                    @csrf
-                    <h3 class="font-semibold text-rose-700">Hoàn tiền cho khách</h3>
-                    <p class="text-xs text-gray-500">Chuyển khoản lại cho khách rồi ghi nhận ở đây. Còn phải hoàn: <strong>{{ $tien($phaiHoan) }}</strong>.</p>
-                    <div>
-                        <label for="hoan_so_tien" class="block text-xs font-semibold text-gray-600 mb-1">Số tiền đã hoàn (đ)</label>
-                        <input id="hoan_so_tien" name="so_tien" inputmode="numeric" required value="{{ (int) $phaiHoan }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono">
-                    </div>
-                    <div>
-                        <label for="hoan_phuong_thuc" class="block text-xs font-semibold text-gray-600 mb-1">Phương thức</label>
-                        <select id="hoan_phuong_thuc" name="phuong_thuc" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
-                            <option value="CHUYEN_KHOAN">Chuyển khoản</option>
-                            <option value="TIEN_MAT">Tiền mặt</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="tai_khoan_nhan" class="block text-xs font-semibold text-gray-600 mb-1">Tài khoản khách nhận (ngân hàng, số TK, tên)</label>
-                        <input id="tai_khoan_nhan" name="tai_khoan_nhan" maxlength="255" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                    </div>
-                    <div>
-                        <label for="hoan_ma_giao_dich" class="block text-xs font-semibold text-gray-600 mb-1">Mã giao dịch chuyển khoản</label>
-                        <input id="hoan_ma_giao_dich" name="ma_giao_dich" maxlength="100" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono">
-                    </div>
-                    <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm cursor-pointer">Xác nhận đã hoàn tiền</button>
-                </form>
-            @endif
-
-            @if ($don->laDonPhaiHoanTien())
-                <details class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
-                    <summary class="font-semibold text-gray-800 cursor-pointer text-sm">Khách chuyển khoản sau khi đơn đã hủy / hết hạn?</summary>
-                    <form method="POST" action="{{ route('quan-tri.don-dat-san.ghi-nhan-tien-sau-huy', $don) }}" class="space-y-3 mt-3">
-                        @csrf
-                        <p class="text-xs text-gray-500">Ghi lại khoản tiền đã về để hoàn cho khách. Đơn không được khôi phục và khoản này không tính doanh thu.</p>
-                        <input name="so_tien" inputmode="numeric" required placeholder="Số tiền (đ)" aria-label="Số tiền khách đã chuyển" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono">
-                        <input type="hidden" name="phuong_thuc" value="CHUYEN_KHOAN">
-                        <input name="ma_giao_dich" maxlength="100" placeholder="Mã giao dịch" aria-label="Mã giao dịch" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono">
-                        <button type="submit" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-medium px-4 py-2 rounded-lg text-sm cursor-pointer">Ghi nhận tiền đã về</button>
-                    </form>
-                </details>
-            @endif
-
             @if ($coTheKhongDen)
                 <form method="POST" action="{{ route('quan-tri.don-dat-san.khach-khong-den', $don) }}"
                     class="bg-white rounded-xl border border-amber-200 shadow-sm p-5 space-y-2"
-                    data-confirm="Đánh dấu khách không đến cho đơn {{ $don->ma_don_code }}? Sân sẽ giữ lại tiền cọc, phần trả vượt cọc (nếu có) hoàn lại khách."
+                    data-confirm="Đánh dấu khách không đến cho đơn {{ $don->ma_don_code }}? Sân sẽ giữ lại tiền cọc."
                     data-confirm-title="Khách không đến"
                     data-confirm-btn="Xác nhận"
                     data-confirm-variant="danger">
@@ -525,9 +438,9 @@
 
             @if ($coTheHuy)
                 @php
-                    $soTienDaTraQt = isset($daTra) ? (float) $daTra : (float) $don->tongDaTra();
-                    $thongTinHoanQt = $soTienDaTraQt > 0
-                        ? 'Khách đã thanh toán '.$tien($soTienDaTraQt).' — khoản này sẽ chuyển thành tiền phải hoàn cho khách.'
+                    $soTienDaTraQt = isset($daTra) ? (float) $daTra : (float) $don->soTienDaTra();
+                    $thongTinHuyQt = $soTienDaTraQt > 0
+                        ? 'Khách đã thanh toán '.$tien($soTienDaTraQt).'. Sân sẽ được giải phóng ngay sau khi hủy.'
                         : 'Đơn chưa có khoản thu nào. Sân sẽ được giải phóng ngay sau khi hủy.';
                 @endphp
                 <details class="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
@@ -541,15 +454,15 @@
                         data-confirm-btn="Xác nhận hủy đơn"
                         data-confirm-variant="danger"
                         data-confirm-reason-field="ly_do_huy"
-                        data-confirm-extra="{{ $thongTinHoanQt }}"
+                        data-confirm-extra="{{ $thongTinHuyQt }}"
                     >
                         @csrf
-                        <p class="text-xs text-gray-500">Tiền đã thu được giữ trong lịch sử. Sân hủy (lý do phía sân): hoàn toàn bộ cho khách.</p>
+                        <p class="text-xs text-gray-500">Lịch sử thanh toán vẫn được giữ nguyên sau khi hủy và sân sẽ được giải phóng.</p>
                         <textarea name="ly_do_huy" rows="2" maxlength="1000" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="Lý do hủy"></textarea>
                         @if ($tienCocSeMat > 0)
                             <label class="flex items-start gap-2 text-xs text-gray-700">
                                 <input type="checkbox" name="giu_coc" value="1" class="mt-0.5 rounded border-gray-300">
-                                <span>Khách chủ động hủy — sân giữ lại tiền cọc <strong>{{ $tien($tienCocSeMat) }}</strong>, chỉ hoàn phần còn lại.</span>
+                                <span>Khách chủ động hủy — sân giữ lại tiền cọc <strong>{{ $tien($tienCocSeMat) }}</strong>.</span>
                             </label>
                         @endif
                         <button type="submit" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-medium px-4 py-2 rounded-lg text-sm cursor-pointer">Hủy đơn</button>

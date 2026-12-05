@@ -57,7 +57,6 @@ trait TaoDuLieuTest
         DB::table('ho_so_khach_hang')->whereIn('ma_nguoi_dung', $nguoiDungs)->delete();
         DB::table('khuyen_mai')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
         DB::table('giao_dich_diem')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
-        DB::table('danh_gia')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
         DB::table('nhat_ky_kiem_toan')->whereIn('ma_nguoi_thuc_hien', $nguoiDungs)->orWhereIn('ma_co_so', $coSos)->delete();
         DB::table('notifications')->whereIn('notifiable_id', $nguoiDungs)->delete();
         DB::table('nguoi_dung')->whereIn('ma_nguoi_dung', $nguoiDungs)->delete();

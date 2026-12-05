@@ -114,20 +114,12 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
         });
     });
 
-    // Bảng giá sân lồng theo cơ sở và sân
+    // Bảng giá sân lồng theo cơ sở và sân (cấu hình đồng giá 2 mức)
     Route::prefix('co-so/{coSo}/san/{san}/bang-gia')
         ->name('bang-gia.')
         ->whereNumber('coSo')
         ->whereNumber('san')
         ->group(function () {
-            Route::middleware('quyen:bang_gia.quan_ly')->group(function () {
-                Route::get('/them-moi', [BangGiaController::class, 'create'])->name('create');
-                Route::post('/', [BangGiaController::class, 'store'])->name('store');
-                Route::get('/{bangGia}/chinh-sua', [BangGiaController::class, 'edit'])->whereNumber('bangGia')->name('edit');
-                Route::put('/{bangGia}', [BangGiaController::class, 'update'])->whereNumber('bangGia')->name('update');
-                Route::delete('/{bangGia}', [BangGiaController::class, 'destroy'])->whereNumber('bangGia')->name('destroy');
-            });
-
             Route::middleware('quyen:bang_gia.quan_ly,don.van_hanh')->group(function () {
                 Route::get('/', [BangGiaController::class, 'index'])->name('index');
             });
@@ -168,11 +160,9 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
         });
         Route::middleware('quyen:don.thanh_toan')->group(function () {
             Route::post('/{don}/xac-nhan-thanh-toan', [DonDatSanController::class, 'xacNhanThanhToan'])->whereNumber('don')->name('xac-nhan-thanh-toan');
-            Route::post('/{don}/ghi-nhan-tien-sau-huy', [DonDatSanController::class, 'ghiNhanTienSauHuy'])->whereNumber('don')->name('ghi-nhan-tien-sau-huy');
         });
         Route::post('/{don}/huy', [DonDatSanController::class, 'huy'])->whereNumber('don')->middleware('quyen:don.huy')->name('huy');
         Route::post('/{don}/khach-khong-den', [DonDatSanController::class, 'khachKhongDen'])->whereNumber('don')->middleware('quyen:don.huy')->name('khach-khong-den');
-        Route::post('/{don}/hoan-tien', [DonDatSanController::class, 'hoanTien'])->whereNumber('don')->middleware('quyen:don.hoan_tien')->name('hoan-tien');
     });
 
     // QR Check-in nhanh tại quầy

@@ -160,7 +160,6 @@ class DonDatSan extends Model
 
     /**
      * Tổng tiền ĐÃ THỰC NHẬN cho đơn (cọc + các lần trả sau), chỉ tính thanh toán DA_THANH_TOAN.
-     * Không trừ tiền đã hoàn (xem soTienDaHoan / soTienPhaiHoan).
      */
     public function soTienDaTra(): float
     {
@@ -171,53 +170,16 @@ class DonDatSan extends Model
         return round((float) $this->thanhToans()->where('trang_thai', 'DA_THANH_TOAN')->sum('so_tien'), 2);
     }
 
-    /** Số tiền còn phải thu (không âm, đã trừ phần thực nhận ròng = đã trả - đã hoàn). */
+    /** Số tiền còn phải thu (không âm). */
     public function soTienConLai(): float
     {
-        $daTraRong = max($this->soTienDaTra() - $this->soTienDaHoan(), 0);
-
-        return round(max((float) $this->tong_thanh_toan - $daTraRong, 0), 2);
+        return round(max((float) $this->tong_thanh_toan - $this->soTienDaTra(), 0), 2);
     }
 
-    public function hoanTiens(): HasMany
-    {
-        return $this->hasMany(HoanTien::class, 'ma_don_dat', 'ma_don_dat');
-    }
-
-    /** Đơn đã hủy / hết hạn: mọi tiền khách đã trả phải được hoàn lại. */
-    public function laDonPhaiHoanTien(): bool
+    /** Đơn đã hủy hoặc hết hạn giữ chỗ. */
+    public function laDonDaHuyHoacHetHan(): bool
     {
         return in_array($this->trang_thai, ['DA_HUY', 'HET_HAN'], true);
-    }
-
-    /** Đơn còn hiệu lực nhưng khách đã trả vượt tổng tiền (vd sau khi đổi sang giờ rẻ hơn). */
-    public function coTienTraDu(): bool
-    {
-        return ! $this->laDonPhaiHoanTien()
-            && round($this->soTienDaTra() - (float) $this->tong_thanh_toan - $this->soTienDaHoan(), 2) > 0;
-    }
-
-    public function soTienDaHoan(): float
-    {
-        if ($this->relationLoaded('hoanTiens')) {
-            return round((float) $this->hoanTiens->sum('so_tien'), 2);
-        }
-
-        return round((float) $this->hoanTiens()->sum('so_tien'), 2);
-    }
-
-    /**
-     * Số tiền sân còn nợ khách:
-     *   - đơn hủy / hết hạn: đã thu - tiền cọc sân giữ lại (khách hủy sau khi cọc / không đến) - đã hoàn;
-     *   - đơn còn hiệu lực: phần trả dư - đã hoàn.
-     */
-    public function soTienPhaiHoan(): float
-    {
-        if ($this->laDonPhaiHoanTien()) {
-            return round(max($this->soTienDaTra() - (float) $this->tien_giu_lai - $this->soTienDaHoan(), 0), 2);
-        }
-
-        return round(max($this->soTienDaTra() - (float) $this->tong_thanh_toan - $this->soTienDaHoan(), 0), 2);
     }
 
     /** Cơ sở của đơn (một đơn chỉ gồm sân của 1 cơ sở - DatSanService đảm bảo). */

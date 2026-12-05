@@ -103,7 +103,7 @@ class LichCoDinhController extends Controller
                 $duLieu['tu_ngay'],
                 $request->user(),
                 $duLieu['kieu_giu_cho'],
-                $duLieu['ma_khuyen_mai'] ?? null,
+                null,
             );
         } catch (DatSanException $e) {
             return back()->withInput()->with('loi', $e->getMessage());

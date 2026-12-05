@@ -49,14 +49,13 @@ class PhanQuyenQuanTriTest extends TestCase
             // các trang thêm mới (STAFF bị chặn)
             'co-so create' => '/quan-tri/co-so/them-moi',
             'san create' => "/quan-tri/co-so/{$c}/san/them-moi",
-            'bang-gia create' => "/quan-tri/co-so/{$c}/san/{$s}/bang-gia/them-moi",
             'khuyen-mai create' => '/quan-tri/khuyen-mai/them-moi',
         ];
     }
 
     private function trangThem(): array
     {
-        return ['co-so create', 'san create', 'bang-gia create', 'khuyen-mai create'];
+        return ['co-so create', 'san create', 'khuyen-mai create'];
     }
 
     public function test_khach_chua_dang_nhap_bi_chuyen_ve_trang_dang_nhap(): void
@@ -116,7 +115,6 @@ class PhanQuyenQuanTriTest extends TestCase
             "/quan-tri/co-so/{$c}/san/{$s}",
             "/quan-tri/co-so/{$c}/san/{$s}/chinh-sua",
             "/quan-tri/co-so/{$c}/san/{$s}/bang-gia",
-            "/quan-tri/co-so/{$c}/san/{$s}/bang-gia/them-moi",
         ] as $url) {
             $this->actingAs($chuKhac)->get($url)->assertForbidden($url);
         }

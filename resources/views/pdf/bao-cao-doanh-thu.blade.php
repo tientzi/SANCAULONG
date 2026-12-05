@@ -39,8 +39,6 @@
             <tr><td>Tổng thực nhận (đặt sân + POS)</td><td class="right bold">{{ $tien((float) $baoCao['tongDaThu'] + (float) ($baoCao['doanhThuPos'] ?? 0)) }}</td></tr>
             <tr><td>Thu bằng tiền mặt</td><td class="right">{{ $tien($baoCao['theoPhuongThuc']['TIEN_MAT'] ?? 0) }}</td></tr>
             <tr><td>Thu bằng chuyển khoản</td><td class="right">{{ $tien($baoCao['theoPhuongThuc']['CHUYEN_KHOAN'] ?? 0) }}</td></tr>
-            <tr><td>Đã hoàn tiền trong kỳ</td><td class="right">{{ $tien($baoCao['daHoan']) }}</td></tr>
-            <tr><td>Còn phải hoàn cho khách</td><td class="right">{{ $tien($baoCao['phaiHoan']) }}</td></tr>
             <tr><td>Tỷ lệ lấp đầy sân</td><td class="right">{{ number_format((float) ($baoCao['lapDay']['tong'] ?? 0), 1, ',', '.') }}%</td></tr>
         </tbody>
     </table>

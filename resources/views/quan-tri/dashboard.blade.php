@@ -17,8 +17,8 @@
         </p>
     </div>
 
-    <!-- 4 thẻ số liệu thực tế trong ngày (bấm vào mở đúng bộ lọc) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <!-- 3 thẻ số liệu thực tế trong ngày (bấm vào mở đúng bộ lọc) -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <a href="{{ Auth::user()->coQuyen('don.xem') ? route('quan-tri.don-dat-san.index', ['ngay' => $homNay]) : '#' }}" class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 hover:border-emerald-400 transition block">
             <div class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">Đơn chơi hôm nay</div>
             <div class="text-3xl font-extrabold text-gray-900">{{ $donHomNay }}</div>
@@ -32,14 +32,6 @@
             <div class="text-3xl font-extrabold {{ $choXacNhanTien > 0 ? 'text-amber-700' : 'text-gray-900' }}">{{ $choXacNhanTien }}</div>
             <p class="text-xs text-gray-500 mt-2">
                 {{ $choXacNhanTien > 0 ? 'Bấm để xác nhận cọc/thanh toán ngay →' : 'Không có đơn giữ chỗ chờ duyệt' }}
-            </p>
-        </a>
-
-        <a href="{{ Auth::user()->coQuyen('don.xem') ? route('quan-tri.don-dat-san.index', ['trang_thai' => 'CHO_HOAN']) : '#' }}" class="bg-white p-5 rounded-2xl shadow-sm border {{ $choHoanTien > 0 ? 'border-rose-300 bg-rose-50/30' : 'border-gray-200' }} hover:border-rose-400 transition block">
-            <div class="text-xs font-bold uppercase tracking-wider {{ $choHoanTien > 0 ? 'text-rose-700' : 'text-gray-400' }} mb-1">Chờ hoàn tiền</div>
-            <div class="text-3xl font-extrabold {{ $choHoanTien > 0 ? 'text-rose-700' : 'text-gray-900' }}">{{ $choHoanTien }}</div>
-            <p class="text-xs text-gray-500 mt-2">
-                {{ $choHoanTien > 0 ? 'Đơn hủy/hết hạn có tiền đã thu →' : 'Không có khoản hoàn tiền tồn đọng' }}
             </p>
         </a>
 
@@ -58,7 +50,7 @@
                         </a>
                     @endif
                 @else
-                    <span class="text-gray-500">Tổng thu đơn sân &amp; POS (trừ hoàn tiền)</span>
+                    <span class="text-gray-500">Tổng thu đơn sân &amp; POS hôm nay</span>
                 @endif
             </div>
         </div>
@@ -70,7 +62,7 @@
             <div class="px-6 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h3 class="font-bold text-gray-900 text-base">Việc cần xử lý ngay</h3>
-                    <p class="text-xs text-gray-500">Ưu tiên theo thứ tự: Chờ xác nhận tiền → Chờ hoàn tiền → Nhận sân &amp; Chốt đơn hôm nay.</p>
+                    <p class="text-xs text-gray-500">Ưu tiên theo thứ tự: Chờ xác nhận tiền → Nhận sân &amp; Chốt đơn hôm nay.</p>
                 </div>
                 <a href="{{ route('quan-tri.don-dat-san.index') }}" class="text-xs font-semibold text-emerald-700 hover:underline">Xem toàn bộ đơn &rarr;</a>
             </div>

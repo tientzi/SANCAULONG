@@ -42,9 +42,7 @@ class HuyDonService
      */
     public static function tienCocSeMat(DonDatSan $don): float
     {
-        $daTraRong = max($don->soTienDaTra() - $don->soTienDaHoan(), 0);
-
-        return round(min($daTraRong, XacNhanThanhToanService::tienCocToiThieu($don)), 2);
+        return round(min(max($don->soTienDaTra(), 0), XacNhanThanhToanService::tienCocToiThieu($don)), 2);
     }
 
     /**

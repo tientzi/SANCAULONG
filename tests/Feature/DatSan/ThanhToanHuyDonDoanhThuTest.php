@@ -237,9 +237,7 @@ class ThanhToanHuyDonDoanhThuTest extends TestCase
         ]);
         $this->assertSame(45000.0, $don->soTienDaTra(), 'Dòng tiền cọc vẫn được lưu.');
         $this->assertSame(45000.0, (float) $don->tien_giu_lai, 'Khách tự hủy sau khi đã cọc: sân giữ lại tiền cọc.');
-        $this->assertSame(0.0, $don->soTienPhaiHoan(), 'Tiền cọc bị giữ không phải hoàn.');
         $this->assertSame(45000.0, $this->doanhThuCoSo(), 'Tiền cọc giữ lại được tính doanh thu.');
-        $this->assertSame(0.0, $this->doanhThu->tongPhaiHoan($this->coSo->ma_co_so));
         $this->assertSame(0, $km->fresh()->so_luong_da_dung);
 
         // Không ghi nhận thêm tiền cho đơn đã hủy
@@ -275,7 +273,6 @@ class ThanhToanHuyDonDoanhThuTest extends TestCase
 
         $this->assertSame('DA_NHAN_SAN', $don->fresh()->trang_thai);
         $this->assertSame(100000.0, $don->fresh()->soTienDaTra());
-        $this->assertSame(0.0, $don->fresh()->soTienPhaiHoan());
     }
 
     // ----------------------------- DOANH THU -----------------------------

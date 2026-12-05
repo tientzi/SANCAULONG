@@ -202,8 +202,7 @@
                     class="w-full px-3.5 py-2.5 border @error('ap_dung_cho') border-red-300 ring-1 ring-red-300 @else border-gray-300 @enderror rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 >
                     <option value="TAT_CA" {{ old('ap_dung_cho', 'TAT_CA') === 'TAT_CA' ? 'selected' : '' }}>Mọi loại khách hàng</option>
-                    <option value="VANG_LAI" {{ old('ap_dung_cho') === 'VANG_LAI' ? 'selected' : '' }}>Khách vãng lai</option>
-                    <option value="CO_DINH" {{ old('ap_dung_cho') === 'CO_DINH' ? 'selected' : '' }}>Khách đặt lịch cố định</option>
+                    <option value="VANG_LAI" {{ old('ap_dung_cho') === 'VANG_LAI' ? 'selected' : '' }}>Khách đặt sân vãng lai</option>
                 </select>
                 @error('ap_dung_cho')
                     <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>

@@ -96,16 +96,13 @@ class GiaiDoan4Test extends TestCase
         $this->assertArrayNotHasKey(4, $lapDay['theoGio'], 'Giờ chưa mở cửa không có trong bảng.');
     }
 
-    public function test_tien_da_hoan_trong_ky(): void
+    public function test_don_huy_khong_tinh_vao_doanh_thu(): void
     {
         $don = $this->datVaThu('16:00', '17:00', 100000, XacNhanThanhToanService::TIEN_MAT);
         $don->update(['trang_thai' => 'DA_HUY']); // dựng thẳng, không gọi procedure (procedure tự commit)
-        DB::table('hoan_tien')->insert(['ma_don_dat' => $don->ma_don_dat, 'so_tien' => 30000, 'phuong_thuc' => 'CHUYEN_KHOAN', 'thoi_gian_hoan' => now()]);
 
         $s = app(DoanhThuService::class);
         $this->assertSame(0.0, $s->tongDaThu(now()->startOfDay(), now()->endOfDay(), $this->coSo->ma_co_so));
-        $this->assertSame(30000.0, $s->tongDaHoan(now()->startOfDay(), now()->endOfDay(), $this->coSo->ma_co_so));
-        $this->assertSame(70000.0, $s->tongPhaiHoan($this->coSo->ma_co_so));
     }
 
     public function test_trang_bao_cao_chi_cho_admin_va_chu_san_cua_minh(): void

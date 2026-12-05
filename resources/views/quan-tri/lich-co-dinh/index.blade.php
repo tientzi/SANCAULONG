@@ -99,11 +99,9 @@
                     <option value="{{ \App\Services\DatSan\DatSanService::GIU_CHO_15_PHUT }}" @selected(old('kieu_giu_cho') === \App\Services\DatSan\DatSanService::GIU_CHO_15_PHUT)>Khách đang ở quầy (15 phút)</option>
                 </select>
             </div>
-            <div>
-                <label for="ma_khuyen_mai" class="block text-xs font-semibold text-gray-600 mb-1">Mã khuyến mãi (tháng đầu)</label>
-                <input id="ma_khuyen_mai" name="ma_khuyen_mai" maxlength="50" value="{{ old('ma_khuyen_mai') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono uppercase">
+            <div class="md:col-span-2">
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Tạo lịch</button>
             </div>
-            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-lg text-sm cursor-pointer">Tạo lịch</button>
         </form>
     @endif
 

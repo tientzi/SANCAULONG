@@ -12,11 +12,7 @@ class NhatKyKiemToan extends Model
 {
     public const DON_XAC_NHAN_THANH_TOAN = 'DON_XAC_NHAN_THANH_TOAN';
 
-    public const DON_GHI_NHAN_TIEN_SAU_HUY = 'DON_GHI_NHAN_TIEN_SAU_HUY';
-
     public const DON_HUY = 'DON_HUY';
-
-    public const DON_HOAN_TIEN = 'DON_HOAN_TIEN';
 
     public const DON_NHAN_SAN = 'DON_NHAN_SAN';
 

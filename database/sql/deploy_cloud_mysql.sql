@@ -360,83 +360,6 @@ CREATE TABLE lich_khoa_san (
 ) ENGINE=InnoDB;
 
 -- =====================================================================
--- 11. GÓI THÀNH VIÊN
---
--- Thành viên được nhận diện qua đăng ký đang HOAT_DONG.
--- Giá ưu đãi được lấy từ bang_gia_san với loai_khach = THANH_VIEN.
--- Không lưu thêm % giảm ở đây để tránh giảm giá hai lần.
--- =====================================================================
-CREATE TABLE goi_thanh_vien (
-    ma_goi BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-
-    -- Mỗi cơ sở có gói riêng; giá thành viên chỉ áp ở đúng cơ sở này.
-    ma_co_so BIGINT UNSIGNED NOT NULL,
-
-    ma_code VARCHAR(30) NOT NULL,
-    ten_goi VARCHAR(150) NOT NULL,
-
-    phi_hang_thang DECIMAL(12,2) NOT NULL,
-
-    -- Chỉ được giá THANH_VIEN khi đặt trước giờ chơi ít nhất N giờ (đã chốt: 8).
-    so_gio_dat_truoc_toi_thieu INT UNSIGNED NOT NULL DEFAULT 8,
-    cho_phep_dat_co_dinh BOOLEAN NOT NULL DEFAULT TRUE,
-
-    mo_ta VARCHAR(1000) NULL,
-    dang_hoat_dong BOOLEAN NOT NULL DEFAULT TRUE,
-
-    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT ck_goi_phi
-        CHECK (phi_hang_thang >= 0),
-
-    CONSTRAINT uq_goi_thanh_vien_co_so_code UNIQUE (ma_co_so, ma_code),
-
-    CONSTRAINT fk_goi_thanh_vien_co_so
-        FOREIGN KEY (ma_co_so)
-        REFERENCES co_so_san(ma_co_so)
-) ENGINE=InnoDB;
-
--- =====================================================================
--- 12. ĐĂNG KÝ THÀNH VIÊN
--- muc_phi_da_chot là snapshot phí thành viên tại thời điểm mua.
--- =====================================================================
-CREATE TABLE dang_ky_thanh_vien (
-    ma_dang_ky BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-
-    ma_khach_hang BIGINT UNSIGNED NOT NULL,
-    ma_goi BIGINT UNSIGNED NOT NULL,
-
-    tu_ngay DATE NOT NULL,
-    den_ngay DATE NOT NULL,
-
-    muc_phi_da_chot DECIMAL(12,2) NOT NULL,
-
-    trang_thai ENUM('CHO_THANH_TOAN','HOAT_DONG','HET_HAN','DA_HUY')
-        NOT NULL DEFAULT 'CHO_THANH_TOAN',
-
-    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-        ON UPDATE CURRENT_TIMESTAMP,
-
-    CONSTRAINT fk_dang_ky_khach
-        FOREIGN KEY (ma_khach_hang)
-        REFERENCES nguoi_dung(ma_nguoi_dung),
-
-    CONSTRAINT fk_dang_ky_goi
-        FOREIGN KEY (ma_goi)
-        REFERENCES goi_thanh_vien(ma_goi),
-
-    CONSTRAINT ck_dang_ky_ngay
-        CHECK (den_ngay >= tu_ngay),
-
-    CONSTRAINT ck_dang_ky_phi
-        CHECK (muc_phi_da_chot >= 0),
-
-    INDEX idx_dang_ky_khach_thoi_gian
-        (ma_khach_hang, tu_ngay, den_ngay, trang_thai)
-) ENGINE=InnoDB;
-
--- =====================================================================
 -- 13. LỊCH ĐẶT CỐ ĐỊNH
 --
 -- Ví dụ:
@@ -450,7 +373,6 @@ CREATE TABLE lich_dat_co_dinh (
     ma_lich_co_dinh BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
 
     ma_khach_hang BIGINT UNSIGNED NOT NULL,
-    ma_dang_ky_thanh_vien BIGINT UNSIGNED NULL,
 
     ma_san BIGINT UNSIGNED NOT NULL,
 
@@ -484,11 +406,6 @@ CREATE TABLE lich_dat_co_dinh (
     CONSTRAINT fk_lich_co_dinh_khach
         FOREIGN KEY (ma_khach_hang)
         REFERENCES nguoi_dung(ma_nguoi_dung),
-
-    CONSTRAINT fk_lich_co_dinh_dang_ky
-        FOREIGN KEY (ma_dang_ky_thanh_vien)
-        REFERENCES dang_ky_thanh_vien(ma_dang_ky)
-        ON DELETE SET NULL,
 
     CONSTRAINT fk_lich_co_dinh_san
         FOREIGN KEY (ma_san)
@@ -825,7 +742,6 @@ CREATE TABLE thanh_toan (
     ma_thanh_toan BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
 
     ma_don_dat BIGINT UNSIGNED NULL,
-    ma_dang_ky_thanh_vien BIGINT UNSIGNED NULL,
     ma_lich_co_dinh BIGINT UNSIGNED NULL,
     ma_don_ban BIGINT UNSIGNED NULL,
 
@@ -849,11 +765,6 @@ CREATE TABLE thanh_toan (
         REFERENCES don_dat_san(ma_don_dat)
         ON DELETE CASCADE,
 
-    CONSTRAINT fk_thanh_toan_dang_ky
-        FOREIGN KEY (ma_dang_ky_thanh_vien)
-        REFERENCES dang_ky_thanh_vien(ma_dang_ky)
-        ON DELETE CASCADE,
-
     CONSTRAINT fk_thanh_toan_lich_co_dinh
         FOREIGN KEY (ma_lich_co_dinh)
         REFERENCES lich_dat_co_dinh(ma_lich_co_dinh)
@@ -870,7 +781,6 @@ CREATE TABLE thanh_toan (
     CONSTRAINT ck_thanh_toan_mot_doi_tuong
         CHECK (
             (ma_don_dat IS NOT NULL)
-            + (ma_dang_ky_thanh_vien IS NOT NULL)
             + (ma_lich_co_dinh IS NOT NULL)
             + (ma_don_ban IS NOT NULL)
             = 1
@@ -885,57 +795,8 @@ CREATE TABLE thanh_toan (
     INDEX idx_thanh_toan_don
         (ma_don_dat, trang_thai),
 
-    INDEX idx_thanh_toan_dang_ky
-        (ma_dang_ky_thanh_vien, trang_thai),
-
     INDEX idx_thanh_toan_lich_co_dinh
         (ma_lich_co_dinh, trang_thai)
-) ENGINE=InnoDB;
-
--- =====================================================================
--- 19. HOÀN TIỀN (thêm 2026-12-02)
---
--- Chính sách: đơn bị HỦY hoặc HẾT HẠN thì toàn bộ tiền khách đã trả
--- (kể cả tiền cọc, kể cả tiền khách chuyển khoản sau khi đơn đã hết hạn)
--- phải được hoàn lại cho khách. Mỗi lần hoàn là 1 dòng ở đây.
---   Tiền phải hoàn = SUM(thanh_toan DA_THANH_TOAN) - SUM(hoan_tien) của đơn.
--- Doanh thu không tính tiền của đơn DA_HUY / HET_HAN.
--- =====================================================================
-CREATE TABLE hoan_tien (
-    ma_hoan_tien BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-
-    ma_don_dat BIGINT UNSIGNED NOT NULL,
-
-    so_tien DECIMAL(12,2) NOT NULL,
-    phuong_thuc ENUM('TIEN_MAT','CHUYEN_KHOAN') NOT NULL,
-
-    ma_giao_dich VARCHAR(100) NULL,
-
-    -- Tài khoản / người nhận tiền hoàn (khách chưa lưu số tài khoản trong hệ thống).
-    tai_khoan_nhan VARCHAR(255) NULL,
-    ghi_chu VARCHAR(500) NULL,
-
-    ma_nguoi_thuc_hien BIGINT UNSIGNED NULL,
-    ma_ca BIGINT UNSIGNED NULL,
-    thoi_gian_hoan DATETIME NOT NULL,
-
-    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT fk_hoan_tien_don
-        FOREIGN KEY (ma_don_dat)
-        REFERENCES don_dat_san(ma_don_dat)
-        ON DELETE CASCADE,
-
-    CONSTRAINT fk_hoan_tien_nguoi_thuc_hien
-        FOREIGN KEY (ma_nguoi_thuc_hien)
-        REFERENCES nguoi_dung(ma_nguoi_dung)
-        ON DELETE SET NULL,
-
-    CONSTRAINT ck_hoan_tien_so_tien
-        CHECK (so_tien > 0),
-
-    INDEX idx_hoan_tien_don (ma_don_dat),
-    INDEX idx_hoan_tien_thoi_gian (thoi_gian_hoan)
 ) ENGINE=InnoDB;
 
 -- =====================================================================
@@ -1272,12 +1133,8 @@ ALTER TABLE thanh_toan
     ADD INDEX idx_thanh_toan_don_ban (ma_don_ban, trang_thai),
     ADD INDEX idx_thanh_toan_ca (ma_ca, phuong_thuc, trang_thai);
 
-ALTER TABLE hoan_tien
-    ADD CONSTRAINT fk_hoan_tien_ca FOREIGN KEY (ma_ca) REFERENCES ca_thu_ngan(ma_ca) ON DELETE SET NULL,
-    ADD INDEX idx_hoan_tien_ca (ma_ca, phuong_thuc);
-
 -- =====================================================================
--- 32-38. GIAI ĐOẠN 3: LOYALTY, ĐÁNH GIÁ & PHIẾU HỖ TRỢ
+-- 32-35. GIAI ĐOẠN 3: LOYALTY (HẠNG THÀNH VIÊN & TÍCH ĐIỂM)
 -- =====================================================================
 CREATE TABLE hang_khach_hang (
     ma_hang BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -1334,27 +1191,6 @@ ALTER TABLE ho_so_khach_hang
 
 ALTER TABLE khuyen_mai
     ADD CONSTRAINT fk_km_khach_hang FOREIGN KEY (ma_khach_hang) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE SET NULL;
-
-CREATE TABLE danh_gia (
-    ma_danh_gia BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    ma_don_dat BIGINT UNSIGNED NOT NULL UNIQUE,
-    ma_khach_hang BIGINT UNSIGNED NOT NULL,
-    ma_co_so BIGINT UNSIGNED NOT NULL,
-    so_sao TINYINT UNSIGNED NOT NULL,
-    nhan_xet VARCHAR(1000) NULL,
-    hinh_anhs JSON NULL,
-    phan_hoi VARCHAR(1000) NULL,
-    ma_nguoi_phan_hoi BIGINT UNSIGNED NULL,
-    phan_hoi_luc DATETIME NULL,
-    bi_an BOOLEAN NOT NULL DEFAULT FALSE,
-    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_dg_don FOREIGN KEY (ma_don_dat) REFERENCES don_dat_san(ma_don_dat) ON DELETE CASCADE,
-    CONSTRAINT fk_dg_khach FOREIGN KEY (ma_khach_hang) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE CASCADE,
-    CONSTRAINT fk_dg_co_so FOREIGN KEY (ma_co_so) REFERENCES co_so_san(ma_co_so) ON DELETE CASCADE,
-    CONSTRAINT fk_dg_nguoi_ph FOREIGN KEY (ma_nguoi_phan_hoi) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE SET NULL,
-    CONSTRAINT ck_dg_sao CHECK (so_sao BETWEEN 1 AND 5),
-    INDEX idx_dg_co_so (ma_co_so, bi_an, ngay_tao)
-) ENGINE=InnoDB;
 
 CREATE TABLE password_reset_tokens (
     email VARCHAR(255) PRIMARY KEY,
@@ -1481,25 +1317,6 @@ BEGIN
 END$$
 
 DELIMITER ;
-
--- =====================================================================
--- VIEW: THÀNH VIÊN HIỆN TẠI
--- =====================================================================
-CREATE OR REPLACE VIEW v_thanh_vien_hien_tai AS
-SELECT
-    dk.ma_dang_ky,
-    dk.ma_khach_hang,
-    dk.ma_goi,
-    g.ma_code AS ma_goi_code,
-    g.ten_goi,
-    dk.tu_ngay,
-    dk.den_ngay,
-    dk.muc_phi_da_chot
-FROM dang_ky_thanh_vien dk
-JOIN goi_thanh_vien g
-    ON g.ma_goi = dk.ma_goi
-WHERE dk.trang_thai = 'HOAT_DONG'
-  AND CURRENT_DATE BETWEEN dk.tu_ngay AND dk.den_ngay;
 
 -- =====================================================================
 -- PROCEDURE 1: GIẢI PHÓNG GIỮ CHỖ HẾT HẠN
@@ -1790,20 +1607,19 @@ CREATE TABLE vai_tro_quyen (
 INSERT INTO quyen (ma_code, nhom, ten_quyen, mo_ta) VALUES
 ('don.xem',           'Đơn đặt sân', 'Xem đơn đặt sân',                 'Xem danh sách và chi tiết đơn đặt sân'),
 ('don.dat_quay',      'Đơn đặt sân', 'Đặt sân tại quầy',                'Tạo đơn giữ chỗ và lịch cố định tại quầy'),
-('don.thanh_toan',    'Đơn đặt sân', 'Xác nhận thanh toán',             'Ghi nhận thu tiền đặt sân và gói thành viên'),
+('don.thanh_toan',    'Đơn đặt sân', 'Xác nhận thanh toán',             'Ghi nhận thu tiền đơn đặt sân'),
 ('don.huy',           'Đơn đặt sân', 'Hủy đơn đặt sân',                 'Hủy đơn đặt sân thay khách'),
-('don.hoan_tien',     'Đơn đặt sân', 'Hoàn tiền cho khách',             'Ghi nhận hoàn tiền đơn hủy/hết hạn hoặc trả dư'),
 ('don.van_hanh',      'Đơn đặt sân', 'Check-in / Hoàn thành',           'Nhận sân (QR Check-in), thêm dịch vụ, chốt đơn'),
 ('don.doi_lich',      'Đơn đặt sân', 'Đổi sân / Đổi giờ',               'Đổi sân/khung giờ cho đơn đặt sân'),
 ('co_so.quan_ly',     'Cấu hình sân','Quản lý cơ sở & sân',             'Thêm, sửa cơ sở và danh sách sân'),
-('bang_gia.quan_ly',  'Cấu hình sân','Quản lý bảng giá & khuyến mãi',   'Cấu hình bảng giá, ngày đặc biệt, khuyến mãi'),
+('bang_gia.quan_ly',  'Cấu hình sân','Quản lý bảng giá & khuyến mãi',   'Cấu hình bảng giá sân, mức giảm lịch cố định và khuyến mãi'),
 ('dich_vu.quan_ly',   'Cấu hình sân','Quản lý dịch vụ sân',             'Thêm, sửa, bật/tắt dịch vụ đi kèm sân'),
 ('khoa_san.quan_ly',  'Cấu hình sân','Khóa / Mở khóa sân',              'Tạo và gỡ lịch bảo trì khóa sân'),
 ('kho.xem',           'Kho & POS',   'Xem kho hàng',                    'Xem tồn kho sản phẩm và nhà cung cấp'),
 ('kho.nhap',          'Kho & POS',   'Nhập kho & điều chỉnh tồn',       'Lập phiếu nhập kho và điều chỉnh tồn'),
 ('pos.ban_hang',      'Kho & POS',   'Bán hàng POS & gộp đơn sân',      'Bán lẻ POS, gộp đơn sân, gỡ hàng, đổi hàng'),
 ('ca.quan_ly',        'Kho & POS',   'Mở & Chốt ca tiền mặt',           'Mở ca, theo dõi két tiền mặt và chốt ca'),
-('cham_soc.xu_ly',    'Chăm sóc KH', 'Xử lý đánh giá & phiếu hỗ trợ',   'Phản hồi đánh giá và giải quyết phiếu hỗ trợ'),
+('cham_soc.xu_ly',    'Chăm sóc KH', 'Quản lý khách hàng & tích điểm',  'Xem, cập nhật khách hàng, điều chỉnh điểm và quản lý tích điểm'),
 ('bao_cao.xem',       'Báo cáo',     'Xem & xuất báo cáo doanh thu',    'Xem biểu đồ doanh thu và xuất PDF/Excel/CSV'),
 ('nhan_vien.quan_ly', 'Hệ thống',    'Quản lý nhân sự',                 'Thêm, sửa, khóa và phân cơ sở cho nhân viên'),
 ('phan_quyen.quan_ly','Hệ thống',    'Quản lý ma trận phân quyền',      'Cấu hình quyền cho từng vai trò'),
@@ -1820,7 +1636,7 @@ WHERE vt.ma_code = 'OWNER' AND q.ma_code NOT IN ('phan_quyen.quan_ly', 'sao_luu.
 INSERT INTO vai_tro_quyen (ma_vai_tro, ma_quyen)
 SELECT vt.ma_vai_tro, q.ma_quyen FROM vai_tro vt CROSS JOIN quyen q
 WHERE vt.ma_code = 'STAFF' AND q.ma_code IN (
-    'don.xem', 'don.dat_quay', 'don.thanh_toan', 'don.huy', 'don.hoan_tien',
+    'don.xem', 'don.dat_quay', 'don.thanh_toan', 'don.huy',
     'don.van_hanh', 'don.doi_lich', 'kho.xem', 'kho.nhap', 'pos.ban_hang',
     'ca.quan_ly', 'cham_soc.xu_ly'
 );
@@ -1828,7 +1644,7 @@ WHERE vt.ma_code = 'STAFF' AND q.ma_code IN (
 INSERT INTO vai_tro_quyen (ma_vai_tro, ma_quyen)
 SELECT vt.ma_vai_tro, q.ma_quyen FROM vai_tro vt CROSS JOIN quyen q
 WHERE vt.ma_code = 'CASHIER' AND q.ma_code IN (
-    'don.xem', 'don.thanh_toan', 'don.hoan_tien', 'pos.ban_hang', 'ca.quan_ly', 'kho.xem'
+    'don.xem', 'don.thanh_toan', 'pos.ban_hang', 'ca.quan_ly', 'kho.xem'
 );
 
 CREATE TABLE nhan_vien_co_so (

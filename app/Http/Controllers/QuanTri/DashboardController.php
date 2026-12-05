@@ -70,13 +70,7 @@ class DashboardController extends Controller
             ->where('trang_thai', 'DA_NHAN_SAN')
             ->count();
 
-        $choHoanTien = $donScope()
-            ->whereIn('trang_thai', ['DA_HUY', 'HET_HAN'])
-            ->whereRaw("(SELECT COALESCE(SUM(tt.so_tien), 0) FROM thanh_toan tt WHERE tt.ma_don_dat = don_dat_san.ma_don_dat AND tt.trang_thai = 'DA_THANH_TOAN')
-                > (SELECT COALESCE(SUM(ht.so_tien), 0) FROM hoan_tien ht WHERE ht.ma_don_dat = don_dat_san.ma_don_dat) + don_dat_san.tien_giu_lai")
-            ->count();
-
-        // Thực thu hôm nay (tiền thanh toán đơn sân + bán lẻ POS hôm nay trừ hoàn tiền hôm nay)
+        // Thực thu hôm nay (tiền thanh toán đơn sân + bán lẻ POS hôm nay)
         $doanhThuHomNay = 0.0;
         if ($user->isAdmin() || ! empty($maCoSos)) {
             $thuDonSan = DB::table('thanh_toan as tt')
@@ -102,20 +96,7 @@ class DashboardController extends Controller
                 ->when(! $user->isAdmin(), fn ($q) => $q->whereIn('dbh.ma_co_so', $maCoSos))
                 ->sum('tt.so_tien');
 
-            $hoanHomNay = DB::table('hoan_tien as ht')
-                ->whereDate('ht.thoi_gian_hoan', $homNay)
-                ->when(! $user->isAdmin(), function ($q) use ($maCoSos) {
-                    $q->whereExists(function ($sub) use ($maCoSos) {
-                        $sub->selectRaw('1')
-                            ->from('chi_tiet_dat_san as ct')
-                            ->join('san as s', 's.ma_san', '=', 'ct.ma_san')
-                            ->whereColumn('ct.ma_don_dat', 'ht.ma_don_dat')
-                            ->whereIn('s.ma_co_so', $maCoSos);
-                    });
-                })
-                ->sum('ht.so_tien');
-
-            $doanhThuHomNay = max(0.0, (float) $thuDonSan + (float) $thuPosLe - (float) $hoanHomNay);
+            $doanhThuHomNay = max(0.0, (float) $thuDonSan + (float) $thuPosLe);
         }
 
         // Trạng thái ca thu ngân hiện tại của người dùng
@@ -147,22 +128,6 @@ class DashboardController extends Controller
                     'nut' => 'Thu tiền / Duyệt',
                 ]);
 
-            $donCanHoan = $donScope()
-                ->with(['khachHang', 'chiTietDatSans.san'])
-                ->whereIn('trang_thai', ['DA_HUY', 'HET_HAN'])
-                ->whereRaw("(SELECT COALESCE(SUM(tt.so_tien), 0) FROM thanh_toan tt WHERE tt.ma_don_dat = don_dat_san.ma_don_dat AND tt.trang_thai = 'DA_THANH_TOAN')
-                    > (SELECT COALESCE(SUM(ht.so_tien), 0) FROM hoan_tien ht WHERE ht.ma_don_dat = don_dat_san.ma_don_dat) + don_dat_san.tien_giu_lai")
-                ->latest('ma_don_dat')
-                ->limit(2)
-                ->get()
-                ->map(fn ($d) => [
-                    'don' => $d,
-                    'nhan' => 'Chờ hoàn tiền',
-                    'mau' => 'bg-rose-100 text-rose-800',
-                    'goi_y' => 'Khách đã trả tiền trước khi hủy/hết hạn',
-                    'nut' => 'Hoàn tiền ngay',
-                ]);
-
             $donCheckInHoacChot = $donScope()
                 ->with(['khachHang', 'chiTietDatSans.san'])
                 ->whereIn('trang_thai', ['DA_XAC_NHAN', 'DA_NHAN_SAN'])
@@ -178,7 +143,7 @@ class DashboardController extends Controller
                     'nut' => $d->trang_thai === 'DA_NHAN_SAN' ? 'Chốt / Hoàn thành' : 'Nhận sân',
                 ]);
 
-            $viecCanXuLy = $donGiuCho->concat($donCanHoan)->concat($donCheckInHoacChot)->take(6);
+            $viecCanXuLy = $donGiuCho->concat($donCheckInHoacChot)->take(6);
         }
 
         return view('quan-tri.dashboard', compact(
@@ -188,7 +153,6 @@ class DashboardController extends Controller
             'choXacNhanTien',
             'sapNhanSan',
             'dangChoi',
-            'choHoanTien',
             'doanhThuHomNay',
             'caDangMo',
             'viecCanXuLy',

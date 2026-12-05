@@ -271,16 +271,9 @@
                 @endif
                 <div class="flex justify-between font-bold text-base border-t border-gray-100 pt-2"><span>Tổng cần thanh toán</span><span>{{ $tien($don->tong_thanh_toan) }}</span></div>
                 <div class="flex justify-between text-emerald-700"><span>Đã thanh toán</span><span>{{ $tien($daTra) }}</span></div>
-                @if ($don->laDonPhaiHoanTien())
-                    @if ($daTra > 0)
-                        @if ((float) $don->tien_giu_lai > 0)
-                            <div class="flex justify-between text-amber-700"><span>Tiền cọc không hoàn (hủy sau khi cọc / không đến)</span><span>{{ $tien($don->tien_giu_lai) }}</span></div>
-                        @endif
-                        <div class="flex justify-between"><span class="text-gray-600">Sân đã hoàn lại</span><span>{{ $tien($don->soTienDaHoan()) }}</span></div>
-                        <div class="flex justify-between font-semibold"><span>Sân còn phải hoàn cho bạn</span><span>{{ $tien($don->soTienPhaiHoan()) }}</span></div>
-                        @if ($don->soTienPhaiHoan() > 0)
-                            <p class="text-xs text-gray-500">Sân sẽ chuyển khoản lại số tiền còn phải hoàn. Vui lòng liên hệ sân để cung cấp số tài khoản nhận tiền.</p>
-                        @endif
+                @if ($don->laDonDaHuyHoacHetHan())
+                    @if ((float) $don->tien_giu_lai > 0)
+                        <div class="flex justify-between text-amber-700"><span>Tiền cọc không hoàn (hủy sau khi cọc / không đến)</span><span>{{ $tien($don->tien_giu_lai) }}</span></div>
                     @endif
                 @else
                     <div class="flex justify-between font-semibold"><span>Còn lại</span><span>{{ $tien($conLai) }}</span></div>
@@ -288,12 +281,6 @@
                         <div class="flex justify-between text-amber-700">
                             <span>{{ $don->kieu_thanh_toan_dich_vu === \App\Models\DonDatSan::KIEU_TT_DICH_VU_GOM_VOI_COC && (float) $don->tien_dich_vu > 0 ? 'Đặt cọc tối thiểu (50% sân + dịch vụ)' : 'Đặt cọc tối thiểu (50% tiền sân)' }}</span>
                             <span>{{ $tien(\App\Services\DatSan\XacNhanThanhToanService::tienCocToiThieu($don)) }}</span>
-                        </div>
-                    @endif
-                    @if ($don->coTienTraDu())
-                        <div class="flex justify-between font-semibold text-emerald-700">
-                            <span>Tiền đã trả dư (sân sẽ hoàn lại)</span>
-                            <span>{{ $tien($don->soTienPhaiHoan()) }}</span>
                         </div>
                     @endif
                 @endif
@@ -383,7 +370,7 @@
                                 <img src="{{ $chuyenKhoanCoc['url'] }}" alt="Mã VietQR đặt cọc đơn {{ $don->ma_don_code }}" class="w-full rounded-lg border border-gray-100 mt-2" loading="lazy">
                             </details>
                         @endif
-                        <p class="text-xs text-gray-500">Sau khi chuyển khoản, nhân viên sân sẽ kiểm tra và xác nhận. Bạn cũng có thể trả tiền mặt tại quầy. Nếu đơn bị hủy, sân sẽ hoàn lại toàn bộ tiền bạn đã trả.</p>
+                        <p class="text-xs text-gray-500">Sau khi chuyển khoản, nhân viên sân sẽ kiểm tra và xác nhận. Bạn cũng có thể trả tiền mặt tại quầy.</p>
                     @else
                         <p class="text-sm text-gray-600">Vui lòng thanh toán (hoặc đặt cọc) tại quầy, đọc mã đơn <strong class="font-mono">{{ $don->ma_don_code }}</strong> cho nhân viên.</p>
                     @endif
@@ -397,8 +384,7 @@
                     $tienMatCoc = \App\Services\DatSan\HuyDonService::tienCocSeMat($don);
                     $thongTinHoan = $soTienDaTraHuy <= 0
                         ? 'Đơn chưa phát sinh thanh toán, hủy đơn sẽ giải phóng ngay khung giờ sân.'
-                        : 'Đơn đã đặt cọc: nếu hủy, bạn sẽ MẤT tiền cọc '.$tien($tienMatCoc).'.'
-                            .($soTienDaTraHuy - $tienMatCoc > 0 ? ' Phần còn lại '.$tien($soTienDaTraHuy - $tienMatCoc).' được sân hoàn lại.' : '');
+                        : 'Đơn đã đặt cọc: nếu hủy, bạn sẽ mất tiền cọc '.$tien($tienMatCoc).'.';
                 @endphp
                 <form
                     method="POST"

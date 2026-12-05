@@ -14,7 +14,6 @@
         ['nhan' => 'Chờ xác nhận tiền', 'so' => $thongKeTab['GIU_CHO'], 'url' => route('quan-tri.don-dat-san.index', ['trang_thai' => 'GIU_CHO']), 'active' => $ttHienTai === 'GIU_CHO', 'mauBadge' => 'bg-amber-100 text-amber-800'],
         ['nhan' => 'Đã xác nhận', 'so' => $thongKeTab['DA_XAC_NHAN'], 'url' => route('quan-tri.don-dat-san.index', ['trang_thai' => 'DA_XAC_NHAN']), 'active' => $ttHienTai === 'DA_XAC_NHAN', 'mauBadge' => 'bg-blue-100 text-blue-800'],
         ['nhan' => 'Đang chơi', 'so' => $thongKeTab['DA_NHAN_SAN'], 'url' => route('quan-tri.don-dat-san.index', ['trang_thai' => 'DA_NHAN_SAN']), 'active' => $ttHienTai === 'DA_NHAN_SAN', 'mauBadge' => 'bg-indigo-100 text-indigo-800'],
-        ['nhan' => 'Chờ hoàn tiền', 'so' => $thongKeTab['CHO_HOAN'], 'url' => route('quan-tri.don-dat-san.index', ['trang_thai' => 'CHO_HOAN']), 'active' => $ttHienTai === 'CHO_HOAN', 'mauBadge' => 'bg-rose-100 text-rose-800'],
     ];
 @endphp
 <div class="space-y-5">
@@ -54,7 +53,6 @@
         <div class="flex gap-2">
             <select name="trang_thai" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white" aria-label="Trạng thái">
                 <option value="">-- Trạng thái --</option>
-                <option value="CHO_HOAN" @selected(request('trang_thai') === 'CHO_HOAN')>Chờ hoàn tiền</option>
                 @foreach (['GIU_CHO' => 'Đang giữ chỗ', 'DA_XAC_NHAN' => 'Đã xác nhận', 'DA_NHAN_SAN' => 'Đã nhận sân', 'HOAN_THANH' => 'Hoàn thành', 'DA_HUY' => 'Đã hủy', 'HET_HAN' => 'Hết hạn'] as $ma => $ten)
                     <option value="{{ $ma }}" @selected(request('trang_thai') === $ma)>{{ $ten }}</option>
                 @endforeach
@@ -104,9 +102,6 @@
                             <td class="px-5 py-3 text-right whitespace-nowrap">{{ number_format((float) $don->da_tra, 0, ',', '.') }} đ</td>
                             <td class="px-5 py-3 text-center">
                                 @include('partials.trang-thai-don', ['don' => $don])
-                                @if (in_array($don->trang_thai, ['DA_HUY', 'HET_HAN'], true) && (float) $don->da_tra > (float) $don->da_hoan)
-                                    <div class="mt-1 text-xs font-semibold text-rose-700">Chờ hoàn {{ number_format((float) $don->da_tra - (float) $don->da_hoan, 0, ',', '.') }} đ</div>
-                                @endif
                             </td>
                             <td class="px-5 py-3 text-right whitespace-nowrap">
                                 <a href="{{ route('quan-tri.don-dat-san.show', $don) }}" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">

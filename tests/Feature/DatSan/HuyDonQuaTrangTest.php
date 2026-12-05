@@ -66,7 +66,7 @@ class HuyDonQuaTrangTest extends TestCase
         $this->assertSame('DA_HUY', $don->fresh()->trang_thai);
     }
 
-    public function test_nhan_vien_huy_don_da_coc_tien_coc_van_hien_va_thanh_tien_phai_hoan(): void
+    public function test_nhan_vien_huy_don_da_coc_tien_coc_van_luu_trong_lich_su(): void
     {
         $don = $this->datDon();
         $this->actingAs($this->staff)->post(route('quan-tri.don-dat-san.xac-nhan-thanh-toan', $don), ['so_tien' => '50000', 'phuong_thuc' => 'TIEN_MAT']);
@@ -77,12 +77,10 @@ class HuyDonQuaTrangTest extends TestCase
 
         $this->assertSame('DA_HUY', $don->fresh()->trang_thai);
         $this->assertSame(50000.0, $don->fresh()->soTienDaTra());
-        $this->assertSame(50000.0, $don->fresh()->soTienPhaiHoan());
 
         $this->actingAs($this->staff)->get(route('quan-tri.don-dat-san.show', $don))
             ->assertOk()
             ->assertSee('50.000 đ')
-            ->assertSee('Hoàn tiền cho khách')
             ->assertSee('Khách báo bận');
     }
 

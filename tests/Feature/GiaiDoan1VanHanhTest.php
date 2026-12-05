@@ -16,7 +16,6 @@ use App\Models\VaiTro;
 use App\Services\DatSan\DatSanService;
 use App\Services\DatSan\DichVuDonService;
 use App\Services\DatSan\DoiLichService;
-use App\Services\DatSan\HoanTienService;
 use App\Services\DatSan\KhungGioDat;
 use App\Services\DatSan\QrCheckInService;
 use App\Services\DatSan\TrangThaiDonService;
@@ -98,14 +97,14 @@ class GiaiDoan1VanHanhTest extends TestCase
     // Mục 1: Đổi sân / Đổi giờ (Reschedule)
     // =====================================================================
 
-    public function test_doi_lich_nhieu_lan_tinh_lai_gia_va_hoan_tien_du(): void
+    public function test_doi_lich_nhieu_lan_tinh_lai_gia(): void
     {
-        // Đặt 16:00-17:00 = 100.000đ, thanh toán đủ 100.000đ
+        // Đặt 16:00-17:00 = 100.000đ, đặt cọc 50.000đ
         $don = app(DatSanService::class)->taoDonGiuCho(
             $this->khach,
             [new KhungGioDat($this->san1->ma_san, $this->ngayThuTu, '16:00', '17:00')],
         );
-        app(XacNhanThanhToanService::class)->xacNhan($don, $this->staff1, 100000, XacNhanThanhToanService::CHUYEN_KHOAN, 'FT-100K');
+        app(XacNhanThanhToanService::class)->xacNhan($don, $this->staff1, 50000, XacNhanThanhToanService::CHUYEN_KHOAN, 'FT-50K');
         $ct = $don->chiTietDatSans->first();
 
         $doiLich = app(DoiLichService::class);
@@ -114,27 +113,20 @@ class GiaiDoan1VanHanhTest extends TestCase
         $xemTruoc = $doiLich->xemTruoc($don->fresh(), $ct, $this->san2->ma_san, $this->ngayThuTu, '10:00', '11:00', $this->khach);
         $this->assertSame(60000.0, $xemTruoc['tongMoi']);
         $this->assertSame(-40000.0, $xemTruoc['chenhLechTong']);
-        $this->assertSame(40000.0, $xemTruoc['tienTraDuMoi']);
+        $this->assertSame(10000.0, $xemTruoc['conPhaiThuMoi']);
 
         $doiLich->doiLich($don->fresh(), $ct, $this->san2->ma_san, $this->ngayThuTu, '10:00', '11:00', $this->khach, 'Đổi sang buổi sáng');
         $don->refresh();
 
         $this->assertSame(60000.0, (float) $don->tong_thanh_toan);
-        $this->assertTrue($don->coTienTraDu());
-        $this->assertSame(40000.0, $don->soTienPhaiHoan());
+        $this->assertSame(10000.0, $don->soTienConLai());
 
-        // Hoàn phần tiền trả dư 40.000đ trên đơn đang hoạt động
-        app(HoanTienService::class)->hoan($don, $this->staff1, 40000, XacNhanThanhToanService::CHUYEN_KHOAN, 'FT-HOAN-40K', 'VCB KHACH');
-        $don->refresh();
-        $this->assertSame(0.0, $don->soTienPhaiHoan());
-        $this->assertSame(60000.0, app(DoanhThuService::class)->tongDaThu(now()->subDay(), now()->addDay(), $this->coSo1->ma_co_so));
-
-        // Lần 2 (không giới hạn số lần): đổi sang 17:00-18:00 = 100.000đ -> khách còn phải trả thêm 40.000đ
+        // Lần 2 (không giới hạn số lần): đổi sang 17:00-18:00 = 100.000đ -> khách còn phải trả thêm 50.000đ
         $doiLich->doiLich($don, $ct->fresh(), $this->san1->ma_san, $this->ngayThuTu, '17:00', '18:00', $this->khach);
         $don->refresh();
 
         $this->assertSame(100000.0, (float) $don->tong_thanh_toan);
-        $this->assertSame(40000.0, $don->soTienConLai());
+        $this->assertSame(50000.0, $don->soTienConLai());
         $this->assertSame(2, LichSuDoiLich::where('ma_don_dat', $don->ma_don_dat)->count());
         $this->assertSame(2, NhatKyKiemToan::where('hanh_dong', NhatKyKiemToan::DON_DOI_LICH)->where('doi_tuong_id', $don->ma_don_dat)->count());
     }

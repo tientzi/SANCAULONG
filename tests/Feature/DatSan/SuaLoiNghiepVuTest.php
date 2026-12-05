@@ -286,8 +286,6 @@ class SuaLoiNghiepVuTest extends TestCase
         $don->refresh();
         $this->assertSame('DA_HUY', $don->trang_thai);
         $this->assertEquals(50000, (float) $don->tien_giu_lai);
-        $this->assertSame(30000.0, $don->soTienPhaiHoan(), 'Chỉ hoàn phần vượt cọc.');
-        $this->assertSame(30000.0, app(DoanhThuService::class)->tongPhaiHoan($this->coSo->ma_co_so));
         $this->assertSame(50000.0, app(DoanhThuService::class)->tongDaThu(now()->subDay(), now()->addDay(), $this->coSo->ma_co_so));
     }
 
@@ -309,7 +307,6 @@ class SuaLoiNghiepVuTest extends TestCase
         $this->assertSame('DA_HUY', $don->trang_thai);
         $this->assertSame('Khách không đến', $don->ly_do_huy);
         $this->assertEquals(50000, (float) $don->tien_giu_lai);
-        $this->assertSame(50000.0, $don->soTienPhaiHoan());
     }
 
     public function test_khach_khong_den_buoi_cuoi_cua_don_nhieu_buoi_thi_chot_hoan_thanh(): void
@@ -325,7 +322,6 @@ class SuaLoiNghiepVuTest extends TestCase
         $sau = app(HuyDonService::class)->khachKhongDen($don->fresh(), $this->staff);
         $this->assertSame('HOAN_THANH', $sau->trang_thai);
         $this->assertSame(['HOAN_THANH', 'HOAN_THANH'], $this->trangThaiBuoi($don));
-        $this->assertSame(0.0, $sau->soTienPhaiHoan());
     }
 
     public function test_don_giu_den_gio_choi_duoc_an_han_15_phut(): void

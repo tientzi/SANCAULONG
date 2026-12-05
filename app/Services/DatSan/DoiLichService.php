@@ -32,7 +32,6 @@ use Illuminate\Support\Facades\DB;
  *   - Nhân viên/Chủ sân/Admin cơ sở: đổi được trước giờ chơi cho đơn GIU_CHO (còn hạn) / DA_XAC_NHAN.
  *   - Chống trùng qua ổ khóa lich_san_ngay (khóa cả ngày cũ & ngày mới theo thứ tự tăng dần).
  *   - Tính lại giá bằng stored procedure sp_tinh_gia_chi_tiet_dat_san.
- *   - Nếu đổi sang khung rẻ hơn mà đã trả dư => phần dư trở thành tiền phải hoàn (HoanTienService).
  */
 class DoiLichService
 {
@@ -71,7 +70,7 @@ class DoiLichService
         $tongCu = round((float) $don->tong_thanh_toan, 2);
         $tongMoi = round(max($tienSanMoi - $tienGiamMoi, 0) + (float) $don->tien_dich_vu + (float) $don->tien_hang, 2);
 
-        $daTraRong = round(max($don->soTienDaTra() - $don->soTienDaHoan(), 0), 2);
+        $daTraRong = round(max($don->soTienDaTra(), 0), 2);
         $conPhaiThuMoi = round(max($tongMoi - $daTraRong, 0), 2);
         $tienTraDuMoi = round(max($daTraRong - $tongMoi, 0), 2);
 

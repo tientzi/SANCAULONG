@@ -77,10 +77,8 @@ class BaoCaoDoanhThuController extends Controller
             'tongDaThu' => $doanhThu->tongDaThu($tu, $den, $phamVi),
             'theoPhuongThuc' => $doanhThu->doanhThuTheoPhuongThuc($tu, $den, $phamVi),
             'theoNgay' => $doanhThu->doanhThuTheoNgay($tu, $den, $phamVi),
-            'daHoan' => $doanhThu->tongDaHoan($tu, $den, $phamVi),
             'tienGiuCoc' => $doanhThu->tongTienGiuCoc($tu, $den, $phamVi),
             'doanhThuPos' => $doanhThu->tongDoanhThuPos($tu, $den, $phamVi),
-            'phaiHoan' => $doanhThu->tongPhaiHoan($phamVi),
             'soDon' => $doanhThu->soDonTheoTrangThai($tu, $den, $phamVi),
             'lapDay' => $doanhThu->tyLeLapDay($tu, $den, $phamVi),
         ];

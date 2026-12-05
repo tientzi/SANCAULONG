@@ -116,11 +116,6 @@ class CaThuNganService
             ->whereNotNull('ma_don_ban')
             ->sum('so_tien'), 2);
 
-        $hoanTm = round((float) DB::table('hoan_tien')
-            ->where('ma_ca', $ca->ma_ca)
-            ->where('phuong_thuc', 'TIEN_MAT')
-            ->sum('so_tien'), 2);
-
         $nhapHangTm = round((float) DB::table('phieu_nhap')
             ->where('ma_ca', $ca->ma_ca)
             ->where('phuong_thuc_thanh_toan', 'TIEN_MAT')
@@ -133,13 +128,12 @@ class CaThuNganService
             ->sum('so_tien'), 2);
 
         $tienDauCa = round((float) $ca->tien_dau_ca, 2);
-        $tienKyVong = round($tienDauCa + $thuTmDatSan + $thuTmPos - $hoanTm - $nhapHangTm, 2);
+        $tienKyVong = round($tienDauCa + $thuTmDatSan + $thuTmPos - $nhapHangTm, 2);
 
         return [
             'tien_dau_ca' => $tienDauCa,
             'thu_tm_dat_san' => $thuTmDatSan,
             'thu_tm_pos' => $thuTmPos,
-            'hoan_tm' => $hoanTm,
             'nhap_hang_tm' => $nhapHangTm,
             'tien_ky_vong' => $tienKyVong,
             'thu_ck_tham_khao' => $thuCkThamKhao,

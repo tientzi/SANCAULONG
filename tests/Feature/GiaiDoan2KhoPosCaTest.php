@@ -11,7 +11,6 @@ use App\Models\San;
 use App\Models\SanPham;
 use App\Models\VaiTro;
 use App\Services\DatSan\DatSanService;
-use App\Services\DatSan\HoanTienService;
 use App\Services\DatSan\HuyDonService;
 use App\Services\DatSan\KhungGioDat;
 use App\Services\DatSan\XacNhanThanhToanService;
@@ -195,30 +194,25 @@ class GiaiDoan2KhoPosCaTest extends TestCase
         // 3. Bán lẻ POS TM: +30.000đ (2 chai nước)
         $pos->banLe($this->coSo, [$this->nuoc->ma_san_pham => 2], 'TIEN_MAT', $this->staff);
 
-        // 4. Hủy đơn 1 và hoàn tiền mặt: -40.000đ TM
-        app(HuyDonService::class)->huy($don1->fresh(), $this->staff, 'Khách hủy test ca');
-        app(HoanTienService::class)->hoan($don1->fresh(), $this->staff, 40000, XacNhanThanhToanService::TIEN_MAT);
-
-        // Kỳ vọng = 500.000 + 100.000 (sân) + 30.000 (POS) - 40.000 (hoàn) - 50.000 (nhập) = 540.000đ
+        // Kỳ vọng = 500.000 + 100.000 (sân) + 30.000 (POS) - 50.000 (nhập) = 580.000đ
         $chiTiet = $caService->tinhChiTietCa($ca);
         $this->assertSame(500000.0, $chiTiet['tien_dau_ca']);
         $this->assertSame(100000.0, $chiTiet['thu_tm_dat_san']);
         $this->assertSame(30000.0, $chiTiet['thu_tm_pos']);
-        $this->assertSame(40000.0, $chiTiet['hoan_tm']);
         $this->assertSame(50000.0, $chiTiet['nhap_hang_tm']);
-        $this->assertSame(540000.0, $chiTiet['tien_ky_vong']);
+        $this->assertSame(580000.0, $chiTiet['tien_ky_vong']);
         $this->assertSame(100000.0, $chiTiet['thu_ck_tham_khao']);
 
         // Chốt ca bị thiếu 10.000đ mà KHÔNG nhập lý do => chặn
         try {
-            $caService->chotCa($ca, $this->staff, 530000, '');
+            $caService->chotCa($ca, $this->staff, 570000, '');
             $this->fail('Phải bắt buộc nhập lý do khi có chênh lệch.');
         } catch (DuLieuDatSanKhongHopLeException) {
             $this->assertSame(CaThuNgan::DANG_MO, $ca->fresh()->trang_thai);
         }
 
         // Chốt ca có lý do => thành công
-        $caDaChot = $caService->chotCa($ca, $this->staff, 530000, 'Thối nhầm 10k');
+        $caDaChot = $caService->chotCa($ca, $this->staff, 570000, 'Thối nhầm 10k');
         $this->assertSame(CaThuNgan::DA_DONG, $caDaChot->trang_thai);
         $this->assertSame(-10000.0, (float) $caDaChot->chenh_lech);
     }
