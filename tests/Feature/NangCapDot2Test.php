@@ -61,7 +61,7 @@ class NangCapDot2Test extends TestCase
         return compact('owner', 'coSo', 'san', 'khach');
     }
 
-    public function test_tinh_tien_xuyen_gio_thuong_cao_diem_va_ngay_le_cong_20_phan_tram(): void
+    public function test_tinh_tien_xuyen_gio_thuong_va_cao_diem_hai_muc_gia(): void
     {
         $d = $this->taoSanGiaChuan60_80();
         $ngayThuong = now()->addDays(3)->next(Carbon::WEDNESDAY)->toDateString();
@@ -72,24 +72,14 @@ class NangCapDot2Test extends TestCase
         ]);
         $this->assertEquals(140000.0, (float) $donThuong->tien_san);
 
-        // Ngày lễ khác: tự động nhân +20% (1h * 72k + 1h * 96k = 168.000đ)
-        $ngayLe = Carbon::parse($ngayThuong)->addDay()->toDateString();
-        $this->taoNgayDacBiet($d['coSo'], $ngayLe, ['ten_ngay' => 'Lễ Test', 'ap_dung_gia_ngay_le' => true]);
-
-        $donLe = app(DatSanService::class)->taoDonGiuCho($d['khach'], [
-            new KhungGioDat($d['san']->ma_san, $ngayLe, '15:00', '17:00'),
-        ]);
-        $this->assertEquals(168000.0, (float) $donLe->tien_san);
-
-        // Trang đặt sân ngày lễ hiển thị giá niêm yết +20% (72.000 đ/giờ & 96.000 đ/giờ)
-        $resLe = $this->actingAs($d['khach'])->get(route('dat-san.index', [
+        // Trang đặt sân hiển thị đúng 2 mức giá niêm yết 60.000 đ/giờ & 80.000 đ/giờ
+        $res = $this->actingAs($d['khach'])->get(route('dat-san.index', [
             'ma_co_so' => $d['coSo']->ma_co_so,
-            'ngay' => $ngayLe,
+            'ngay' => $ngayThuong,
         ]));
-        $resLe->assertOk();
-        $resLe->assertSee('Ngày lễ (+20%)');
-        $resLe->assertSee('72.000 đ/giờ');
-        $resLe->assertSee('96.000 đ/giờ');
+        $res->assertOk();
+        $res->assertSee('60.000 đ/giờ');
+        $res->assertSee('80.000 đ/giờ');
     }
 
     public function test_het_han_giu_cho_tu_dong_tra_san_va_an_nut_huy(): void
@@ -166,15 +156,10 @@ class NangCapDot2Test extends TestCase
         }
     }
 
-    public function test_khach_tu_dang_ky_lich_co_dinh_giam_10_phan_tram_dong_gia_le_va_khoa_ma_tran(): void
+    public function test_khach_tu_dang_ky_lich_co_dinh_giam_10_phan_tram_va_khoa_ma_tran(): void
     {
         $d = $this->taoSanGiaChuan60_80();
         $tuNgay = now()->addDay()->toDateString();
-        // Gắn 1 ngày lễ ngay trong 7 ngày tới -> lịch cố định vẫn đồng giá ngày thường!
-        $this->taoNgayDacBiet($d['coSo'], Carbon::parse($tuNgay)->addDays(2)->toDateString(), [
-            'ten_ngay' => 'Lễ trong gói cố định',
-            'ap_dung_gia_ngay_le' => true,
-        ]);
 
         // Đăng ký cố định 7 ngày liên tục 05:00-07:00 (2h/ngày * 60k = 120k/ngày * 7 = 840k; giảm 10% = 84k -> còn 756k)
         $res = $this->actingAs($d['khach'])->post(route('lich-co-dinh.store'), [

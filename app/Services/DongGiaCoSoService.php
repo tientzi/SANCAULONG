@@ -133,12 +133,9 @@ class DongGiaCoSoService
         $gioMo = substr((string) $coSo->gio_mo_cua, 0, 5).':00';
         $gioDong = substr((string) $coSo->gio_dong_cua, 0, 5).':00';
         $mocCaoDiem = substr($gioBatDauCaoDiem, 0, 5).':00';
-
-        $giaThuongLe = (int) round($giaGioThuong * 1.20);
-        $giaCaoDiemLe = (int) round($giaGioCaoDiem * 1.20);
         $now = now();
 
-        DB::transaction(function () use ($maSans, $gioMo, $gioDong, $mocCaoDiem, $giaGioThuong, $giaGioCaoDiem, $giaThuongLe, $giaCaoDiemLe, $now) {
+        DB::transaction(function () use ($maSans, $gioMo, $gioDong, $mocCaoDiem, $giaGioThuong, $giaGioCaoDiem, $now) {
             // Tắt toàn bộ dòng cũ để tránh trigger chồng lấn và bảo toàn khóa ngoại của các đơn lịch sử
             DB::table('bang_gia_san')
                 ->whereIn('ma_san', $maSans)
@@ -156,21 +153,19 @@ class DongGiaCoSoService
                 ->delete();
 
             $rows = [];
-            $loaiNgays = ['NGAY_THUONG', 'CUOI_TUAN', 'NGAY_LE'];
+            $loaiNgays = ['NGAY_THUONG', 'CUOI_TUAN'];
             $loaiKhachs = ['VANG_LAI', 'CO_DINH'];
 
             foreach ($maSans as $maSan) {
                 foreach ($loaiNgays as $loaiNgay) {
                     foreach ($loaiKhachs as $loaiKhach) {
-                        $apGiaLe = $loaiNgay === 'NGAY_LE' && $loaiKhach !== 'CO_DINH';
-
                         $rows[] = [
                             'ma_san' => $maSan,
                             'loai_ngay' => $loaiNgay,
                             'loai_khach' => $loaiKhach,
                             'gio_bat_dau' => $gioMo,
                             'gio_ket_thuc' => $mocCaoDiem,
-                            'gia_moi_gio' => $apGiaLe ? $giaThuongLe : $giaGioThuong,
+                            'gia_moi_gio' => $giaGioThuong,
                             'tu_ngay' => null,
                             'den_ngay' => null,
                             'dang_hoat_dong' => true,
@@ -184,7 +179,7 @@ class DongGiaCoSoService
                             'loai_khach' => $loaiKhach,
                             'gio_bat_dau' => $mocCaoDiem,
                             'gio_ket_thuc' => $gioDong,
-                            'gia_moi_gio' => $apGiaLe ? $giaCaoDiemLe : $giaGioCaoDiem,
+                            'gia_moi_gio' => $giaGioCaoDiem,
                             'tu_ngay' => null,
                             'den_ngay' => null,
                             'dang_hoat_dong' => true,
@@ -214,8 +209,6 @@ class DongGiaCoSoService
         $mocCaoDiem = $hienTai['gio_bat_dau_cao_diem'].':00';
         $giaThuong = $hienTai['gia_gio_thuong'];
         $giaCaoDiem = $hienTai['gia_gio_cao_diem'];
-        $giaThuongLe = (int) round($giaThuong * 1.20);
-        $giaCaoDiemLe = (int) round($giaCaoDiem * 1.20);
         $now = now();
 
         if ($mocCaoDiem <= $gioMo || $mocCaoDiem >= $gioDong) {
@@ -223,17 +216,15 @@ class DongGiaCoSoService
         }
 
         $rows = [];
-        foreach (['NGAY_THUONG', 'CUOI_TUAN', 'NGAY_LE'] as $loaiNgay) {
+        foreach (['NGAY_THUONG', 'CUOI_TUAN'] as $loaiNgay) {
             foreach (['VANG_LAI', 'CO_DINH'] as $loaiKhach) {
-                $apGiaLe = $loaiNgay === 'NGAY_LE' && $loaiKhach !== 'CO_DINH';
-
                 $rows[] = [
                     'ma_san' => $maSan,
                     'loai_ngay' => $loaiNgay,
                     'loai_khach' => $loaiKhach,
                     'gio_bat_dau' => $gioMo,
                     'gio_ket_thuc' => $mocCaoDiem,
-                    'gia_moi_gio' => $apGiaLe ? $giaThuongLe : $giaThuong,
+                    'gia_moi_gio' => $giaThuong,
                     'tu_ngay' => null,
                     'den_ngay' => null,
                     'dang_hoat_dong' => true,
@@ -247,7 +238,7 @@ class DongGiaCoSoService
                     'loai_khach' => $loaiKhach,
                     'gio_bat_dau' => $mocCaoDiem,
                     'gio_ket_thuc' => $gioDong,
-                    'gia_moi_gio' => $apGiaLe ? $giaCaoDiemLe : $giaCaoDiem,
+                    'gia_moi_gio' => $giaCaoDiem,
                     'tu_ngay' => null,
                     'den_ngay' => null,
                     'dang_hoat_dong' => true,

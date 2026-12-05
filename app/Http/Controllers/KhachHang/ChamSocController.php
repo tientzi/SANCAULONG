@@ -4,21 +4,17 @@ namespace App\Http\Controllers\KhachHang;
 
 use App\Exceptions\DatSan\DatSanException;
 use App\Http\Controllers\Controller;
-use App\Models\CoSoSan;
-use App\Models\DonDatSan;
 use App\Models\GiaoDichDiem;
 use App\Models\HangKhachHang;
 use App\Models\KhuyenMai;
 use App\Models\PhanThuong;
-use App\Models\PhieuHoTro;
-use App\Services\ChamSoc\DanhGiaVaHoTroService;
 use App\Services\ChamSoc\TichDiemService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Các chức năng chăm sóc & giữ chân khách hàng: Tích điểm & Đổi thưởng, Phiếu hỗ trợ.
+ * Các chức năng chăm sóc & giữ chân khách hàng: Tích điểm & Đổi thưởng.
  */
 class ChamSocController extends Controller
 {
@@ -45,66 +41,5 @@ class ChamSocController extends Controller
         }
 
         return redirect()->route('tich-diem.index')->with('thanh_cong', "Đổi thưởng thành công! Mã voucher của bạn là {$voucher->ma_code}.");
-    }
-
-    // ---- 2. Phiếu hỗ trợ ----
-
-    public function hoTro(Request $request): View
-    {
-        $khach = $request->user();
-        $danhSachPhieu = PhieuHoTro::with(['coSo', 'donDatSan'])
-            ->where('ma_khach_hang', $khach->ma_nguoi_dung)
-            ->latest('ma_phieu')
-            ->paginate(15);
-
-        $donGanDay = DonDatSan::where('ma_khach_hang', $khach->ma_nguoi_dung)->latest('ma_don_dat')->limit(20)->get();
-        $danhSachCoSo = CoSoSan::where('dang_hoat_dong', true)->orderBy('ten_co_so')->get();
-
-        return view('cham-soc.ho-tro-index', compact('danhSachPhieu', 'donGanDay', 'danhSachCoSo'));
-    }
-
-    public function taoPhieuHoTro(Request $request, DanhGiaVaHoTroService $service): RedirectResponse
-    {
-        $duLieu = $request->validate([
-            'tieu_de' => ['required', 'string', 'max:200'],
-            'noi_dung' => ['required', 'string', 'max:3000'],
-            'ma_don_dat' => ['nullable', 'integer', 'exists:don_dat_san,ma_don_dat'],
-            'ma_co_so' => ['nullable', 'integer', 'exists:co_so_san,ma_co_so'],
-        ]);
-
-        $don = ! empty($duLieu['ma_don_dat']) ? DonDatSan::find((int) $duLieu['ma_don_dat']) : null;
-        $coSo = ! empty($duLieu['ma_co_so']) ? CoSoSan::find((int) $duLieu['ma_co_so']) : null;
-
-        try {
-            $phieu = $service->taoPhieuHoTro($request->user(), $duLieu['tieu_de'], $duLieu['noi_dung'], $don, $coSo);
-        } catch (DatSanException $e) {
-            return back()->withInput()->with('loi', $e->getMessage());
-        }
-
-        return redirect()->route('ho-tro.show', $phieu)->with('thanh_cong', "Đã gửi phiếu hỗ trợ {$phieu->ma_phieu_code}.");
-    }
-
-    public function xemPhieuHoTro(Request $request, PhieuHoTro $phieu): View
-    {
-        if ((int) $phieu->ma_khach_hang !== (int) $request->user()->ma_nguoi_dung) {
-            abort(404);
-        }
-
-        $phieu->load(['coSo', 'donDatSan', 'tinNhans.nguoiGui']);
-
-        return view('cham-soc.ho-tro-show', compact('phieu'));
-    }
-
-    public function traLoiPhieu(Request $request, PhieuHoTro $phieu, DanhGiaVaHoTroService $service): RedirectResponse
-    {
-        $duLieu = $request->validate(['noi_dung' => ['required', 'string', 'max:3000']]);
-
-        try {
-            $service->traLoiPhieu($phieu, $request->user(), $duLieu['noi_dung']);
-        } catch (DatSanException $e) {
-            return back()->with('loi', $e->getMessage());
-        }
-
-        return back()->with('thanh_cong', 'Đã gửi phản hồi.');
     }
 }

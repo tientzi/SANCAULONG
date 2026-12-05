@@ -9,7 +9,6 @@ use App\Models\PhanThuong;
 use App\Models\San;
 use App\Models\SanPham;
 use App\Models\VaiTro;
-use App\Services\ChamSoc\DanhGiaVaHoTroService;
 use App\Services\ChamSoc\NhacLichService;
 use App\Services\ChamSoc\TichDiemService;
 use App\Services\DatSan\DatSanService;
@@ -146,32 +145,16 @@ class GiaiDoan3ChamSocTest extends TestCase
         $this->assertSame(75000.0, (float) $donMoi->tong_thanh_toan);
     }
 
-    public function test_phieu_ho_tro_khach_hang_va_da_go_chuc_nang_danh_gia(): void
+    public function test_da_go_chuc_nang_danh_gia_ho_tro_va_ngay_dac_biet(): void
     {
         $don = app(DatSanService::class)->taoDonGiuCho($this->khach1, [new KhungGioDat($this->san->ma_san, $this->ngay, '16:00', '17:00')]);
         app(XacNhanThanhToanService::class)->xacNhan($don, $this->staff, 100000, XacNhanThanhToanService::TIEN_MAT);
 
-        Carbon::setTestNow(Carbon::parse($this->ngay.' 16:00:00'));
-        try {
-            app(TrangThaiDonService::class)->nhanSan($don->fresh(), $this->staff);
-            app(TrangThaiDonService::class)->hoanThanh($don->fresh(), $this->staff);
-        } finally {
-            Carbon::setTestNow();
-        }
-
-        // Route đánh giá đã gỡ
+        // Các route đánh giá, phiếu hỗ trợ và ngày đặc biệt đã gỡ hoàn toàn
         $this->actingAs($this->khach1)->post("/don-cua-toi/{$don->ma_don_dat}/danh-gia", ['so_sao' => 5])->assertNotFound();
+        $this->actingAs($this->khach1)->get('/ho-tro')->assertNotFound();
         $this->actingAs($this->staff)->get('/quan-tri/danh-gia')->assertNotFound();
-
-        $service = app(DanhGiaVaHoTroService::class);
-
-        // Tạo phiếu hỗ trợ gắn mã đơn -> nhân viên trả lời & đổi trạng thái DA_GIAI_QUYET
-        $phieu = $service->taoPhieuHoTro($this->khach1, 'Quên vợt tại sân', 'Mình để quên 1 cây vợt ở sân 1.', $don->fresh());
-        $this->assertSame('MOI', $phieu->trang_thai);
-
-        $service->traLoiPhieu($phieu, $this->staff, 'Quầy lễ tân đã giữ giúp bạn, mời bạn ghé nhận.', 'DA_GIAI_QUYET');
-        $phieu->refresh();
-        $this->assertSame('DA_GIAI_QUYET', $phieu->trang_thai);
-        $this->assertSame(2, $phieu->tinNhans()->count());
+        $this->actingAs($this->staff)->get('/quan-tri/ho-tro')->assertNotFound();
+        $this->actingAs($this->staff)->get('/quan-tri/ngay-dac-biet')->assertNotFound();
     }
 }

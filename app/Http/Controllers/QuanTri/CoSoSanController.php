@@ -348,7 +348,7 @@ class CoSoSanController extends Controller
         return back()->with(
             'thanh_cong',
             sprintf(
-                'Đã cập nhật đồng giá cho %d sân: Giờ thường %s đ/giờ, Giờ cao điểm từ %s là %s đ/giờ (Lễ tự động +20%%).',
+                'Đã cập nhật đồng giá cho %d sân: Giờ thường %s đ/giờ, Giờ cao điểm từ %s là %s đ/giờ.',
                 $soSan,
                 number_format($giaThuong, 0, ',', '.'),
                 $mocCaoDiem,

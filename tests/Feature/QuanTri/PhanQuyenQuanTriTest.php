@@ -45,20 +45,18 @@ class PhanQuyenQuanTriTest extends TestCase
             'san index' => "/quan-tri/co-so/{$c}/san",
             'san show' => "/quan-tri/co-so/{$c}/san/{$s}",
             'bang-gia index' => "/quan-tri/co-so/{$c}/san/{$s}/bang-gia",
-            'ngay-dac-biet index' => '/quan-tri/ngay-dac-biet',
             'khuyen-mai index' => '/quan-tri/khuyen-mai',
             // các trang thêm mới (STAFF bị chặn)
             'co-so create' => '/quan-tri/co-so/them-moi',
             'san create' => "/quan-tri/co-so/{$c}/san/them-moi",
             'bang-gia create' => "/quan-tri/co-so/{$c}/san/{$s}/bang-gia/them-moi",
             'khuyen-mai create' => '/quan-tri/khuyen-mai/them-moi',
-            'ngay-dac-biet create' => '/quan-tri/ngay-dac-biet/them-moi',
         ];
     }
 
     private function trangThem(): array
     {
-        return ['co-so create', 'san create', 'bang-gia create', 'khuyen-mai create', 'ngay-dac-biet create'];
+        return ['co-so create', 'san create', 'bang-gia create', 'khuyen-mai create'];
     }
 
     public function test_khach_chua_dang_nhap_bi_chuyen_ve_trang_dang_nhap(): void
@@ -129,12 +127,12 @@ class PhanQuyenQuanTriTest extends TestCase
             ->assertDontSee($this->coSo->ten_co_so);
     }
 
-    public function test_id_ngay_dac_biet_khong_phai_so_tra_ve_404(): void
+    public function test_route_ngay_dac_biet_da_go_tra_ve_404(): void
     {
         $admin = $this->taoNguoiDung(VaiTro::ADMIN);
 
-        $this->actingAs($admin)->get('/quan-tri/ngay-dac-biet/abc')->assertNotFound();
-        $this->actingAs($admin)->get('/quan-tri/ngay-dac-biet/abc/chinh-sua')->assertNotFound();
+        $this->actingAs($admin)->get('/quan-tri/ngay-dac-biet')->assertNotFound();
+        $this->actingAs($admin)->get('/quan-tri/ngay-dac-biet/them-moi')->assertNotFound();
     }
 
     public function test_helper_coQuyenTrenCoSo_theo_tung_vai_tro(): void

@@ -28,7 +28,7 @@
                 : null;
         @endphp
         <div class="rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-900">
-            <strong>Lịch cố định:</strong> {{ $tomTatCd['ten_san'] }}, khung giờ <strong class="font-mono">{{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}</strong>, từ <strong>{{ $tomTatCd['tu_ngay']->format('d/m/Y') }}</strong> đến <strong>{{ $tomTatCd['den_ngay']->format('d/m/Y') }}</strong> ({{ $tomTatCd['so_buoi'] }} buổi — đồng giá ngày thường cả dịp lễ{{ $pctGiamDon ? ', giảm '.$pctGiamDon.'%' : '' }}).
+            <strong>Lịch cố định:</strong> {{ $tomTatCd['ten_san'] }}, khung giờ <strong class="font-mono">{{ $tomTatCd['gio_bat_dau'] }}–{{ $tomTatCd['gio_ket_thuc'] }}</strong>, từ <strong>{{ $tomTatCd['tu_ngay']->format('d/m/Y') }}</strong> đến <strong>{{ $tomTatCd['den_ngay']->format('d/m/Y') }}</strong> ({{ $tomTatCd['so_buoi'] }} buổi{{ $pctGiamDon ? ', giảm '.$pctGiamDon.'%' : '' }}).
         </div>
     @endif
 

@@ -212,31 +212,14 @@ class LuoiGioService
     }
 
     /**
-     * Xác định loại ngày & hệ số giá ngày lễ (+20%) khớp với sp_tinh_gia_chi_tiet_dat_san.
+     * Xác định loại ngày khớp với sp_tinh_gia_chi_tiet_dat_san.
      *
      * @return array{loai_ngay: string, loai_ngay_tra: string, nhan: string, ten_ngay_le: ?string, he_so: float}
      */
     public function xacDinhLoaiNgay(CoSoSan $coSo, string $ngay): array
     {
-        $ngayDacBiet = DB::table('ngay_dac_biet')
-            ->whereDate('ngay', $ngay)
-            ->where('dang_hoat_dong', true)
-            ->where(fn ($q) => $q->whereNull('ma_co_so')->orWhere('ma_co_so', $coSo->ma_co_so))
-            ->orderByRaw('(ma_co_so IS NULL) ASC')
-            ->first(['ten_ngay', 'ap_dung_gia_ngay_le']);
-
         $laCuoiTuan = Carbon::parse($ngay)->isWeekend();
         $loaiNgayTra = $laCuoiTuan ? 'CUOI_TUAN' : 'NGAY_THUONG';
-
-        if ($ngayDacBiet && (bool) $ngayDacBiet->ap_dung_gia_ngay_le) {
-            return [
-                'loai_ngay' => 'NGAY_LE',
-                'loai_ngay_tra' => $loaiNgayTra,
-                'nhan' => 'Ngày lễ (+20%)',
-                'ten_ngay_le' => $ngayDacBiet->ten_ngay,
-                'he_so' => self::HE_SO_NGAY_LE,
-            ];
-        }
 
         return [
             'loai_ngay' => $loaiNgayTra,

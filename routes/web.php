@@ -69,7 +69,6 @@ Route::middleware('guest')->group(function () {
 use App\Http\Controllers\QuanTri\BangGiaController;
 use App\Http\Controllers\QuanTri\CoSoSanController;
 use App\Http\Controllers\QuanTri\KhuyenMaiController;
-use App\Http\Controllers\QuanTri\NgayDacBietController;
 use App\Http\Controllers\QuanTri\SanController;
 
 // Khu vực Quản trị
@@ -133,22 +132,6 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
                 Route::get('/', [BangGiaController::class, 'index'])->name('index');
             });
         });
-
-    // Quản lý ngày đặc biệt
-    Route::prefix('ngay-dac-biet')->name('ngay-dac-biet.')->group(function () {
-        Route::middleware('quyen:bang_gia.quan_ly')->group(function () {
-            Route::get('/them-moi', [NgayDacBietController::class, 'create'])->name('create');
-            Route::post('/', [NgayDacBietController::class, 'store'])->name('store');
-            Route::get('/{ngayDacBiet}/chinh-sua', [NgayDacBietController::class, 'edit'])->whereNumber('ngayDacBiet')->name('edit');
-            Route::put('/{ngayDacBiet}', [NgayDacBietController::class, 'update'])->whereNumber('ngayDacBiet')->name('update');
-            Route::delete('/{ngayDacBiet}', [NgayDacBietController::class, 'destroy'])->whereNumber('ngayDacBiet')->name('destroy');
-        });
-
-        Route::middleware('quyen:bang_gia.quan_ly,don.van_hanh')->group(function () {
-            Route::get('/', [NgayDacBietController::class, 'index'])->name('index');
-            Route::get('/{ngayDacBiet}', [NgayDacBietController::class, 'show'])->whereNumber('ngayDacBiet')->name('show');
-        });
-    });
 
     // Quản lý khuyến mãi
     Route::prefix('khuyen-mai')->name('khuyen-mai.')->group(function () {
@@ -301,13 +284,7 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
         Route::delete('/{tenFile}', [SaoLuuController::class, 'xoa'])->where('tenFile', '[A-Za-z0-9._-]+')->name('xoa');
     });
 
-    // Phiếu hỗ trợ & Hạng/Phần thưởng Loyalty
-    Route::prefix('ho-tro')->name('ho-tro.')->middleware('quyen:cham_soc.xu_ly')->group(function () {
-        Route::get('/', [QuanTriChamSocController::class, 'hoTro'])->name('index');
-        Route::get('/{phieu}', [QuanTriChamSocController::class, 'xemHoTro'])->whereNumber('phieu')->name('show');
-        Route::post('/{phieu}/tra-loi', [QuanTriChamSocController::class, 'traLoiHoTro'])->whereNumber('phieu')->name('tra-loi');
-    });
-
+    // Hạng/Phần thưởng Loyalty
     Route::prefix('loyalty')->name('loyalty.')->group(function () {
         Route::get('/', [QuanTriChamSocController::class, 'loyalty'])->middleware('quyen:cham_soc.xu_ly,bang_gia.quan_ly')->name('index');
         Route::middleware('quyen:bang_gia.quan_ly')->group(function () {
@@ -366,13 +343,8 @@ Route::middleware(['auth', 'vai_tro:CUSTOMER'])->prefix('don-cua-toi')->name('do
     Route::post('/{don}/huy', [DonCuaToiController::class, 'huy'])->whereNumber('don')->name('huy');
 });
 
-// Tích điểm & Đổi thưởng, Phiếu hỗ trợ (khách hàng)
+// Tích điểm & Đổi thưởng (khách hàng)
 Route::middleware(['auth', 'vai_tro:CUSTOMER'])->group(function () {
     Route::get('/tich-diem', [KhachChamSocController::class, 'tichDiem'])->name('tich-diem.index');
     Route::post('/tich-diem/{phanThuong}/doi', [KhachChamSocController::class, 'doiThuong'])->whereNumber('phanThuong')->name('tich-diem.doi-thuong');
-
-    Route::get('/ho-tro', [KhachChamSocController::class, 'hoTro'])->name('ho-tro.index');
-    Route::post('/ho-tro', [KhachChamSocController::class, 'taoPhieuHoTro'])->name('ho-tro.store');
-    Route::get('/ho-tro/{phieu}', [KhachChamSocController::class, 'xemPhieuHoTro'])->whereNumber('phieu')->name('ho-tro.show');
-    Route::post('/ho-tro/{phieu}/tra-loi', [KhachChamSocController::class, 'traLoiPhieu'])->whereNumber('phieu')->name('ho-tro.tra-loi');
 });

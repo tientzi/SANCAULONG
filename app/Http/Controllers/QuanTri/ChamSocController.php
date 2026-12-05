@@ -2,14 +2,11 @@
 
 namespace App\Http\Controllers\QuanTri;
 
-use App\Exceptions\DatSan\DatSanException;
 use App\Http\Controllers\Controller;
 use App\Models\CoSoSan;
 use App\Models\HangKhachHang;
 use App\Models\NguoiDung;
 use App\Models\PhanThuong;
-use App\Models\PhieuHoTro;
-use App\Services\ChamSoc\DanhGiaVaHoTroService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,57 +14,10 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Quản trị Phiếu hỗ trợ & Loyalty khách hàng.
+ * Quản trị Hạng & Phần thưởng Loyalty khách hàng.
  */
 class ChamSocController extends Controller
 {
-    public function hoTro(Request $request): View
-    {
-        /** @var NguoiDung $user */
-        $user = Auth::user();
-        $maCoSos = $user->coSoDuocQuanLy()->pluck('ma_co_so');
-
-        $query = PhieuHoTro::with(['khachHang', 'coSo', 'donDatSan', 'nhanVienPhuTrach'])
-            ->when(! $user->isAdmin(), fn ($q) => $q->where(fn ($q2) => $q2->whereIn('ma_co_so', $maCoSos)->orWhereNull('ma_co_so')));
-
-        if ($request->filled('trang_thai')) {
-            $query->where('trang_thai', $request->input('trang_thai'));
-        }
-
-        $danhSachPhieu = $query->latest('ngay_cap_nhat')->paginate(15)->withQueryString();
-
-        return view('quan-tri.cham-soc.ho-tro-index', compact('danhSachPhieu'));
-    }
-
-    public function xemHoTro(PhieuHoTro $phieu): View
-    {
-        /** @var NguoiDung $user */
-        $user = Auth::user();
-        if ($phieu->coSo && ! $user->coQuyenTrenCoSo($phieu->coSo)) {
-            abort(403);
-        }
-
-        $phieu->load(['khachHang', 'coSo', 'donDatSan', 'tinNhans.nguoiGui']);
-
-        return view('quan-tri.cham-soc.ho-tro-show', compact('phieu'));
-    }
-
-    public function traLoiHoTro(Request $request, PhieuHoTro $phieu, DanhGiaVaHoTroService $service): RedirectResponse
-    {
-        $duLieu = $request->validate([
-            'noi_dung' => ['required', 'string', 'max:3000'],
-            'trang_thai' => ['nullable', 'in:MOI,DANG_XU_LY,DA_GIAI_QUYET,DONG'],
-        ]);
-
-        try {
-            $service->traLoiPhieu($phieu, $request->user(), $duLieu['noi_dung'], $duLieu['trang_thai'] ?? null);
-        } catch (DatSanException $e) {
-            return back()->with('loi', $e->getMessage());
-        }
-
-        return back()->with('thanh_cong', 'Đã trả lời phiếu hỗ trợ.');
-    }
-
     // ---- Quản lý Hạng & Phần thưởng Loyalty ----
 
     public function loyalty(): View

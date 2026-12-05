@@ -115,8 +115,8 @@ class LichCoDinhController extends Controller
         $phanTram = $san->coSo?->phanTramGiamCoDinh() ?? 10.0;
         $nhanGiam = rtrim(rtrim(number_format($phanTram, 2, '.', ''), '0'), '.');
         $thongBao = $phanTram > 0
-            ? "Đã tạo đơn lịch cố định (giảm {$nhanGiam}% + đồng giá ngày thường kể cả ngày lễ)! Vui lòng thanh toán để khóa sân."
-            : 'Đã tạo đơn lịch cố định (đồng giá ngày thường kể cả ngày lễ)! Vui lòng thanh toán để khóa sân.';
+            ? "Đã tạo đơn lịch cố định (giảm {$nhanGiam}% tổng hóa đơn)! Vui lòng thanh toán để khóa sân."
+            : 'Đã tạo đơn lịch cố định! Vui lòng thanh toán để khóa sân.';
         if (! empty($kq['boQua'])) {
             $thongBao .= ' Đã tự động bỏ qua '.count($kq['boQua']).' ngày bị trùng lịch: '.implode(', ', array_slice($kq['boQua'], 0, 5)).(count($kq['boQua']) > 5 ? '...' : '');
         }

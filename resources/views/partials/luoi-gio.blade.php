@@ -27,8 +27,8 @@
 {{-- Bảng giá niêm yết 2 khung (Giờ thường & Giờ cao điểm) --}}
 <div class="bg-white rounded-xl border border-gray-200 shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
     <div class="flex flex-wrap items-center gap-2">
-        <span class="px-2.5 py-1 rounded-full font-semibold {{ $thongTinNgay['loai_ngay'] === 'NGAY_LE' ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-gray-100 text-gray-700 border border-gray-200' }}">
-            {{ $thongTinNgay['nhan'] }}@if(!empty($thongTinNgay['ten_ngay_le'])) — {{ $thongTinNgay['ten_ngay_le'] }}@endif
+        <span class="px-2.5 py-1 rounded-full font-semibold bg-gray-100 text-gray-700 border border-gray-200">
+            {{ $thongTinNgay['nhan'] }}
         </span>
         @forelse ($bangGiaHienThi as $muc)
             <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border {{ $muc['la_cao_diem'] ? 'bg-emerald-50/70 border-emerald-200 text-gray-800' : 'bg-gray-50 border-gray-200 text-gray-700' }}">
@@ -40,7 +40,7 @@
             <span class="text-gray-600">Chưa cấu hình bảng giá cho ngày này.</span>
         @endforelse
     </div>
-    <span class="text-[11px] text-gray-500">Ngày lễ +20%, tự tách giá khi chơi xuyên khung</span>
+    <span class="text-[11px] text-gray-500">Tự tách giá khi chơi xuyên khung</span>
 </div>
 
 {{-- Ma trận lưới giờ xếp DỌC: Hàng = |05:00 - 05:30|, Cột = từng Sân --}}

@@ -251,16 +251,6 @@ class NguoiDung extends Authenticatable
         return $this->coQuyenSuaTheoPhamVi($khuyenMai->ma_co_so === null ? null : (int) $khuyenMai->ma_co_so);
     }
 
-    public function coQuyenXemNgayDacBiet(NgayDacBiet $ngay): bool
-    {
-        return $this->coQuyenXemTheoPhamVi($ngay->ma_co_so === null ? null : (int) $ngay->ma_co_so);
-    }
-
-    public function coQuyenSuaNgayDacBiet(NgayDacBiet $ngay): bool
-    {
-        return $this->coQuyenSuaTheoPhamVi($ngay->ma_co_so === null ? null : (int) $ngay->ma_co_so);
-    }
-
     /**
      * Các cơ sở người này được vận hành (đặt tại quầy, xem đơn, xem lịch khóa):
      * ADMIN tất cả, OWNER cơ sở mình sở hữu, STAFF cơ sở được gắn, còn lại không có.

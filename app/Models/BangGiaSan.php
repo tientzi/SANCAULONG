@@ -47,7 +47,6 @@ class BangGiaSan extends Model
 
     public const LOAI_NGAY_THUONG = 'NGAY_THUONG';
     public const LOAI_NGAY_CUOI_TUAN = 'CUOI_TUAN';
-    public const LOAI_NGAY_LE = 'NGAY_LE';
 
     public const LOAI_KHACH_VANG_LAI = 'VANG_LAI';
     public const LOAI_KHACH_CO_DINH = 'CO_DINH';
@@ -55,7 +54,6 @@ class BangGiaSan extends Model
     public const DANH_SACH_LOAI_NGAY = [
         self::LOAI_NGAY_THUONG => 'Ngày thường',
         self::LOAI_NGAY_CUOI_TUAN => 'Cuối tuần',
-        self::LOAI_NGAY_LE => 'Ngày lễ',
     ];
 
     public const DANH_SACH_LOAI_KHACH = [

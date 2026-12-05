@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Dùng cho bảng có cột ma_co_so (NULL = áp dụng chung cho mọi cơ sở, chỉ ADMIN sửa;
- * có giá trị = riêng cơ sở đó). Hiện dùng cho khuyen_mai và ngay_dac_biet.
+ * có giá trị = riêng cơ sở đó). Hiện dùng cho khuyen_mai.
  */
 trait CoPhamViCoSo
 {

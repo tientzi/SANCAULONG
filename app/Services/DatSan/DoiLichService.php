@@ -482,16 +482,9 @@ class DoiLichService
      */
     private function tinhGiaDuKien(San $san, string $ngay, string $gioBd, string $gioKt, string $loaiKhach): float
     {
-        $apDungGiaLe = (int) (DB::table('ngay_dac_biet')
-            ->whereDate('ngay', $ngay)
-            ->where('dang_hoat_dong', true)
-            ->where(fn ($q) => $q->whereNull('ma_co_so')->orWhere('ma_co_so', $san->ma_co_so))
-            ->orderByRaw('(ma_co_so IS NULL) ASC')
-            ->value('ap_dung_gia_ngay_le') ?? 0);
-
         $ngayCarbon = Carbon::parse($ngay);
-        if ($apDungGiaLe === 1) {
-            $loaiNgay = 'NGAY_LE';
+        if ($loaiKhach === 'CO_DINH') {
+            $loaiNgay = 'NGAY_THUONG';
         } elseif ($ngayCarbon->isWeekend()) {
             $loaiNgay = 'CUOI_TUAN';
         } else {

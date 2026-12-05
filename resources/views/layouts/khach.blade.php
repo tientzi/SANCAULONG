@@ -38,9 +38,6 @@
                                 <a href="{{ route('tich-diem.index') }}" class="{{ request()->routeIs('tich-diem.*') ? 'text-emerald-700 bg-emerald-50/70' : 'text-gray-600' }} hover:text-emerald-600 font-medium px-2.5 py-1.5 rounded-md text-sm whitespace-nowrap transition">
                                     Tích điểm
                                 </a>
-                                <a href="{{ route('ho-tro.index') }}" class="{{ request()->routeIs('ho-tro.*') ? 'text-emerald-700 bg-emerald-50/70' : 'text-gray-600' }} hover:text-emerald-600 font-medium px-2.5 py-1.5 rounded-md text-sm whitespace-nowrap transition">
-                                    Hỗ trợ
-                                </a>
                             @endif
                         @endauth
                     </nav>
@@ -98,7 +95,6 @@
                     @if (Auth::user()->isCustomer())
                         <a href="{{ route('don-cua-toi.index') }}" class="{{ request()->routeIs('don-cua-toi.*') ? 'text-emerald-700 bg-emerald-50' : 'text-gray-600' }} font-medium px-2.5 py-1.5 rounded-md whitespace-nowrap">Đơn của tôi</a>
                         <a href="{{ route('tich-diem.index') }}" class="{{ request()->routeIs('tich-diem.*') ? 'text-emerald-700 bg-emerald-50' : 'text-gray-600' }} font-medium px-2.5 py-1.5 rounded-md whitespace-nowrap">Tích điểm</a>
-                        <a href="{{ route('ho-tro.index') }}" class="{{ request()->routeIs('ho-tro.*') ? 'text-emerald-700 bg-emerald-50' : 'text-gray-600' }} font-medium px-2.5 py-1.5 rounded-md whitespace-nowrap">Hỗ trợ</a>
                     @endif
                 @endauth
             </nav>

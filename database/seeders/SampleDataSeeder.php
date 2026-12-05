@@ -8,7 +8,6 @@ use App\Models\DichVu;
 use App\Models\HoSoChuSan;
 use App\Models\HoSoKhachHang;
 use App\Models\KhuyenMai;
-use App\Models\NgayDacBiet;
 use App\Models\NguoiDung;
 use App\Models\San;
 use App\Models\VaiTro;
@@ -204,7 +203,7 @@ class SampleDataSeeder extends Seeder
         }
 
         // 4. Bảng giá sân cho cả 4 sân:
-        // Đủ 3 loại ngày: NGAY_THUONG, CUOI_TUAN, NGAY_LE
+        // Đủ 2 loại ngày: NGAY_THUONG, CUOI_TUAN
         // Đủ 2 loại khách: VANG_LAI, CO_DINH
         // 2 khung giờ phủ kín từ 05:00:00 -> 22:00:00
         // Khóa updateOrCreate gồm: ma_san + loai_ngay + loai_khach + gio_bat_dau
@@ -215,10 +214,6 @@ class SampleDataSeeder extends Seeder
             ],
             'CUOI_TUAN' => [
                 'VANG_LAI' => ['05:00:00_16:00:00' => 60000, '16:00:00_22:00:00' => 80000],
-                'CO_DINH' => ['05:00:00_16:00:00' => 60000, '16:00:00_22:00:00' => 80000],
-            ],
-            'NGAY_LE' => [
-                'VANG_LAI' => ['05:00:00_16:00:00' => 72000, '16:00:00_22:00:00' => 96000],
                 'CO_DINH' => ['05:00:00_16:00:00' => 60000, '16:00:00_22:00:00' => 80000],
             ],
         ];
@@ -249,74 +244,7 @@ class SampleDataSeeder extends Seeder
             }
         }
 
-        // 5. Thêm các ngày đặc biệt (ngay_dac_biet)
-        // 1 ngày có sẵn trong SQL (2026-09-02) + 6 ngày mới = 7 ngày đặc biệt
-        $ngayDacBietData = [
-            [
-                'ngay' => '2026-09-02',
-                'ten_ngay' => 'Quốc khánh',
-                'loai_ngay' => 'NGAY_LE',
-                'ap_dung_gia_ngay_le' => true,
-                'ghi_chu' => 'Áp dụng bảng giá ngày lễ',
-            ],
-            [
-                'ngay' => '2027-01-01',
-                'ten_ngay' => 'Tết Dương lịch 2027',
-                'loai_ngay' => 'NGAY_LE',
-                'ap_dung_gia_ngay_le' => true,
-                'ghi_chu' => 'Nghỉ Tết Dương lịch 2027',
-            ],
-            [
-                'ngay' => '2027-02-05',
-                'ten_ngay' => '29 Tết Đinh Mùi 2027 (Đêm giao thừa)',
-                'loai_ngay' => 'NGAY_LE',
-                'ap_dung_gia_ngay_le' => true,
-                'ghi_chu' => 'Nghỉ Tết Nguyên Đán 2027',
-            ],
-            [
-                'ngay' => '2027-02-06',
-                'ten_ngay' => 'Mùng 1 Tết Nguyên Đán 2027',
-                'loai_ngay' => 'NGAY_LE',
-                'ap_dung_gia_ngay_le' => true,
-                'ghi_chu' => 'Nghỉ Tết Nguyên Đán 2027',
-            ],
-            [
-                'ngay' => '2027-02-07',
-                'ten_ngay' => 'Mùng 2 Tết Nguyên Đán 2027',
-                'loai_ngay' => 'NGAY_LE',
-                'ap_dung_gia_ngay_le' => true,
-                'ghi_chu' => 'Nghỉ Tết Nguyên Đán 2027',
-            ],
-            [
-                'ngay' => '2027-02-08',
-                'ten_ngay' => 'Mùng 3 Tết Nguyên Đán 2027',
-                'loai_ngay' => 'NGAY_LE',
-                'ap_dung_gia_ngay_le' => true,
-                'ghi_chu' => 'Nghỉ Tết Nguyên Đán 2027',
-            ],
-            [
-                'ngay' => '2027-02-09',
-                'ten_ngay' => 'Mùng 4 Tết Nguyên Đán 2027',
-                'loai_ngay' => 'NGAY_LE',
-                'ap_dung_gia_ngay_le' => true,
-                'ghi_chu' => 'Nghỉ Tết Nguyên Đán 2027',
-            ],
-        ];
-
-        foreach ($ngayDacBietData as $ndb) {
-            NgayDacBiet::updateOrCreate(
-                ['ngay' => $ndb['ngay'], 'ma_co_so' => null], // ngày chung cho mọi cơ sở
-                [
-                    'ten_ngay' => $ndb['ten_ngay'],
-                    'loai_ngay' => $ndb['loai_ngay'],
-                    'ap_dung_gia_ngay_le' => $ndb['ap_dung_gia_ngay_le'],
-                    'ghi_chu' => $ndb['ghi_chu'],
-                    'dang_hoat_dong' => true,
-                ]
-            );
-        }
-
-        // 6. Khuyến mãi CHAOMUNG2026 kéo dài đến 2027-12-31
+        // 5. Khuyến mãi CHAOMUNG2026 kéo dài đến 2027-12-31
         KhuyenMai::updateOrCreate(
             ['ma_code' => 'CHAOMUNG2026'],
             [

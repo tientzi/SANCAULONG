@@ -156,6 +156,7 @@ CREATE TABLE co_so_san (
     so_dien_thoai VARCHAR(20) NULL,
     gio_mo_cua TIME NOT NULL,
     gio_dong_cua TIME NOT NULL,
+    phan_tram_giam_co_dinh DECIMAL(5,2) NOT NULL DEFAULT 10.00,
 
     mo_ta TEXT NULL,
     dang_hoat_dong BOOLEAN NOT NULL DEFAULT TRUE,
@@ -208,39 +209,6 @@ CREATE TABLE san (
     CONSTRAINT fk_san_co_so
         FOREIGN KEY (ma_co_so)
         REFERENCES co_so_san(ma_co_so)
-) ENGINE=InnoDB;
-
--- =====================================================================
--- 07. NGÀY ĐẶC BIỆT
--- Dùng để xác định ngày nào áp dụng bảng giá NGAY_LE.
--- Có thể mở rộng thêm các ngày đặc biệt trong tương lai.
--- =====================================================================
-CREATE TABLE ngay_dac_biet (
-    ma_ngay_dac_biet BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-
-    -- NULL = ngày chung cho mọi cơ sở (chỉ ADMIN sửa); có giá trị = riêng cơ sở đó.
-    -- Cơ sở có dòng riêng cho cùng 1 ngày thì dòng riêng được ưu tiên hơn dòng chung
-    -- (vd cơ sở muốn không áp giá lễ ngày đó: tạo dòng riêng ap_dung_gia_ngay_le = FALSE).
-    -- Cố ý không ON DELETE SET NULL: tránh ngày riêng biến thành ngày chung.
-    ma_co_so BIGINT UNSIGNED NULL,
-
-    ngay DATE NOT NULL,
-    ten_ngay VARCHAR(255) NOT NULL,
-    loai_ngay ENUM('NGAY_LE','NGAY_DAC_BIET') NOT NULL DEFAULT 'NGAY_LE',
-    ap_dung_gia_ngay_le BOOLEAN NOT NULL DEFAULT TRUE,
-    ghi_chu VARCHAR(500) NULL,
-    dang_hoat_dong BOOLEAN NOT NULL DEFAULT TRUE,
-    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    -- NULL không bị UNIQUE chặn trùng => ứng dụng phải kiểm tra thêm cho ngày chung
-    -- (xem patch 2026-11-22_ngay_dac_biet_ma_co_so.sql).
-    CONSTRAINT uq_ngay_dac_biet_co_so_ngay UNIQUE (ma_co_so, ngay),
-
-    CONSTRAINT fk_ngay_dac_biet_co_so
-        FOREIGN KEY (ma_co_so)
-        REFERENCES co_so_san(ma_co_so),
-
-    INDEX idx_ngay_dac_biet_ngay (ngay)
 ) ENGINE=InnoDB;
 
 -- =====================================================================
@@ -561,6 +529,7 @@ CREATE TABLE khuyen_mai (
     ma_khach_hang BIGINT UNSIGNED NULL,
 
     ten_khuyen_mai VARCHAR(150) NOT NULL,
+    pham_vi_ap_dung ENUM('SAN','DICH_VU') NOT NULL DEFAULT 'SAN',
 
     loai_giam ENUM('PHAN_TRAM','SO_TIEN') NOT NULL,
     gia_tri_giam DECIMAL(12,2) NOT NULL,
@@ -1330,6 +1299,7 @@ CREATE TABLE phan_thuong (
     ma_phan_thuong BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     ma_co_so BIGINT UNSIGNED NULL,
     ten_phan_thuong VARCHAR(150) NOT NULL,
+    pham_vi_ap_dung ENUM('SAN','DICH_VU') NOT NULL DEFAULT 'SAN',
     so_diem_can INT UNSIGNED NOT NULL,
     loai_giam ENUM('PHAN_TRAM','SO_TIEN') NOT NULL DEFAULT 'SO_TIEN',
     gia_tri_giam DECIMAL(12,2) NOT NULL,
@@ -1387,35 +1357,11 @@ CREATE TABLE danh_gia (
     INDEX idx_dg_co_so (ma_co_so, bi_an, ngay_tao)
 ) ENGINE=InnoDB;
 
-CREATE TABLE phieu_ho_tro (
-    ma_phieu BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    ma_phieu_code VARCHAR(40) NOT NULL UNIQUE,
-    ma_khach_hang BIGINT UNSIGNED NOT NULL,
-    ma_co_so BIGINT UNSIGNED NULL,
-    ma_don_dat BIGINT UNSIGNED NULL,
-    tieu_de VARCHAR(200) NOT NULL,
-    trang_thai ENUM('MOI','DANG_XU_LY','DA_GIAI_QUYET','DONG') NOT NULL DEFAULT 'MOI',
-    ma_nhan_vien_phu_trach BIGINT UNSIGNED NULL,
-    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    CONSTRAINT fk_ht_khach FOREIGN KEY (ma_khach_hang) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE CASCADE,
-    CONSTRAINT fk_ht_co_so FOREIGN KEY (ma_co_so) REFERENCES co_so_san(ma_co_so) ON DELETE SET NULL,
-    CONSTRAINT fk_ht_don FOREIGN KEY (ma_don_dat) REFERENCES don_dat_san(ma_don_dat) ON DELETE SET NULL,
-    CONSTRAINT fk_ht_nv FOREIGN KEY (ma_nhan_vien_phu_trach) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE SET NULL,
-    INDEX idx_ht_trang_thai (trang_thai, ngay_cap_nhat)
-) ENGINE=InnoDB;
-
-CREATE TABLE tin_nhan_ho_tro (
-    ma_tin_nhan BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    ma_phieu BIGINT UNSIGNED NOT NULL,
-    ma_nguoi_gui BIGINT UNSIGNED NOT NULL,
-    noi_dung TEXT NOT NULL,
-    la_nhan_vien BOOLEAN NOT NULL DEFAULT FALSE,
-    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_tn_phieu FOREIGN KEY (ma_phieu) REFERENCES phieu_ho_tro(ma_phieu) ON DELETE CASCADE,
-    CONSTRAINT fk_tn_nguoi_gui FOREIGN KEY (ma_nguoi_gui) REFERENCES nguoi_dung(ma_nguoi_dung) ON DELETE CASCADE,
-    INDEX idx_tn_phieu (ma_phieu, ngay_tao)
-) ENGINE=InnoDB;
+CREATE TABLE password_reset_tokens (
+    email VARCHAR(255) PRIMARY KEY,
+    token VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =====================================================================
 -- TRIGGER: KHÔNG CHO BẢNG GIÁ CHỒNG LẤN
@@ -1658,9 +1604,9 @@ BEGIN
     DECLARE v_gio_bat_dau TIME;
     DECLARE v_gio_ket_thuc TIME;
     DECLARE v_loai_khach VARCHAR(20);
+    DECLARE v_loai_khach_tra VARCHAR(20);
     DECLARE v_loai_ngay VARCHAR(20);
-    DECLARE v_ma_co_so BIGINT UNSIGNED;
-    DECLARE v_ap_dung_gia_le TINYINT DEFAULT 0;
+    DECLARE v_co_gia_rieng INT DEFAULT 0;
 
     DECLARE v_tong_phut INT DEFAULT 0;
     DECLARE v_phut_da_phu INT DEFAULT 0;
@@ -1687,7 +1633,7 @@ BEGIN
         FROM bang_gia_san bg
         WHERE bg.ma_san = v_ma_san
           AND bg.loai_ngay = v_loai_ngay
-          AND bg.loai_khach = v_loai_khach
+          AND bg.loai_khach = v_loai_khach_tra
           AND bg.dang_hoat_dong = TRUE
 
           AND (bg.tu_ngay IS NULL OR bg.tu_ngay <= v_ngay_choi)
@@ -1722,27 +1668,25 @@ BEGIN
             SET MESSAGE_TEXT = 'Khong tim thay chi tiet dat san';
     END IF;
 
-    -- Ngày đặc biệt: lấy dòng RIÊNG của cơ sở trước, không có thì lấy dòng CHUNG (ma_co_so NULL).
-    -- Dùng SET ... = (subquery) thay vì SELECT ... INTO để không kích hoạt
-    -- CONTINUE HANDLER FOR NOT FOUND (handler đó sẽ làm vòng đọc bảng giá thoát ngay).
-    SET v_ma_co_so = (SELECT s.ma_co_so FROM san s WHERE s.ma_san = v_ma_san);
-
-    SET v_ap_dung_gia_le = COALESCE((
-        SELECT nd.ap_dung_gia_ngay_le
-        FROM ngay_dac_biet nd
-        WHERE nd.ngay = v_ngay_choi
-          AND nd.dang_hoat_dong = TRUE
-          AND (nd.ma_co_so IS NULL OR nd.ma_co_so = v_ma_co_so)
-        ORDER BY (nd.ma_co_so IS NULL) ASC
-        LIMIT 1
-    ), 0);
-
-    IF v_ap_dung_gia_le = 1 THEN
-        SET v_loai_ngay = 'NGAY_LE';
-    ELSEIF DAYOFWEEK(v_ngay_choi) IN (1, 7) THEN
-        SET v_loai_ngay = 'CUOI_TUAN';
-    ELSE
+    IF v_loai_khach = 'CO_DINH' THEN
         SET v_loai_ngay = 'NGAY_THUONG';
+        SET v_co_gia_rieng = (
+            SELECT COUNT(*) FROM bang_gia_san bg
+            WHERE bg.ma_san = v_ma_san
+              AND bg.loai_ngay = 'NGAY_THUONG'
+              AND bg.loai_khach = 'CO_DINH'
+              AND bg.dang_hoat_dong = TRUE
+              AND (bg.tu_ngay IS NULL OR bg.tu_ngay <= v_ngay_choi)
+              AND (bg.den_ngay IS NULL OR bg.den_ngay >= v_ngay_choi)
+        );
+        SET v_loai_khach_tra = IF(v_co_gia_rieng > 0, 'CO_DINH', 'VANG_LAI');
+    ELSE
+        SET v_loai_khach_tra = v_loai_khach;
+        IF DAYOFWEEK(v_ngay_choi) IN (1, 7) THEN
+            SET v_loai_ngay = 'CUOI_TUAN';
+        ELSE
+            SET v_loai_ngay = 'NGAY_THUONG';
+        END IF;
     END IF;
 
     SET v_tong_phut =
@@ -1899,17 +1843,6 @@ CREATE TABLE nhan_vien_co_so (
 
 -- Gói thành viên mẫu được tạo theo cơ sở trong SampleDataSeeder (gói phải thuộc một cơ sở).
 
--- Ví dụ ngày lễ.
-INSERT INTO ngay_dac_biet (
-    ngay,
-    ten_ngay,
-    loai_ngay,
-    ap_dung_gia_ngay_le,
-    ghi_chu
-)
-VALUES
-('2026-09-02', 'Quốc khánh', 'NGAY_LE', TRUE, 'Áp dụng bảng giá ngày lễ');
-
 -- =====================================================================
 -- MẪU TRANSACTION ĐẶT SÂN AN TOÀN
 --
@@ -2025,9 +1958,6 @@ VALUES
 -- =====================================================================
 CREATE INDEX idx_san_co_so_trang_thai
     ON san(ma_co_so, trang_thai);
-
-CREATE INDEX idx_ngay_dac_biet_trang_thai
-    ON ngay_dac_biet(dang_hoat_dong, ap_dung_gia_ngay_le);
 
 CREATE INDEX idx_lich_san_ngay_ngay
     ON lich_san_ngay(ngay, ma_san);

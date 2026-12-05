@@ -85,12 +85,6 @@ class CoSoSan extends Model
         return $this->hasMany(KhuyenMai::class, 'ma_co_so', 'ma_co_so');
     }
 
-    /** Ngày đặc biệt riêng của cơ sở này (không gồm ngày chung). */
-    public function ngayDacBiet(): HasMany
-    {
-        return $this->hasMany(NgayDacBiet::class, 'ma_co_so', 'ma_co_so');
-    }
-
     /** Nhân viên (STAFF) được gắn vào cơ sở này. */
     public function nhanVien(): HasMany
     {

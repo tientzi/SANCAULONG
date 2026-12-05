@@ -5,7 +5,6 @@ namespace Tests\Support;
 use App\Models\CaThuNgan;
 use App\Models\CoSoSan;
 use App\Models\KhuyenMai;
-use App\Models\NgayDacBiet;
 use App\Models\NguoiDung;
 use App\Models\San;
 use App\Models\VaiTro;
@@ -43,7 +42,6 @@ trait TaoDuLieuTest
             ->pluck('ma_don_dat');
         DB::table('don_dat_san')->whereIn('ma_don_dat', $donIds)->delete(); // xóa lây chi tiết, chi tiết giá, thanh toán
         DB::table('khuyen_mai')->whereIn('ma_khuyen_mai', $this->daTao['khuyen_mai'] ?? [])->delete();
-        DB::table('ngay_dac_biet')->whereIn('ma_ngay_dac_biet', $this->daTao['ngay_dac_biet'] ?? [])->delete();
         DB::table('lich_dat_co_dinh')->whereIn('ma_khach_hang', $nguoiDungs)->orWhereIn('ma_san', $sans)->delete();
         DB::table('bang_gia_san')->whereIn('ma_san', $sans)->delete();
         DB::table('bien_dong_kho')->whereIn('ma_co_so', $coSos)->delete();
@@ -60,7 +58,6 @@ trait TaoDuLieuTest
         DB::table('khuyen_mai')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
         DB::table('giao_dich_diem')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
         DB::table('danh_gia')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
-        DB::table('phieu_ho_tro')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
         DB::table('nhat_ky_kiem_toan')->whereIn('ma_nguoi_thuc_hien', $nguoiDungs)->orWhereIn('ma_co_so', $coSos)->delete();
         DB::table('notifications')->whereIn('notifiable_id', $nguoiDungs)->delete();
         DB::table('nguoi_dung')->whereIn('ma_nguoi_dung', $nguoiDungs)->delete();
@@ -179,21 +176,8 @@ trait TaoDuLieuTest
         ], $them)), fn (KhuyenMai $km) => $this->ghiNho('khuyen_mai', $km->ma_khuyen_mai));
     }
 
-    /** Tạo ngày đặc biệt; $coSo = null nghĩa là ngày chung cho mọi cơ sở. */
-    protected function taoNgayDacBiet(?CoSoSan $coSo = null, ?string $ngay = null, array $them = []): NgayDacBiet
-    {
-        return tap(NgayDacBiet::create(array_merge([
-            'ma_co_so' => $coSo?->ma_co_so,
-            'ngay' => $ngay ?? now()->addDays(1000 + (++$this->demDuLieu))->toDateString(), // bộ đếm: mỗi lần gọi một ngày khác, không ngẫu nhiên
-            'ten_ngay' => 'Ngày test',
-            'loai_ngay' => 'NGAY_LE',
-            'ap_dung_gia_ngay_le' => true,
-            'dang_hoat_dong' => true,
-        ], $them)), fn (NgayDacBiet $n) => $this->ghiNho('ngay_dac_biet', $n->ma_ngay_dac_biet));
-    }
-
     /**
-     * Bảng giá phủ 05:00-22:00 cho mọi loại ngày, khách VANG_LAI, THANH_VIEN và CO_DINH.
+     * Bảng giá phủ 05:00-22:00 cho các loại ngày, khách VANG_LAI và CO_DINH.
      * Mỗi loại ngày có 2 khung: 05:00-16:00 (giá thấp) và 16:00-22:00 (giá cao điểm).
      *
      * @param  array<string, array{0: int, 1: int}>  $gia  loai_ngay => [giá thấp, giá cao điểm] cho VANG_LAI
