@@ -6,12 +6,13 @@ use App\Models\CoSoSan;
 use App\Models\DanhGia;
 use App\Models\DichVu;
 use App\Models\San;
+use App\Services\DatSan\LuoiGioService;
 use App\Services\DongGiaCoSoService;
 use Illuminate\View\View;
 
 class TrangChuController extends Controller
 {
-    public function index(DongGiaCoSoService $dongGiaService): View
+    public function index(DongGiaCoSoService $dongGiaService, LuoiGioService $luoiGioService): View
     {
         $danhSachCoSo = CoSoSan::query()
             ->where('dang_hoat_dong', true)
@@ -24,8 +25,20 @@ class TrangChuController extends Controller
         $coSoChinh = $danhSachCoSo->first();
 
         $bangDongGia = [];
+        $soKhungTrongHomNay = [];
+        $homNay = now()->toDateString();
+
         foreach ($danhSachCoSo as $cs) {
             $bangDongGia[$cs->ma_co_so] = $dongGiaService->layDongGiaHienTai($cs);
+
+            $luoi = $luoiGioService->dungLuoi($cs, $homNay);
+            foreach ($luoi['sans'] as $dongSan) {
+                $maSan = $dongSan['san']->ma_san;
+                $soKhungTrongHomNay[$maSan] = count(array_filter(
+                    $dongSan['trangThai'],
+                    fn (string $tt) => $tt === LuoiGioService::TRONG
+                ));
+            }
         }
 
         $dongGiaChinh = $coSoChinh
@@ -47,6 +60,7 @@ class TrangChuController extends Controller
 
         $tongDanhGia = 0;
         $diemTrungBinh = 0.0;
+        $danhGiaMoi = collect();
         if ($coSoChinh) {
             $thongKeDg = DanhGia::query()
                 ->where('ma_co_so', $coSoChinh->ma_co_so)
@@ -55,6 +69,16 @@ class TrangChuController extends Controller
                 ->first();
             $tongDanhGia = (int) ($thongKeDg?->tong ?? 0);
             $diemTrungBinh = round((float) ($thongKeDg?->diem_tb ?? 0), 1);
+
+            if ($tongDanhGia > 0) {
+                $danhGiaMoi = DanhGia::query()
+                    ->where('ma_co_so', $coSoChinh->ma_co_so)
+                    ->where('bi_an', false)
+                    ->with('khachHang')
+                    ->latest('ngay_tao')
+                    ->limit(3)
+                    ->get();
+            }
         }
 
         return view('trang-chu', compact(
@@ -62,10 +86,12 @@ class TrangChuController extends Controller
             'coSoChinh',
             'bangDongGia',
             'dongGiaChinh',
+            'soKhungTrongHomNay',
             'dichVus',
             'tongSanHoatDong',
             'tongDanhGia',
             'diemTrungBinh',
+            'danhGiaMoi',
         ));
     }
 }
