@@ -364,11 +364,12 @@ class NangCapDot2Test extends TestCase
         $res = $this->get(route('trang-chu'));
         $res->assertOk();
         $res->assertSee('Danh sách sân');
-        $res->assertSee('Bảng giá niêm yết');
-        $res->assertSee('Dịch vụ tại sân');
+        $res->assertSee($d['san']->ten_san);
+        $res->assertSee('60k – 80k/giờ');
         $res->assertSee('Xem lịch &amp; Đặt sân', false);
         $res->assertSee(route('dat-san.index'), false);
         $res->assertSee(route('lich-co-dinh.index'), false);
+        $res->assertDontSee('Bảng giá niêm yết');
         $res->assertDontSee('Ưu đãi thành viên');
     }
 }

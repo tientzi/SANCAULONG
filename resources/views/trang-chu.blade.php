@@ -99,13 +99,6 @@
                         <button type="submit" class="w-full px-4 py-2.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold transition cursor-pointer">
                             Xem lịch trống &rarr;
                         </button>
-
-                        @if ($dongGiaChinh)
-                            <div class="pt-3 border-t border-gray-200 flex items-center justify-between text-xs text-gray-600">
-                                <span>Giờ thường: <strong class="text-gray-900">{{ $tien($dongGiaChinh['gia_gio_thuong']) }}/g</strong></span>
-                                <span>Cao điểm: <strong class="text-gray-900">{{ $tien($dongGiaChinh['gia_gio_cao_diem']) }}/g</strong></span>
-                            </div>
-                        @endif
                     </form>
                 @endif
             </div>
@@ -140,6 +133,7 @@
                         @php
                             $sanHoatDong = $san->trang_thai === \App\Models\San::TRANG_THAI_HOAT_DONG;
                             $soTrong = $soKhungTrongHomNay[$san->ma_san] ?? 0;
+                            $giaSan = $giaTheoSan[$san->ma_san] ?? null;
                             $urlDatSan = route('dat-san.index', ['ma_co_so' => $coSo->ma_co_so, 'ngay' => $homNayStr]);
                         @endphp
                         @if ($sanHoatDong)
@@ -157,6 +151,18 @@
                                             <span class="text-gray-500">Mặt sân</span>
                                             <span class="font-medium text-gray-800 text-right">{{ $san->loai_mat_san ?: 'Tiêu chuẩn' }}</span>
                                         </div>
+                                        @if ($giaSan)
+                                            <div class="flex justify-between gap-2">
+                                                <span class="text-gray-500">Giá sân</span>
+                                                <span class="font-semibold text-gray-900 text-right">
+                                                    @if ($giaSan['thuong'] === $giaSan['cao_diem'])
+                                                        {{ $tien($giaSan['thuong']) }}/giờ
+                                                    @else
+                                                        {{ number_format($giaSan['thuong'] / 1000, 0) }}k – {{ number_format($giaSan['cao_diem'] / 1000, 0) }}k/giờ
+                                                    @endif
+                                                </span>
+                                            </div>
+                                        @endif
                                         <div class="flex justify-between gap-2">
                                             <span class="text-gray-500">Hôm nay</span>
                                             @if ($soTrong > 0)
@@ -210,84 +216,33 @@
         @endforelse
     </section>
 
-    {{-- 3. Bảng giá niêm yết 2 mức & Dịch vụ đi kèm (song song 2 cột gọn gàng) --}}
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden flex flex-col justify-between">
-            <div>
-                <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-                    <h2 class="text-base font-bold text-gray-900">Bảng giá niêm yết</h2>
-                    <span class="text-xs text-gray-500">Áp dụng chung tất cả các sân</span>
-                </div>
-                @if ($dongGiaChinh)
-                    <table class="w-full text-sm">
-                        <tbody class="divide-y divide-gray-100">
-                            <tr>
-                                <td class="px-5 py-3.5">
-                                    <div class="font-medium text-gray-900">Giờ thường</div>
-                                    <div class="text-xs text-gray-500 font-mono">{{ $dongGiaChinh['gio_mo_cua'] }} – {{ $dongGiaChinh['gio_bat_dau_cao_diem'] }}</div>
-                                </td>
-                                <td class="px-5 py-3.5 text-right font-bold text-emerald-700 whitespace-nowrap">
-                                    {{ $tien($dongGiaChinh['gia_gio_thuong']) }} / giờ
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="px-5 py-3.5">
-                                    <div class="font-medium text-gray-900">Giờ cao điểm</div>
-                                    <div class="text-xs text-gray-500 font-mono">{{ $dongGiaChinh['gio_bat_dau_cao_diem'] }} – {{ $dongGiaChinh['gio_dong_cua'] }}</div>
-                                </td>
-                                <td class="px-5 py-3.5 text-right font-bold text-gray-900 whitespace-nowrap">
-                                    {{ $tien($dongGiaChinh['gia_gio_cao_diem']) }} / giờ
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                @endif
-            </div>
-            <div class="px-5 py-3.5 bg-gray-50 border-t border-gray-100 text-xs text-gray-600 space-y-1">
-                <div>· Ngày thường và cuối tuần áp dụng cùng mức giá; ngày lễ phụ thu +20%.</div>
+    {{-- 3. Dịch vụ tại sân (gọn ngang khi có dịch vụ) --}}
+    @if ($dichVus->isNotEmpty())
+        <section class="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
+            <div class="px-5 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    · Lịch cố định tính giá ngày thường kể cả ngày lễ và giảm 10% tổng hóa đơn.
-                    <a href="{{ route('lich-co-dinh.index') }}" class="text-emerald-700 font-medium hover:underline">Đăng ký &rarr;</a>
-                </div>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden flex flex-col justify-between">
-            <div>
-                <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
                     <h2 class="text-base font-bold text-gray-900">Dịch vụ tại sân</h2>
-                    <span class="text-xs text-gray-500">Đặt kèm hoặc gọi trực tiếp tại quầy</span>
+                    <p class="text-xs text-gray-500 mt-0.5">Đặt kèm khi giữ chỗ hoặc gọi trực tiếp tại quầy.</p>
                 </div>
-                @if ($dichVus->isNotEmpty())
-                    <table class="w-full text-sm">
-                        <tbody class="divide-y divide-gray-100">
-                            @foreach ($dichVus as $dv)
-                                <tr>
-                                    <td class="px-5 py-3">
-                                        <div class="font-medium text-gray-900">{{ $dv->ten_dich_vu }}</div>
-                                        @if ($dv->mo_ta)
-                                            <div class="text-xs text-gray-500">{{ $dv->mo_ta }}</div>
-                                        @endif
-                                    </td>
-                                    <td class="px-5 py-3 text-right font-semibold text-gray-800 whitespace-nowrap">
-                                        {{ $tien($dv->don_gia) }} / {{ $dv->don_vi }}
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                @else
-                    <div class="px-5 py-8 text-center text-sm text-gray-500">
-                        Chưa có dịch vụ đi kèm nào được cấu hình.
+                <a href="{{ route('dat-san.index') }}" class="text-xs font-semibold text-emerald-700 hover:underline whitespace-nowrap">Đặt sân &rarr;</a>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:gap-px bg-gray-100">
+                @foreach ($dichVus as $dv)
+                    <div class="bg-white px-5 py-4 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="text-sm font-medium text-gray-900 truncate">{{ $dv->ten_dich_vu }}</div>
+                            @if ($dv->mo_ta)
+                                <div class="text-xs text-gray-500 truncate mt-0.5">{{ $dv->mo_ta }}</div>
+                            @endif
+                        </div>
+                        <div class="text-sm font-semibold text-emerald-700 whitespace-nowrap">
+                            {{ $tien($dv->don_gia) }}/{{ $dv->don_vi }}
+                        </div>
                     </div>
-                @endif
+                @endforeach
             </div>
-            <div class="px-5 py-3.5 bg-gray-50 border-t border-gray-100 flex items-center justify-between text-xs text-gray-600">
-                <span>Có thể thanh toán kèm tiền sân hoặc trả khi tới sân.</span>
-                <a href="{{ route('dat-san.index') }}" class="text-emerald-700 font-medium hover:underline whitespace-nowrap">Đặt sân &rarr;</a>
-            </div>
-        </div>
-    </section>
+        </section>
+    @endif
 
     {{-- 4. Đánh giá gần đây từ người chơi thật (chỉ hiển thị khi đã có đánh giá) --}}
     @if ($danhGiaMoi->isNotEmpty())
