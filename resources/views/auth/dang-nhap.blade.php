@@ -65,6 +65,8 @@
             </button>
         </form>
 
+        @include('partials.nut-dang-nhap-google', ['nhanNut' => 'Đăng nhập bằng Google'])
+
         <!-- Chuyển hướng sang đăng ký -->
         <div class="mt-6 text-center border-t border-gray-100 pt-5">
             <p class="text-sm text-gray-600">

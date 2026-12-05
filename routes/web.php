@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\DangKyController;
 use App\Http\Controllers\Auth\DangNhapController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\KhachHang\ChamSocController as KhachChamSocController;
 use App\Http\Controllers\KhachHang\DatSanController as KhachDatSanController;
 use App\Http\Controllers\KhachHang\DonCuaToiController;
@@ -41,6 +42,10 @@ Route::get('/dang-nhap', [DangNhapController::class, 'hienForm'])
 Route::post('/dang-nhap', [DangNhapController::class, 'xuLy'])
     ->middleware('throttle:5,1')
     ->name('dang-nhap.xu-ly');
+
+Route::post('/dang-nhap/google', [GoogleAuthController::class, 'xuLy'])
+    ->middleware(['guest', 'throttle:10,1'])
+    ->name('dang-nhap.google');
 
 Route::get('/dang-ky', [DangKyController::class, 'hienForm'])
     ->middleware('guest')

@@ -53,7 +53,11 @@ class TaiKhoanController extends Controller
         $user = $request->user();
         $duLieu = $request->validated();
 
-        $user->forceFill(['ho_ten' => trim($duLieu['ho_ten']), 'email' => $duLieu['email']])->save();
+        $capNhat = ['ho_ten' => trim($duLieu['ho_ten']), 'email' => $duLieu['email']];
+        if (empty($user->so_dien_thoai) && ! empty($duLieu['so_dien_thoai'])) {
+            $capNhat['so_dien_thoai'] = $duLieu['so_dien_thoai'];
+        }
+        $user->forceFill($capNhat)->save();
 
         if ($user->isCustomer()) {
             HoSoKhachHang::updateOrCreate(

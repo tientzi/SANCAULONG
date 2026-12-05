@@ -56,8 +56,9 @@ CREATE TABLE nguoi_dung (
     ma_vai_tro INT UNSIGNED NOT NULL,
 
     ho_ten VARCHAR(150) NOT NULL,
-    so_dien_thoai VARCHAR(20) NOT NULL,
+    so_dien_thoai VARCHAR(20) NULL,
     email VARCHAR(255) NULL,
+    google_uid VARCHAR(128) NULL,
     mat_khau_hash VARCHAR(255) NULL,
     anh_dai_dien VARCHAR(1000) NULL,
 
@@ -79,6 +80,7 @@ CREATE TABLE nguoi_dung (
 
     CONSTRAINT uq_nguoi_dung_sdt UNIQUE (so_dien_thoai),
     CONSTRAINT uq_nguoi_dung_email UNIQUE (email),
+    CONSTRAINT uq_nguoi_dung_google_uid UNIQUE (google_uid),
 
     CONSTRAINT fk_nguoi_dung_vai_tro
         FOREIGN KEY (ma_vai_tro)

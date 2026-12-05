@@ -7,7 +7,11 @@
 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
     <div>
         <h1 class="text-2xl font-bold text-gray-800">Tài khoản của tôi</h1>
-        <p class="text-sm text-gray-500 mt-1">Số điện thoại đăng nhập: <strong class="font-mono">{{ $user->so_dien_thoai }}</strong> (không đổi được; liên hệ sân nếu cần đổi).</p>
+        @if ($user->so_dien_thoai)
+            <p class="text-sm text-gray-500 mt-1">Số điện thoại đăng nhập: <strong class="font-mono">{{ $user->so_dien_thoai }}</strong> (không đổi được; liên hệ sân nếu cần đổi).</p>
+        @else
+            <p class="text-sm text-amber-700 mt-1">Bạn đăng nhập bằng Google và chưa bổ sung số điện thoại. Bạn có thể thêm số điện thoại bên dưới để sân dễ liên hệ và tích điểm tại quầy.</p>
+        @endif
     </div>
 
     @include('partials.thong-bao')
@@ -26,6 +30,12 @@
                     <label for="email" class="block text-xs font-semibold text-gray-600 mb-1">Email</label>
                     <input id="email" name="email" type="email" required maxlength="255" value="{{ old('email', $user->email) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
                 </div>
+                @if (empty($user->so_dien_thoai))
+                    <div class="sm:col-span-2">
+                        <label for="so_dien_thoai" class="block text-xs font-semibold text-gray-600 mb-1">Số điện thoại (tùy chọn)</label>
+                        <input id="so_dien_thoai" name="so_dien_thoai" type="tel" maxlength="20" value="{{ old('so_dien_thoai') }}" placeholder="VD: 0912345678" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                    </div>
+                @endif
                 @if ($user->isCustomer())
                     <div>
                         <label for="ngay_sinh" class="block text-xs font-semibold text-gray-600 mb-1">Ngày sinh</label>

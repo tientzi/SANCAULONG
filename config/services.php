@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'firebase' => [
+        'api_key' => env('FIREBASE_API_KEY', 'AIzaSyDJkkrdkip0nwsvMxhEO7NzgMx_CGwj760'),
+        'auth_domain' => env('FIREBASE_AUTH_DOMAIN', 'minimart-valkey.firebaseapp.com'),
+        'project_id' => env('FIREBASE_PROJECT_ID', 'minimart-valkey'),
+        'app_id' => env('FIREBASE_APP_ID', '1:996432631223:web:9e1ed99399cde645abc432'),
+    ],
+
 ];

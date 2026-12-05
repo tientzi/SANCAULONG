@@ -119,6 +119,8 @@
             </div>
         </form>
 
+        @include('partials.nut-dang-nhap-google', ['nhanNut' => 'Đăng ký nhanh bằng Google'])
+
         <!-- Chuyển hướng sang đăng nhập -->
         <div class="mt-6 text-center border-t border-gray-100 pt-5">
             <p class="text-sm text-gray-600">
