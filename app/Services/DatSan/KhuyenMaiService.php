@@ -143,7 +143,7 @@ class KhuyenMaiService
      * Phần trăm: làm tròn đến đồng, không vượt giam_toi_da (nếu có).
      * Số tiền cố định: không vượt tiền sân.
      */
-    private function tinhTienGiam(KhuyenMai $khuyenMai, float $tienSan): float
+    public function tinhTienGiam(KhuyenMai $khuyenMai, float $tienSan): float
     {
         if ($khuyenMai->loai_giam === KhuyenMai::LOAI_PHAN_TRAM) {
             $tienGiam = round($tienSan * (float) $khuyenMai->gia_tri_giam / 100);

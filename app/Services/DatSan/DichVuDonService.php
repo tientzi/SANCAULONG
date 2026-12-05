@@ -8,6 +8,7 @@ use App\Models\CoSoSan;
 use App\Models\DichVu;
 use App\Models\DonDatSan;
 use App\Models\DonDichVu;
+use App\Models\KhuyenMai;
 use App\Models\NguoiDung;
 use App\Models\NhatKyKiemToan;
 use App\Services\NhatKyService;
@@ -167,12 +168,36 @@ class DichVuDonService
         });
     }
 
+    /**
+     * Tính lại tiền dịch vụ và tổng đơn. Nếu đơn dùng voucher GIẢM DỊCH VỤ thì tính lại mức giảm theo
+     * tiền dịch vụ mới; gỡ hết dịch vụ thì bỏ voucher khỏi đơn và trả lượt cho khách dùng lại.
+     */
     private function dongBoTienDichVu(DonDatSan $don): void
     {
         $tienDichVu = round((float) DonDichVu::where('ma_don_dat', $don->ma_don_dat)->sum('thanh_tien'), 2);
-        $don->update([
-            'tien_dich_vu' => $tienDichVu,
-            'tong_thanh_toan' => round($don->tienSanSauGiam() + $tienDichVu + (float) $don->tien_hang, 2),
-        ]);
+        $capNhat = ['tien_dich_vu' => $tienDichVu];
+        $maKhuyenMaiTraLuot = null;
+
+        $khuyenMai = $don->ma_khuyen_mai ? KhuyenMai::find($don->ma_khuyen_mai) : null;
+        if ($khuyenMai && $khuyenMai->pham_vi_ap_dung === KhuyenMai::PHAM_VI_DICH_VU) {
+            if ($tienDichVu <= 0) {
+                $capNhat['tien_giam'] = 0;
+                $capNhat['ma_khuyen_mai'] = null;
+                $maKhuyenMaiTraLuot = (int) $khuyenMai->ma_khuyen_mai;
+            } else {
+                $capNhat['tien_giam'] = min(
+                    app(KhuyenMaiService::class)->tinhTienGiam($khuyenMai, $tienDichVu),
+                    (float) $don->tien_san,
+                );
+            }
+        }
+
+        $don->fill($capNhat);
+        $capNhat['tong_thanh_toan'] = round($don->tienSanSauGiam() + $tienDichVu + (float) $don->tien_hang, 2);
+        $don->update($capNhat);
+
+        if ($maKhuyenMaiTraLuot !== null) {
+            app(KhuyenMaiService::class)->dongBoLuotDung($maKhuyenMaiTraLuot);
+        }
     }
 }

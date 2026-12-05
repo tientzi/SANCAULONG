@@ -70,6 +70,10 @@ class GiaiDoan1VanHanhTest extends TestCase
         $this->coSo2 = $this->taoCoSo($this->owner2);
         $this->staff1 = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $this->coSo1->ma_co_so]);
         $this->staff2 = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $this->coSo2->ma_co_so]);
+        $this->moCa($this->staff1, $this->coSo1);
+        $this->moCa($this->owner1, $this->coSo1);
+        $this->moCa($this->staff2, $this->coSo2);
+        $this->moCa($this->owner2, $this->coSo2);
         $this->khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
         $this->khachKhac = $this->taoNguoiDung(VaiTro::CUSTOMER);
 

@@ -21,6 +21,7 @@ class HuyDonRequest extends FormRequest
     {
         return [
             'ly_do_huy' => ['required', 'string', 'max:1000'],
+            'giu_coc' => ['nullable', 'boolean'],
         ];
     }
 

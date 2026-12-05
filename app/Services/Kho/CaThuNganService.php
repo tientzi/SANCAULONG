@@ -2,6 +2,7 @@
 
 namespace App\Services\Kho;
 
+use App\Exceptions\DatSan\ChuaMoCaException;
 use App\Exceptions\DatSan\DuLieuDatSanKhongHopLeException;
 use App\Exceptions\DatSan\KhongCoQuyenDatSanException;
 use App\Models\CaThuNgan;
@@ -28,6 +29,24 @@ class CaThuNganService
             ->where('trang_thai', CaThuNgan::DANG_MO)
             ->latest('ma_ca')
             ->first();
+    }
+
+    /**
+     * Ca dùng để gắn một khoản thu / chi:
+     *   - TIỀN MẶT: bắt buộc nhân viên đang mở ca tại cơ sở, nếu không sẽ báo lỗi (tiền mặt phải thuộc một ca để chốt két).
+     *   - Chuyển khoản: gắn ca đang mở nếu có (chỉ để tham khảo), không bắt buộc.
+     *
+     * @throws ChuaMoCaException
+     */
+    public function caChoGiaoDich(NguoiDung $nguoi, int $maCoSo, string $phuongThuc): ?CaThuNgan
+    {
+        $ca = $this->caDangMo($nguoi, $maCoSo);
+
+        if ($ca === null && $phuongThuc === 'TIEN_MAT') {
+            throw new ChuaMoCaException('Bạn chưa mở ca tiền mặt tại cơ sở này. Hãy mở ca (mục Ca tiền mặt) trước khi thu / chi tiền mặt, hoặc chọn chuyển khoản.');
+        }
+
+        return $ca;
     }
 
     public function moCa(CoSoSan $coSo, NguoiDung $nguoi, float $tienDauCa, ?string $ghiChu = null): CaThuNgan

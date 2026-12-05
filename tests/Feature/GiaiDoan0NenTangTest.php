@@ -66,6 +66,10 @@ class GiaiDoan0NenTangTest extends TestCase
         $this->coSo1 = $this->taoCoSo($this->owner1);
         $this->coSo2 = $this->taoCoSo($this->owner2);
         $this->staff1 = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $this->coSo1->ma_co_so]);
+        $this->moCa($this->staff1, $this->coSo1);
+        $this->moCa($this->owner1, $this->coSo1);
+        $this->moCa($this->owner2, $this->coSo2);
+        $this->moCa($this->admin, $this->coSo1);
         $this->khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
         $this->san1 = $this->taoSan($this->coSo1);
         $this->taoBangGiaDayDu($this->san1);

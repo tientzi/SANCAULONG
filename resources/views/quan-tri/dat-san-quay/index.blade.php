@@ -80,7 +80,7 @@
                     <label for="kieu_giu_cho" class="block text-xs font-semibold text-gray-600 mb-1">Giữ chỗ</label>
                     <select id="kieu_giu_cho" name="kieu_giu_cho" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
                         <option value="{{ \App\Services\DatSan\DatSanService::GIU_CHO_15_PHUT }}" @selected(old('kieu_giu_cho') === \App\Services\DatSan\DatSanService::GIU_CHO_15_PHUT)>Khách đang ở quầy (giữ 15 phút)</option>
-                        <option value="{{ \App\Services\DatSan\DatSanService::GIU_CHO_DEN_GIO_CHOI }}" @selected(old('kieu_giu_cho') === \App\Services\DatSan\DatSanService::GIU_CHO_DEN_GIO_CHOI)>Khách đặt trước, trả sau (giữ đến giờ chơi)</option>
+                        <option value="{{ \App\Services\DatSan\DatSanService::GIU_CHO_DEN_GIO_CHOI }}" @selected(old('kieu_giu_cho') === \App\Services\DatSan\DatSanService::GIU_CHO_DEN_GIO_CHOI)>Khách đặt trước, trả sau (giữ đến giờ chơi + {{ \App\Services\DatSan\DatSanService::SO_PHUT_AN_HAN_SAU_GIO_CHOI }} phút)</option>
                     </select>
                 </div>
                 <div>

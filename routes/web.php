@@ -191,6 +191,7 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
             Route::post('/{don}/ghi-nhan-tien-sau-huy', [DonDatSanController::class, 'ghiNhanTienSauHuy'])->whereNumber('don')->name('ghi-nhan-tien-sau-huy');
         });
         Route::post('/{don}/huy', [DonDatSanController::class, 'huy'])->whereNumber('don')->middleware('quyen:don.huy')->name('huy');
+        Route::post('/{don}/khach-khong-den', [DonDatSanController::class, 'khachKhongDen'])->whereNumber('don')->middleware('quyen:don.huy')->name('khach-khong-den');
         Route::post('/{don}/hoan-tien', [DonDatSanController::class, 'hoanTien'])->whereNumber('don')->middleware('quyen:don.hoan_tien')->name('hoan-tien');
     });
 

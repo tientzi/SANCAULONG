@@ -99,7 +99,7 @@ class LichCoDinhService
 
         $hanGiuCho = $kieuGiuCho === DatSanService::GIU_CHO_15_PHUT || $ngays === []
             ? now()->addMinutes(DatSanService::SO_PHUT_GIU_CHO)
-            : Carbon::parse($ngays[0].' '.$lich->gio_bat_dau);
+            : Carbon::parse($ngays[0].' '.$lich->gio_bat_dau)->addMinutes(DatSanService::SO_PHUT_AN_HAN_SAU_GIO_CHOI);
 
         try {
             $ketQua = $this->taoDonThang($lich, $san, $khach, $ky, $ngays, $hanGiuCho, $nhanVien, $maCodeKhuyenMai);

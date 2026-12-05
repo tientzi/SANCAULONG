@@ -9,6 +9,7 @@ use App\Services\XuatFileService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -40,7 +41,7 @@ class BaoCaoDoanhThuController extends Controller
         };
     }
 
-    /** @return array{0: array<string, mixed>, 1: \Illuminate\Support\Collection, 2: int, 3: Carbon, 4: Carbon, 5: string} */
+    /** @return array{0: array<string, mixed>, 1: Collection, 2: int, 3: Carbon, 4: Carbon, 5: string} */
     private function chuanBiDuLieu(Request $request, DoanhThuService $doanhThu): array
     {
         /** @var NguoiDung $user */
@@ -77,6 +78,7 @@ class BaoCaoDoanhThuController extends Controller
             'theoPhuongThuc' => $doanhThu->doanhThuTheoPhuongThuc($tu, $den, $phamVi),
             'theoNgay' => $doanhThu->doanhThuTheoNgay($tu, $den, $phamVi),
             'daHoan' => $doanhThu->tongDaHoan($tu, $den, $phamVi),
+            'tienGiuCoc' => $doanhThu->tongTienGiuCoc($tu, $den, $phamVi),
             'phiThanhVien' => $doanhThu->tongPhiThanhVien($tu, $den, $phamVi),
             'doanhThuPos' => $doanhThu->tongDoanhThuPos($tu, $den, $phamVi),
             'phaiHoan' => $doanhThu->tongPhaiHoan($phamVi),

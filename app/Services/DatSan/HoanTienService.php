@@ -68,7 +68,7 @@ class HoanTienService
             }
 
             $maCoSo = $don->coSo()?->ma_co_so;
-            $ca = $maCoSo ? app(CaThuNganService::class)->caDangMo($nguoiThucHien, (int) $maCoSo) : null;
+            $ca = $maCoSo ? app(CaThuNganService::class)->caChoGiaoDich($nguoiThucHien, (int) $maCoSo, $phuongThuc) : null;
 
             $hoanTien = HoanTien::create([
                 'ma_don_dat' => $don->ma_don_dat,

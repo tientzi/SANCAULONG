@@ -640,6 +640,9 @@ CREATE TABLE don_dat_san (
     tien_hang DECIMAL(12,2) NOT NULL DEFAULT 0,
     kieu_thanh_toan_dich_vu ENUM('TINH_SAU','GOM_VOI_COC') NOT NULL DEFAULT 'TINH_SAU',
     tong_thanh_toan DECIMAL(12,2) NOT NULL DEFAULT 0,
+    -- Tiền cọc sân giữ lại khi khách hủy sau khi đã cọc / khách không đến (không hoàn, tính doanh thu).
+    tien_giu_lai DECIMAL(12,2) NOT NULL DEFAULT 0,
+    thoi_gian_giu_lai DATETIME NULL,
 
     trang_thai ENUM(
         'GIU_CHO',

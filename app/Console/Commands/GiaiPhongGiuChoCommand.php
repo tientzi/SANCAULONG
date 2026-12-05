@@ -6,6 +6,7 @@ use App\Services\ChamSoc\NhacLichService;
 use App\Services\DatSan\KhuyenMaiService;
 use App\Services\DatSan\LichCoDinhService;
 use App\Services\DatSan\ThanhVienService;
+use App\Services\Kho\PosService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -47,6 +48,9 @@ class GiaiPhongGiuChoCommand extends Command
         foreach ($maKhuyenMais as $maKhuyenMai) {
             $khuyenMaiService->dongBoLuotDung((int) $maKhuyenMai);
         }
+
+        // Hàng POS gộp vào các đơn vừa hết hạn / đã hủy được nhập trả kho.
+        app(PosService::class)->traKhoHangGopCuaDonDaKetThuc();
 
         // Gói thành viên quá hạn => HET_HAN (giá thành viên vốn đã chỉ áp trong tu_ngay..den_ngay)
         $soGoi = $thanhVienService->chuyenHetHan();

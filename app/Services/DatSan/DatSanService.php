@@ -41,6 +41,9 @@ class DatSanService
 
     public const SO_PHUT_GIU_CHO = 15;
 
+    /** Đơn "giữ đến giờ chơi": còn hạn thêm bao nhiêu phút sau giờ bắt đầu để khách đến trễ vẫn thu tiền được (đã chốt). */
+    public const SO_PHUT_AN_HAN_SAU_GIO_CHOI = 15;
+
     public const SO_NGAY_DAT_TRUOC_TOI_DA = 30;
 
     /** Trạng thái chi tiết đang chiếm sân. */
@@ -82,7 +85,7 @@ class DatSanService
 
         $loaiKhach = $this->xacDinhLoaiKhach($khachHang, $doanDat, $coSo);
         $hanGiuCho = $kieuGiuCho === self::GIU_CHO_DEN_GIO_CHOI
-            ? $this->gioBatDauSomNhat($doanDat)
+            ? $this->gioBatDauSomNhat($doanDat)->addMinutes(self::SO_PHUT_AN_HAN_SAU_GIO_CHOI)
             : now()->addMinutes(self::SO_PHUT_GIU_CHO);
 
         // ---------- 2. Tạo sẵn các dòng ổ khóa (tự commit ngay, ngoài transaction) ----------

@@ -40,16 +40,18 @@ class XacNhanThanhToanService
      */
     public static function tienCocToiThieu(DonDatSan $don): float
     {
-        $cocSan = (float) ceil($don->tienSanSauGiam() * self::TY_LE_COC_TOI_THIEU);
+        // Voucher giảm DỊCH VỤ được lưu chung cột tien_giam nhưng không làm giảm tiền sân:
+        // cọc tính trên tiền sân gốc, phần giảm trừ vào tiền dịch vụ.
+        $giamDichVu = $don->laGiamDichVu();
+        $tienSanTinhCoc = $don->tienSanPhaiTra();
+        $cocSan = (float) ceil($tienSanTinhCoc * self::TY_LE_COC_TOI_THIEU);
 
         if ($don->kieu_thanh_toan_dich_vu === DonDatSan::KIEU_TT_DICH_VU_GOM_VOI_COC) {
-            return (float) min(
-                round($cocSan + (float) $don->tien_dich_vu, 2),
-                round((float) $don->tong_thanh_toan, 2)
-            );
+            $dichVuSauGiam = $giamDichVu ? max((float) $don->tien_dich_vu - (float) $don->tien_giam, 0) : (float) $don->tien_dich_vu;
+            $cocSan = round($cocSan + $dichVuSauGiam, 2);
         }
 
-        return $cocSan;
+        return (float) min($cocSan, round((float) $don->tong_thanh_toan, 2));
     }
 
     /**
@@ -213,7 +215,7 @@ class XacNhanThanhToanService
     private function taoThanhToan(DonDatSan $don, NguoiDung $nguoi, float $soTien, string $phuongThuc, ?string $maGiaoDich): ThanhToan
     {
         $maCoSo = $don->coSo()?->ma_co_so;
-        $ca = $maCoSo ? app(CaThuNganService::class)->caDangMo($nguoi, (int) $maCoSo) : null;
+        $ca = $maCoSo ? app(CaThuNganService::class)->caChoGiaoDich($nguoi, (int) $maCoSo, $phuongThuc) : null;
 
         return ThanhToan::create([
             'ma_don_dat' => $don->ma_don_dat,

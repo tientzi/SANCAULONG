@@ -2,6 +2,7 @@
 
 namespace App\Services\DatSan;
 
+use App\Services\Kho\PosService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -58,6 +59,8 @@ class GiaiPhongGiuChoService
         foreach ($maKhuyenMais as $maKm) {
             $this->khuyenMaiService->dongBoLuotDung((int) $maKm);
         }
+
+        app(PosService::class)->traKhoHangGopCuaDonDaKetThuc($maDons);
 
         return count($maDons);
     }

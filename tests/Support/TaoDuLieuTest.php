@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use App\Models\CaThuNgan;
 use App\Models\CoSoSan;
 use App\Models\GoiThanhVien;
 use App\Models\KhuyenMai;
@@ -147,6 +148,21 @@ trait TaoDuLieuTest
             'gio_bat_dau' => $gioBatDau,
             'gio_ket_thuc' => $gioKetThuc,
             'trang_thai' => $trangThai,
+        ]);
+    }
+
+    /**
+     * Mở ca tiền mặt cho nhân viên tại cơ sở (thu / chi tiền mặt bắt buộc phải có ca đang mở).
+     * Ca được dọn cùng cơ sở trong donDepDuLieuDaTao().
+     */
+    protected function moCa(NguoiDung $nhanVien, CoSoSan $coSo, float $tienDauCa = 0): CaThuNgan
+    {
+        return CaThuNgan::create([
+            'ma_co_so' => $coSo->ma_co_so,
+            'ma_nhan_vien' => $nhanVien->ma_nguoi_dung,
+            'mo_luc' => now(),
+            'tien_dau_ca' => $tienDauCa,
+            'trang_thai' => CaThuNgan::DANG_MO,
         ]);
     }
 

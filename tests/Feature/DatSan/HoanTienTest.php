@@ -54,6 +54,8 @@ class HoanTienTest extends TestCase
 
         $this->coSo = $this->taoCoSo($this->taoNguoiDung(VaiTro::OWNER));
         $this->staff = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $this->coSo->ma_co_so]);
+        $this->moCa($this->staff, $this->coSo);
+        $this->moCa(NguoiDung::find($this->coSo->ma_chu_san), $this->coSo);
         $this->khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
         $this->san = $this->taoSan($this->coSo);
         $this->taoBangGiaDayDu($this->san);

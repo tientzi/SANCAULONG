@@ -132,6 +132,7 @@ class GiaiDoan2KhoPosCaTest extends TestCase
 
     public function test_pos_gop_don_san_go_hang_va_doi_hang_ngang_cao_gia(): void
     {
+        $this->moCa($this->staff, $this->coSo);
         $kho = app(KhoService::class);
         $pos = app(PosService::class);
         $kho->nhapKho($this->coSo, $this->ncc, [['ma_san_pham' => $this->nuoc->ma_san_pham, 'so_luong' => 20, 'don_gia_nhap' => 7000]], 'CHUYEN_KHOAN', $this->staff);

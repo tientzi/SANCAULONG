@@ -2,6 +2,7 @@
 
 namespace App\Services\Kho;
 
+use App\Exceptions\DatSan\ChuaMoCaException;
 use App\Exceptions\DatSan\DuLieuDatSanKhongHopLeException;
 use App\Exceptions\DatSan\KhongCoQuyenDatSanException;
 use App\Models\BienDongKho;
@@ -53,7 +54,7 @@ class PosService
 
         $cacMuc = $this->chuanHoaGioHang($soLuongTheoSanPham);
         $ca = $phuongThuc === XacNhanThanhToanService::TIEN_MAT
-            ? $this->caThuNganService->caDangMo($nhanVien, (int) $coSo->ma_co_so)
+            ? $this->caThuNganService->caChoGiaoDich($nhanVien, (int) $coSo->ma_co_so, $phuongThuc)
             : null;
 
         $donBan = DB::transaction(function () use ($coSo, $cacMuc, $phuongThuc, $nhanVien, $khachHang, $ca, $maGiaoDich, $ghiChu) {
@@ -219,6 +220,71 @@ class PosService
     }
 
     /**
+     * Đơn sân đã HỦY / HẾT HẠN mà còn hàng POS gộp chưa chốt (CHO_CHOT_SAN): nhập trả kho các dòng
+     * chưa gỡ và hủy đơn bán. Gọi sau khi hủy đơn / giải phóng giữ chỗ; tự tìm mọi đơn còn sót nên an toàn khi gọi lặp.
+     *
+     * @param  array<int, int>|null  $maDonDats  giới hạn trong các đơn này (null = quét tất cả)
+     * @return int số đơn bán đã hủy
+     */
+    public function traKhoHangGopCuaDonDaKetThuc(?array $maDonDats = null, ?NguoiDung $nguoi = null): int
+    {
+        $query = DonBanHang::query()
+            ->where('trang_thai', 'CHO_CHOT_SAN')
+            ->whereHas('donDatSan', fn ($q) => $q->whereIn('trang_thai', ['DA_HUY', 'HET_HAN']));
+        if ($maDonDats !== null) {
+            $query->whereIn('ma_don_dat', $maDonDats);
+        }
+
+        $soDon = 0;
+        foreach ($query->pluck('ma_don_ban') as $maDonBan) {
+            DB::transaction(function () use ($maDonBan, $nguoi, &$soDon) {
+                /** @var DonBanHang|null $donBan */
+                $donBan = DonBanHang::query()->whereKey($maDonBan)->lockForUpdate()->first();
+                if (! $donBan || $donBan->trang_thai !== 'CHO_CHOT_SAN') {
+                    return;
+                }
+
+                foreach (ChiTietBanHang::where('ma_don_ban', $maDonBan)->where('da_go', false)->lockForUpdate()->get() as $ct) {
+                    /** @var SanPham $sp */
+                    $sp = SanPham::query()->whereKey($ct->ma_san_pham)->lockForUpdate()->firstOrFail();
+                    $tonTruoc = (int) $sp->ton_kho;
+                    $tonSau = $tonTruoc + (int) $ct->so_luong;
+                    $sp->update(['ton_kho' => $tonSau]);
+                    $ct->update(['da_go' => true]);
+
+                    BienDongKho::create([
+                        'ma_co_so' => $donBan->ma_co_so,
+                        'ma_san_pham' => $sp->ma_san_pham,
+                        'loai' => 'GO_HANG',
+                        'so_luong_thay_doi' => (int) $ct->so_luong,
+                        'ton_truoc' => $tonTruoc,
+                        'ton_sau' => $tonSau,
+                        'tham_chieu_loai' => 'don_dat_san',
+                        'tham_chieu_id' => $donBan->ma_don_dat,
+                        'ghi_chu' => 'Trả kho do đơn sân bị hủy / hết hạn ('.$donBan->ma_don_code.')',
+                        'ma_nguoi_thuc_hien' => $nguoi?->ma_nguoi_dung,
+                    ]);
+                }
+
+                $donBan->update(['trang_thai' => 'DA_HUY']);
+
+                app(NhatKyService::class)->ghi(
+                    hanhDong: NhatKyKiemToan::POS_GO_HANG,
+                    doiTuongLoai: 'don_dat_san',
+                    doiTuongId: (int) $donBan->ma_don_dat,
+                    moTa: sprintf('Đơn sân đã hủy / hết hạn: trả kho toàn bộ hàng gộp của đơn %s.', $donBan->ma_don_code),
+                    nguoiThucHien: $nguoi,
+                    maCoSo: (int) $donBan->ma_co_so,
+                    duLieuCu: ['ma_don_ban' => $donBan->ma_don_ban, 'tong_tien' => (float) $donBan->tong_tien],
+                );
+                $soDon++;
+            });
+        }
+
+        return $soDon;
+    }
+
+    /**
      * Đổi hàng ngang hoặc cao giá cho đơn POS bán lẻ (chỉ thu phần chênh lệch, không hoàn tiền nếu rẻ hơn).
      *
      * @return array{donBan: DonBanHang, chenhLech: float}
@@ -337,6 +403,9 @@ class PosService
             ]);
 
             $chenhLech = round($tienMoi - $tienCu, 2);
+            if ($chenhLech > 0 && $phuongThuc === XacNhanThanhToanService::TIEN_MAT && $ca === null) {
+                throw new ChuaMoCaException('Bạn chưa mở ca tiền mặt tại cơ sở này. Hãy mở ca trước khi thu tiền chênh lệch bằng tiền mặt, hoặc chọn chuyển khoản.');
+            }
             $tongMoi = round((float) ChiTietBanHang::where('ma_don_ban', $donBan->ma_don_ban)->where('da_go', false)->sum('thanh_tien'), 2);
             $donBan->update(['tong_tien' => $tongMoi]);
 
