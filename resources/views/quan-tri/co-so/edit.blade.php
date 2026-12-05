@@ -173,38 +173,69 @@
                 </label>
             </div>
 
-            <!-- Giờ mở cửa (Cắt giây: format H:i) -->
+            @php
+                $gioMoChon = old('gio_mo_cua', substr((string) $coSo->gio_mo_cua, 0, 5));
+                $gioDongChon = old('gio_dong_cua', substr((string) $coSo->gio_dong_cua, 0, 5));
+                $cacGioMo = [];
+                for ($p = 0; $p <= 23 * 60 + 30; $p += 30) {
+                    $cacGioMo[] = sprintf('%02d:%02d', intdiv($p, 60), $p % 60);
+                }
+                if ($gioMoChon && ! in_array($gioMoChon, $cacGioMo, true)) {
+                    $cacGioMo[] = $gioMoChon;
+                    sort($cacGioMo);
+                }
+                $cacGioDong = [];
+                for ($p = 30; $p <= 24 * 60; $p += 30) {
+                    $cacGioDong[] = sprintf('%02d:%02d', intdiv($p, 60), $p % 60);
+                }
+                if ($gioDongChon && ! in_array($gioDongChon, $cacGioDong, true)) {
+                    $cacGioDong[] = $gioDongChon;
+                    sort($cacGioDong);
+                }
+                $nhanGio24h = fn (string $g): string => match ($g) {
+                    '00:00' => '00:00 (0h sáng)',
+                    '12:00' => '12:00 (12h trưa)',
+                    '24:00' => '24:00 (12h đêm)',
+                    default => $g,
+                };
+            @endphp
+
+            <!-- Giờ mở cửa (định dạng 24h) -->
             <div>
                 <label for="gio_mo_cua" class="block text-sm font-semibold text-gray-700 mb-1">
-                    Giờ mở cửa <span class="text-red-500">*</span>
+                    Giờ mở cửa (24h) <span class="text-red-500">*</span>
                 </label>
-                <input
-                    type="time"
+                <select
                     name="gio_mo_cua"
                     id="gio_mo_cua"
-                    value="{{ old('gio_mo_cua', substr($coSo->gio_mo_cua, 0, 5)) }}"
                     required
-                    class="w-full px-3.5 py-2.5 border @error('gio_mo_cua') border-red-300 ring-1 ring-red-300 @else border-gray-300 @enderror rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    class="w-full px-3.5 py-2.5 border @error('gio_mo_cua') border-red-300 ring-1 ring-red-300 @else border-gray-300 @enderror rounded-lg text-sm font-mono bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 >
+                    @foreach ($cacGioMo as $g)
+                        <option value="{{ $g }}" @selected($gioMoChon === $g)>{{ $nhanGio24h($g) }}</option>
+                    @endforeach
+                </select>
                 @error('gio_mo_cua')
                     <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
                 @enderror
             </div>
 
-            <!-- Giờ đóng cửa (Cắt giây: format H:i) -->
+            <!-- Giờ đóng cửa (định dạng 24h, hỗ trợ đến 24:00 đêm) -->
             <div>
                 <label for="gio_dong_cua" class="block text-sm font-semibold text-gray-700 mb-1">
-                    Giờ đóng cửa <span class="text-red-500">*</span>
+                    Giờ đóng cửa (24h) <span class="text-red-500">*</span>
                 </label>
-                <input
-                    type="time"
+                <select
                     name="gio_dong_cua"
                     id="gio_dong_cua"
-                    value="{{ old('gio_dong_cua', substr($coSo->gio_dong_cua, 0, 5)) }}"
                     required
-                    class="w-full px-3.5 py-2.5 border @error('gio_dong_cua') border-red-300 ring-1 ring-red-300 @else border-gray-300 @enderror rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                    class="w-full px-3.5 py-2.5 border @error('gio_dong_cua') border-red-300 ring-1 ring-red-300 @else border-gray-300 @enderror rounded-lg text-sm font-mono bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 >
-                <p class="text-xs text-gray-500 mt-1">Giờ đóng cửa phải sau giờ mở cửa.</p>
+                    @foreach ($cacGioDong as $g)
+                        <option value="{{ $g }}" @selected($gioDongChon === $g)>{{ $nhanGio24h($g) }}</option>
+                    @endforeach
+                </select>
+                <p class="text-xs text-gray-500 mt-1">Dùng giờ 24h (chọn 24:00 nếu mở đến 12 giờ đêm).</p>
                 @error('gio_dong_cua')
                     <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
                 @enderror

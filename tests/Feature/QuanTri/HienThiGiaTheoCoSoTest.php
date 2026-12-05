@@ -3,6 +3,8 @@
 namespace Tests\Feature\QuanTri;
 
 use App\Models\VaiTro;
+use App\Services\DatSan\DatSanService;
+use App\Services\DatSan\KhungGioDat;
 use App\Services\DongGiaCoSoService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Support\TaoDuLieuTest;
@@ -76,5 +78,50 @@ class HienThiGiaTheoCoSoTest extends TestCase
             ->assertOk()
             ->assertSee('id="lcd_badge_giam" class="text-purple-700">20%</strong>', false)
             ->assertSee('value="20"', false);
+    }
+
+    public function test_co_so_mo_den_24_gio_dem_dong_bo_bang_gia_va_dat_san_duoc_den_24_00(): void
+    {
+        $owner = $this->taoNguoiDung(VaiTro::OWNER);
+        $khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
+        $coSo = $this->taoCoSo($owner, [
+            'ten_co_so' => 'Sân Đêm 24h',
+            'gio_mo_cua' => '05:00:00',
+            'gio_dong_cua' => '22:00:00',
+        ]);
+        $san = $this->taoSan($coSo);
+        app(DongGiaCoSoService::class)->apDungDongGia($coSo, '16:00', 59000, 80000);
+
+        $this->actingAs($owner)
+            ->put(route('quan-tri.co-so.update', $coSo), [
+                'ma_co_so_code' => $coSo->ma_co_so_code,
+                'ten_co_so' => $coSo->ten_co_so,
+                'dia_chi' => $coSo->dia_chi,
+                'phuong_xa' => $coSo->phuong_xa,
+                'tinh_thanh' => $coSo->tinh_thanh,
+                'so_dien_thoai' => $coSo->so_dien_thoai,
+                'gio_mo_cua' => '05:00',
+                'gio_dong_cua' => '24:00',
+                'dang_hoat_dong' => '1',
+            ])
+            ->assertRedirect(route('quan-tri.co-so.index'));
+
+        $coSo->refresh();
+        $this->assertSame('24:00:00', $coSo->gio_dong_cua);
+
+        $ngay = now()->addDays(2)->toDateString();
+        $this->actingAs($khach)
+            ->get(route('dat-san.index', ['ma_co_so' => $coSo->ma_co_so, 'ngay' => $ngay]))
+            ->assertOk()
+            ->assertSee('23:30 - 24:00')
+            ->assertSee('16:00–24:00')
+            ->assertDontSee('Đánh giá từ người chơi');
+
+        // Đặt khung 23:00 - 24:00 thành công và tính đúng giá cao điểm 80.000đ
+        $don = app(DatSanService::class)->taoDonGiuCho(
+            $khach,
+            [new KhungGioDat($san->ma_san, $ngay, '23:00', '24:00')],
+        );
+        $this->assertSame(80000.0, (float) $don->tien_san);
     }
 }

@@ -144,13 +144,29 @@
                     @endforeach
                 </div>
             </fieldset>
+            @php
+                $lcdGioBd = old('gio_bat_dau', '18:00');
+                $lcdGioKt = old('gio_ket_thuc', '20:00');
+                $cacMoc24h = [];
+                for ($p = 0; $p <= 24 * 60; $p += 30) {
+                    $cacMoc24h[] = sprintf('%02d:%02d', intdiv($p, 60), $p % 60);
+                }
+            @endphp
             <div>
-                <label for="gio_bat_dau" class="block text-xs font-semibold text-gray-600 mb-1">Từ giờ</label>
-                <input type="time" id="gio_bat_dau" name="gio_bat_dau" step="1800" required value="{{ old('gio_bat_dau', '18:00') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                <label for="gio_bat_dau" class="block text-xs font-semibold text-gray-600 mb-1">Từ giờ (24h)</label>
+                <select id="gio_bat_dau" name="gio_bat_dau" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono bg-white">
+                    @foreach (array_slice($cacMoc24h, 0, -1) as $g)
+                        <option value="{{ $g }}" @selected($lcdGioBd === $g)>{{ $g }}</option>
+                    @endforeach
+                </select>
             </div>
             <div>
-                <label for="gio_ket_thuc" class="block text-xs font-semibold text-gray-600 mb-1">Đến giờ</label>
-                <input type="time" id="gio_ket_thuc" name="gio_ket_thuc" step="1800" required value="{{ old('gio_ket_thuc', '20:00') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                <label for="gio_ket_thuc" class="block text-xs font-semibold text-gray-600 mb-1">Đến giờ (24h)</label>
+                <select id="gio_ket_thuc" name="gio_ket_thuc" required class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono bg-white">
+                    @foreach (array_slice($cacMoc24h, 1) as $g)
+                        <option value="{{ $g }}" @selected($lcdGioKt === $g)>{{ $g === '24:00' ? '24:00 (12h đêm)' : $g }}</option>
+                    @endforeach
+                </select>
             </div>
             <div>
                 <label for="tu_ngay" class="block text-xs font-semibold text-gray-600 mb-1">Bắt đầu từ ngày</label>

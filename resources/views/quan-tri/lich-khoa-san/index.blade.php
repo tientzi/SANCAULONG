@@ -26,13 +26,31 @@
                 <label for="ngay" class="block text-xs font-semibold text-gray-600 mb-1">Ngày</label>
                 <input type="date" id="ngay" name="ngay" required min="{{ now()->toDateString() }}" value="{{ old('ngay', now()->toDateString()) }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
             </div>
+            @php
+                $lkGioBd = old('gio_bat_dau', '');
+                $lkGioKt = old('gio_ket_thuc', '');
+                $cacMocLk = [];
+                for ($p = 0; $p <= 24 * 60; $p += 30) {
+                    $cacMocLk[] = sprintf('%02d:%02d', intdiv($p, 60), $p % 60);
+                }
+            @endphp
             <div>
                 <label for="gio_bat_dau" class="block text-xs font-semibold text-gray-600 mb-1">Từ giờ (trống = cả ngày)</label>
-                <input type="time" id="gio_bat_dau" name="gio_bat_dau" step="1800" value="{{ old('gio_bat_dau') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                <select id="gio_bat_dau" name="gio_bat_dau" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono bg-white">
+                    <option value="">Cả ngày</option>
+                    @foreach (array_slice($cacMocLk, 0, -1) as $g)
+                        <option value="{{ $g }}" @selected($lkGioBd === $g)>{{ $g }}</option>
+                    @endforeach
+                </select>
             </div>
             <div>
-                <label for="gio_ket_thuc" class="block text-xs font-semibold text-gray-600 mb-1">Đến giờ</label>
-                <input type="time" id="gio_ket_thuc" name="gio_ket_thuc" step="1800" value="{{ old('gio_ket_thuc') }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                <label for="gio_ket_thuc" class="block text-xs font-semibold text-gray-600 mb-1">Đến giờ (24h)</label>
+                <select id="gio_ket_thuc" name="gio_ket_thuc" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono bg-white">
+                    <option value="">Cả ngày</option>
+                    @foreach (array_slice($cacMocLk, 1) as $g)
+                        <option value="{{ $g }}" @selected($lkGioKt === $g)>{{ $g === '24:00' ? '24:00 (12h đêm)' : $g }}</option>
+                    @endforeach
+                </select>
             </div>
             <div class="md:col-span-2 xl:col-span-5">
                 <label for="ly_do" class="block text-xs font-semibold text-gray-600 mb-1">Lý do</label>

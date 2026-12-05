@@ -115,7 +115,7 @@ class CoSoSanController extends Controller
                 ]);
 
         $danhSachMocChung = [];
-        for ($p = 6 * 60; $p <= 21 * 60; $p += 30) {
+        for ($p = 6 * 60; $p <= 23 * 60; $p += 30) {
             $danhSachMocChung[] = sprintf('%02d:%02d', intdiv($p, 60), $p % 60);
         }
 
@@ -433,7 +433,7 @@ class CoSoSanController extends Controller
     /**
      * Cập nhật thông tin cơ sở sân.
      */
-    public function update(UpdateCoSoSanRequest $request, CoSoSan $coSo, KiemTraDonSapToiService $kiemTraDon): RedirectResponse
+    public function update(UpdateCoSoSanRequest $request, CoSoSan $coSo, KiemTraDonSapToiService $kiemTraDon, DongGiaCoSoService $dongGiaService): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
@@ -461,7 +461,31 @@ class CoSoSanController extends Controller
             }
         }
 
+        $gioMoCu = substr((string) $coSo->gio_mo_cua, 0, 5);
+        $gioDongCu = substr((string) $coSo->gio_dong_cua, 0, 5);
+        $giaHienTai = $dongGiaService->layDongGiaHienTai($coSo);
+
         $coSo->update($validated);
+        $coSo->refresh();
+
+        $gioMoMoi = substr((string) $coSo->gio_mo_cua, 0, 5);
+        $gioDongMoi = substr((string) $coSo->gio_dong_cua, 0, 5);
+
+        // Khi đổi giờ mở/đóng cửa, tự đồng bộ lại khung bảng giá 2 mức để phủ kín giờ mới
+        if (($gioMoCu !== $gioMoMoi || $gioDongCu !== $gioDongMoi) && $giaHienTai['da_cau_hinh']) {
+            $mocHopLe = $dongGiaService->danhSachMocCaoDiem($coSo);
+            if (! empty($mocHopLe)) {
+                $mocMoi = in_array($giaHienTai['gio_bat_dau_cao_diem'], $mocHopLe, true)
+                    ? $giaHienTai['gio_bat_dau_cao_diem']
+                    : $mocHopLe[(int) floor(count($mocHopLe) / 2)];
+                $dongGiaService->apDungDongGia(
+                    $coSo,
+                    $mocMoi,
+                    (int) $giaHienTai['gia_gio_thuong'],
+                    (int) $giaHienTai['gia_gio_cao_diem'],
+                );
+            }
+        }
 
         return redirect()
             ->route('quan-tri.co-so.index')

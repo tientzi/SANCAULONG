@@ -33,8 +33,26 @@ class LichKhoaSanRequest extends FormRequest
         return [
             'ma_san' => ['required', 'integer', 'exists:san,ma_san'],
             'ngay' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
-            'gio_bat_dau' => ['nullable', 'required_with:gio_ket_thuc', 'regex:/^\d{2}:(00|30)$/'],
-            'gio_ket_thuc' => ['nullable', 'required_with:gio_bat_dau', 'regex:/^\d{2}:(00|30)$/', 'after:gio_bat_dau'],
+            'gio_bat_dau' => ['nullable', 'required_with:gio_ket_thuc', 'regex:/^([01]\d|2[0-3]):(00|30)$/'],
+            'gio_ket_thuc' => [
+                'nullable',
+                'required_with:gio_bat_dau',
+                'regex:/^(([01]\d|2[0-3]):(00|30)|24:00)$/',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if ($value === null || $value === '') {
+                        return;
+                    }
+                    $bd = (string) $this->input('gio_bat_dau', '');
+                    if (! preg_match('/^\d{2}:\d{2}$/', $bd)) {
+                        return;
+                    }
+                    [$hBd, $mBd] = array_map('intval', explode(':', $bd));
+                    [$hKt, $mKt] = array_map('intval', explode(':', (string) $value));
+                    if ($hKt * 60 + $mKt <= $hBd * 60 + $mBd) {
+                        $fail('Giờ kết thúc phải sau giờ bắt đầu.');
+                    }
+                },
+            ],
             'ly_do' => ['required', 'string', 'max:500'],
         ];
     }

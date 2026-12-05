@@ -70,8 +70,22 @@ class UpdateCoSoSanRequest extends FormRequest
             'phuong_xa' => ['nullable', 'string', 'max:150'],
             'tinh_thanh' => ['required', 'string', 'max:150'],
             'so_dien_thoai' => ['nullable', 'string', 'max:20', 'regex:/^0\d{9,10}$/'],
-            'gio_mo_cua' => ['required', 'date_format:H:i'],
-            'gio_dong_cua' => ['required', 'date_format:H:i', 'after:gio_mo_cua'],
+            'gio_mo_cua' => ['required', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'],
+            'gio_dong_cua' => [
+                'required',
+                'regex:/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $mo = (string) $this->input('gio_mo_cua', '');
+                    if (! preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $mo)) {
+                        return;
+                    }
+                    [$hMo, $mMo] = array_map('intval', explode(':', $mo));
+                    [$hDong, $mDong] = array_map('intval', explode(':', (string) $value));
+                    if ($hDong * 60 + $mDong <= $hMo * 60 + $mMo) {
+                        $fail('Giờ đóng cửa phải sau giờ mở cửa.');
+                    }
+                },
+            ],
             'mo_ta' => ['nullable', 'string'],
             'dang_hoat_dong' => ['nullable', 'boolean'],
         ];
@@ -127,8 +141,8 @@ class UpdateCoSoSanRequest extends FormRequest
         return [
             'required' => ':Attribute không được để trống.',
             'max' => ':Attribute không được vượt quá :max ký tự.',
-            'date_format' => ':Attribute phải đúng định dạng Giờ:Phút (vd: 06:00).',
-            'gio_dong_cua.after' => 'Giờ đóng cửa phải sau giờ mở cửa.',
+            'gio_mo_cua.regex' => 'Giờ mở cửa phải đúng định dạng 24 giờ (vd: 05:00).',
+            'gio_dong_cua.regex' => 'Giờ đóng cửa phải đúng định dạng 24 giờ từ 00:30 đến 24:00.',
             'ma_co_so_code.regex' => 'Mã cơ sở chỉ được chứa chữ cái, số, dấu gạch ngang (-) hoặc gạch dưới (_).',
             'ma_co_so_code.unique' => 'Mã cơ sở này đã được sử dụng.',
             'so_dien_thoai.regex' => 'Số điện thoại phải bắt đầu bằng số 0 và có 10-11 chữ số.',
