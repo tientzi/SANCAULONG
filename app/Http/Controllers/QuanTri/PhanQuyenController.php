@@ -3,10 +3,8 @@
 namespace App\Http\Controllers\QuanTri;
 
 use App\Http\Controllers\Controller;
-use App\Models\NhatKyKiemToan;
 use App\Models\Quyen;
 use App\Models\VaiTro;
-use App\Services\NhatKyService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -29,7 +27,7 @@ class PhanQuyenController extends Controller
         return view('quan-tri.phan-quyen.index', compact('vaiTros', 'nhomQuyen'));
     }
 
-    public function capNhat(Request $request, NhatKyService $nhatKy): RedirectResponse
+    public function capNhat(Request $request): RedirectResponse
     {
         $duLieu = $request->validate([
             'quyen' => ['nullable', 'array'],
@@ -44,15 +42,6 @@ class PhanQuyenController extends Controller
             $quyenMoi = array_map('intval', $maTran[$vt->ma_vai_tro] ?? []);
             $vt->quyens()->sync($quyenMoi);
         }
-
-        $nhatKy->ghi(
-            hanhDong: NhatKyKiemToan::PHAN_QUYEN_CAP_NHAT,
-            doiTuongLoai: 'vai_tro_quyen',
-            doiTuongId: null,
-            moTa: 'Cập nhật ma trận phân quyền cho các vai trò quản trị (OWNER / STAFF / CASHIER).',
-            nguoiThucHien: $request->user(),
-            duLieuMoi: $maTran,
-        );
 
         return redirect()->route('quan-tri.phan-quyen.index')->with('thanh_cong', 'Đã cập nhật ma trận phân quyền thành công.');
     }

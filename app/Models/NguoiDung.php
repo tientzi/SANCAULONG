@@ -42,7 +42,6 @@ class NguoiDung extends Authenticatable
         'ho_ten',
         'so_dien_thoai',
         'email',
-        'google_uid',
         'mat_khau_hash',
         'anh_dai_dien',
         'trang_thai',

@@ -6,10 +6,7 @@ use App\Exceptions\DatSan\HuyDonKhongHopLeException;
 use App\Models\ChiTietDatSan;
 use App\Models\DonDatSan;
 use App\Models\NguoiDung;
-use App\Models\NhatKyKiemToan;
 use App\Services\ChamSoc\TichDiemService;
-use App\Services\Kho\PosService;
-use App\Services\NhatKyService;
 use App\Services\ThongBaoService;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
@@ -59,8 +56,6 @@ class HuyDonService
 
         $this->kiemTraQuyenHuy($don, $nguoiHuy);
         $giuCoc = $giuCoc || ! $nguoiHuy->isQuanTri();
-        $trangThaiCu = $don->trang_thai;
-        $maCoSo = $don->coSo()?->ma_co_so;
         $tienGiuLai = $giuCoc ? self::tienCocSeMat($don) : 0.0;
 
         try {
@@ -84,26 +79,12 @@ class HuyDonService
             $this->khuyenMaiService->dongBoLuotDung((int) $don->ma_khuyen_mai);
         }
 
-        // Hàng POS đã gộp vào đơn (chưa chốt) được nhập trả kho.
-        app(PosService::class)->traKhoHangGopCuaDonDaKetThuc([(int) $don->ma_don_dat], $nguoiHuy);
-
         // Hủy đơn tháng của lịch cố định => cập nhật trạng thái lịch.
         if ($don->ma_lich_co_dinh && $don->lichCoDinh) {
             app(LichCoDinhService::class)->dongBoTrangThai($don->lichCoDinh);
         }
 
         $ghiChuCoc = $tienGiuLai > 0 ? sprintf(' Sân giữ lại tiền cọc %s đ.', number_format($tienGiuLai, 0, ',', '.')) : '';
-        app(NhatKyService::class)->ghi(
-            hanhDong: NhatKyKiemToan::DON_HUY,
-            doiTuongLoai: 'don_dat_san',
-            doiTuongId: (int) $don->ma_don_dat,
-            moTa: sprintf('Hủy đơn %s. Lý do: %s.%s', $don->ma_don_code, $lyDo, $ghiChuCoc),
-            nguoiThucHien: $nguoiHuy,
-            maCoSo: $maCoSo,
-            duLieuCu: ['trang_thai' => $trangThaiCu],
-            duLieuMoi: ['trang_thai' => 'DA_HUY', 'ly_do_huy' => $lyDo, 'tien_giu_lai' => $tienGiuLai],
-        );
-
         $donMoi = $don->fresh('khachHang');
         if ($nguoiHuy->isQuanTri()) {
             app(ThongBaoService::class)->gui(
@@ -164,21 +145,9 @@ class HuyDonService
             throw new HuyDonKhongHopLeException('Khách còn nợ '.number_format($conLai, 0, ',', '.').' đ cho các buổi đã đặt, hãy thu đủ trước khi chốt đơn.');
         }
 
-        DB::transaction(function () use ($don, $nhanVien, $coSo) {
+        DB::transaction(function () use ($don) {
             ChiTietDatSan::where('ma_don_dat', $don->ma_don_dat)->where('trang_thai', 'DA_DAT')->update(['trang_thai' => 'HOAN_THANH']);
             $don->update(['trang_thai' => 'HOAN_THANH']);
-            DB::table('don_ban_hang')->where('ma_don_dat', $don->ma_don_dat)->where('trang_thai', 'CHO_CHOT_SAN')->update(['trang_thai' => 'DA_THANH_TOAN']);
-
-            app(NhatKyService::class)->ghi(
-                hanhDong: NhatKyKiemToan::DON_HOAN_THANH,
-                doiTuongLoai: 'don_dat_san',
-                doiTuongId: (int) $don->ma_don_dat,
-                moTa: sprintf('Khách không đến buổi cuối của đơn %s: chốt đơn hoàn thành (buổi bỏ không hoàn tiền).', $don->ma_don_code),
-                nguoiThucHien: $nhanVien,
-                maCoSo: (int) $coSo->ma_co_so,
-                duLieuCu: ['trang_thai' => 'DA_XAC_NHAN'],
-                duLieuMoi: ['trang_thai' => 'HOAN_THANH'],
-            );
         });
 
         $donMoi = $don->fresh();

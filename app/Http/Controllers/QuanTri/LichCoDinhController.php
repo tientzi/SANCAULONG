@@ -8,11 +8,9 @@ use App\Http\Requests\DatSan\LichCoDinhRequest;
 use App\Models\CoSoSan;
 use App\Models\LichDatCoDinh;
 use App\Models\NguoiDung;
-use App\Models\NhatKyKiemToan;
 use App\Models\San;
 use App\Services\DatSan\KhachTaiQuayService;
 use App\Services\DatSan\LichCoDinhService;
-use App\Services\NhatKyService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -46,7 +44,7 @@ class LichCoDinhController extends Controller
     /**
      * Cập nhật phần trăm giảm giá lịch cố định cho toàn bộ cơ sở (hoặc 1 cơ sở).
      */
-    public function capNhatGiamGia(Request $request, NhatKyService $nhatKy): RedirectResponse
+    public function capNhatGiamGia(Request $request): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
@@ -74,15 +72,6 @@ class LichCoDinhController extends Controller
 
         foreach ($dsCoSo as $cs) {
             $cs->update(['phan_tram_giam_co_dinh' => $phanTram]);
-            $nhatKy->ghi(
-                hanhDong: NhatKyKiemToan::BANG_GIA_SUA,
-                doiTuongLoai: 'co_so_san',
-                doiTuongId: (int) $cs->ma_co_so,
-                moTa: "Cập nhật mức giảm lịch cố định của {$cs->ten_co_so} thành {$nhan}%.",
-                nguoiThucHien: $user,
-                maCoSo: (int) $cs->ma_co_so,
-                duLieuMoi: ['phan_tram_giam_co_dinh' => $phanTram],
-            );
         }
 
         return back()

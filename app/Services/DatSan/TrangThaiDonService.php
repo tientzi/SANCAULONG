@@ -7,9 +7,7 @@ use App\Exceptions\DatSan\TrangThaiDonKhongHopLeException;
 use App\Models\ChiTietDatSan;
 use App\Models\DonDatSan;
 use App\Models\NguoiDung;
-use App\Models\NhatKyKiemToan;
 use App\Services\ChamSoc\TichDiemService;
-use App\Services\NhatKyService;
 use App\Services\ThongBaoService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -35,14 +33,14 @@ class TrangThaiDonService
     {
         $this->kiemTraQuyen($don, $nguoi);
 
-        $donSauNhan = DB::transaction(function () use ($don, $nguoi) {
+        $donSauNhan = DB::transaction(function () use ($don) {
             $don = $this->khoaDon($don);
 
             if ($don->trang_thai !== 'DA_XAC_NHAN') {
                 throw new TrangThaiDonKhongHopLeException(
                     $don->trang_thai === 'GIU_CHO'
                         ? 'Đơn chưa đặt cọc (tối thiểu 50%), hãy thu tiền trước khi cho nhận sân.'
-                        : 'Đơn đã được nhận sân hoặc không ở trạng thái chờ check-in.'
+                        : 'Đơn đã được nhận sân hoặc không ở trạng thái chờ nhận sân.'
                 );
             }
 
@@ -57,7 +55,7 @@ class TrangThaiDonService
                 ->filter(fn (ChiTietDatSan $ct) => $this->thoiDiem($ct, 'gio_ket_thuc')->gt(now()))
                 ->values();
             if ($buoiChoNhan->isEmpty()) {
-                throw new TrangThaiDonKhongHopLeException('Buổi chơi hôm nay của đơn đã kết thúc, mã QR Check-in đã hết hiệu lực.');
+                throw new TrangThaiDonKhongHopLeException('Buổi chơi hôm nay của đơn đã kết thúc.');
             }
 
             $batDauSomNhat = $buoiChoNhan->map(fn (ChiTietDatSan $ct) => $this->thoiDiem($ct, 'gio_bat_dau'))->min();
@@ -73,24 +71,13 @@ class TrangThaiDonService
             $don->update(['trang_thai' => 'DA_NHAN_SAN']);
             ChiTietDatSan::whereIn('ma_chi_tiet', $buoiChoNhan->pluck('ma_chi_tiet'))->update(['trang_thai' => 'DA_NHAN_SAN']);
 
-            app(NhatKyService::class)->ghi(
-                hanhDong: NhatKyKiemToan::DON_NHAN_SAN,
-                doiTuongLoai: 'don_dat_san',
-                doiTuongId: (int) $don->ma_don_dat,
-                moTa: sprintf('Xác nhận khách đã nhận sân cho đơn %s.', $don->ma_don_code),
-                nguoiThucHien: $nguoi,
-                maCoSo: $don->coSo()?->ma_co_so,
-                duLieuCu: ['trang_thai' => 'DA_XAC_NHAN'],
-                duLieuMoi: ['trang_thai' => 'DA_NHAN_SAN'],
-            );
-
             return $don->fresh('khachHang');
         });
 
         app(ThongBaoService::class)->gui(
             nguoiNhan: $donSauNhan?->khachHang,
             tieuDe: 'Xác nhận nhận sân đơn '.$don->ma_don_code,
-            noiDung: "Nhân viên đã xác nhận bạn nhận sân cho đơn {$don->ma_don_code}. Mã QR Check-in đã được sử dụng và vô hiệu hóa.",
+            noiDung: "Nhân viên đã xác nhận bạn nhận sân cho đơn {$don->ma_don_code}.",
             loai: 'DON_NHAN_SAN',
             lienKet: route('don-cua-toi.show', $don, false),
         );
@@ -102,13 +89,13 @@ class TrangThaiDonService
      * Kết thúc buổi chơi đang nhận sân.
      *   - Đơn còn buổi chưa chơi (ngày khác / giờ sau): các buổi đang chơi -> HOAN_THANH, đơn quay về
      *     DA_XAC_NHAN để buổi sau check-in tiếp; các buổi còn lại vẫn giữ sân. Chưa bắt buộc thu đủ.
-     *   - Buổi cuối cùng: bắt buộc thu đủ tiền, đơn -> HOAN_THANH, chốt hàng POS gộp, tích điểm.
+     *   - Buổi cuối cùng: bắt buộc thu đủ tiền, đơn -> HOAN_THANH, tích điểm.
      */
     public function hoanThanh(DonDatSan $don, NguoiDung $nguoi): DonDatSan
     {
         $this->kiemTraQuyen($don, $nguoi);
 
-        $ketQua = DB::transaction(function () use ($don, $nguoi) {
+        $ketQua = DB::transaction(function () use ($don) {
             $don = $this->khoaDon($don);
 
             if ($don->trang_thai !== 'DA_NHAN_SAN') {
@@ -124,17 +111,6 @@ class TrangThaiDonService
                 ChiTietDatSan::where('ma_don_dat', $don->ma_don_dat)->where('trang_thai', 'DA_NHAN_SAN')->update(['trang_thai' => 'HOAN_THANH']);
                 $don->update(['trang_thai' => 'DA_XAC_NHAN']);
 
-                app(NhatKyService::class)->ghi(
-                    hanhDong: NhatKyKiemToan::DON_HOAN_THANH,
-                    doiTuongLoai: 'don_dat_san',
-                    doiTuongId: (int) $don->ma_don_dat,
-                    moTa: sprintf('Kết thúc buổi chơi hôm nay của đơn %s (còn %d buổi sau).', $don->ma_don_code, $buoiConLai->count()),
-                    nguoiThucHien: $nguoi,
-                    maCoSo: $don->coSo()?->ma_co_so,
-                    duLieuCu: ['trang_thai' => 'DA_NHAN_SAN'],
-                    duLieuMoi: ['trang_thai' => 'DA_XAC_NHAN', 'so_buoi_con_lai' => $buoiConLai->count()],
-                );
-
                 return ['don' => $don->fresh(), 'hoanThanh' => false];
             }
 
@@ -146,23 +122,6 @@ class TrangThaiDonService
             // Buổi đang chơi và các buổi đã qua mà khách bỏ không đến (vẫn DA_DAT) đều được chốt.
             ChiTietDatSan::where('ma_don_dat', $don->ma_don_dat)->whereIn('trang_thai', ['DA_NHAN_SAN', 'DA_DAT'])->update(['trang_thai' => 'HOAN_THANH']);
             $don->update(['trang_thai' => 'HOAN_THANH']);
-
-            // Hàng POS gộp vào đơn sân đã được thu cùng hóa đơn sân.
-            DB::table('don_ban_hang')
-                ->where('ma_don_dat', $don->ma_don_dat)
-                ->where('trang_thai', 'CHO_CHOT_SAN')
-                ->update(['trang_thai' => 'DA_THANH_TOAN']);
-
-            app(NhatKyService::class)->ghi(
-                hanhDong: NhatKyKiemToan::DON_HOAN_THANH,
-                doiTuongLoai: 'don_dat_san',
-                doiTuongId: (int) $don->ma_don_dat,
-                moTa: sprintf('Hoàn thành đơn %s.', $don->ma_don_code),
-                nguoiThucHien: $nguoi,
-                maCoSo: $don->coSo()?->ma_co_so,
-                duLieuCu: ['trang_thai' => 'DA_NHAN_SAN'],
-                duLieuMoi: ['trang_thai' => 'HOAN_THANH'],
-            );
 
             return ['don' => $don->fresh(), 'hoanThanh' => true];
         });

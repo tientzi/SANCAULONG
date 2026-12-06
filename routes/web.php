@@ -2,29 +2,25 @@
 
 use App\Http\Controllers\Auth\DangKyController;
 use App\Http\Controllers\Auth\DangNhapController;
-use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\QuenMatKhauController;
 use App\Http\Controllers\KhachHang\ChamSocController as KhachChamSocController;
 use App\Http\Controllers\KhachHang\DatSanController as KhachDatSanController;
 use App\Http\Controllers\KhachHang\DonCuaToiController;
 use App\Http\Controllers\KhachHang\LichCoDinhController as KhachLichCoDinhController;
 use App\Http\Controllers\QuanTri\BaoCaoDoanhThuController;
-use App\Http\Controllers\QuanTri\CaThuNganController;
 use App\Http\Controllers\QuanTri\ChamSocController as QuanTriChamSocController;
-use App\Http\Controllers\QuanTri\CheckInQrController;
+use App\Http\Controllers\QuanTri\CoSoSanController;
 use App\Http\Controllers\QuanTri\DashboardController;
 use App\Http\Controllers\QuanTri\DatSanQuayController;
 use App\Http\Controllers\QuanTri\DichVuController;
 use App\Http\Controllers\QuanTri\DonDatSanController;
 use App\Http\Controllers\QuanTri\KhachHangController;
-use App\Http\Controllers\QuanTri\KhoController;
+use App\Http\Controllers\QuanTri\KhuyenMaiController;
 use App\Http\Controllers\QuanTri\LichCoDinhController;
 use App\Http\Controllers\QuanTri\LichKhoaSanController;
 use App\Http\Controllers\QuanTri\NhanVienController;
-use App\Http\Controllers\QuanTri\NhatKyController;
 use App\Http\Controllers\QuanTri\PhanQuyenController;
-use App\Http\Controllers\QuanTri\PosController;
-use App\Http\Controllers\QuanTri\SaoLuuController;
+use App\Http\Controllers\QuanTri\SanController;
 use App\Http\Controllers\TaiKhoanController;
 use App\Http\Controllers\ThongBaoController;
 use App\Http\Controllers\TrangChuController;
@@ -41,10 +37,6 @@ Route::get('/dang-nhap', [DangNhapController::class, 'hienForm'])
 Route::post('/dang-nhap', [DangNhapController::class, 'xuLy'])
     ->middleware('throttle:5,1')
     ->name('dang-nhap.xu-ly');
-
-Route::post('/dang-nhap/google', [GoogleAuthController::class, 'xuLy'])
-    ->middleware(['guest', 'throttle:10,1'])
-    ->name('dang-nhap.google');
 
 Route::get('/dang-ky', [DangKyController::class, 'hienForm'])
     ->middleware('guest')
@@ -65,11 +57,6 @@ Route::middleware('guest')->group(function () {
     Route::get('/dat-lai-mat-khau/{token}', [QuenMatKhauController::class, 'hienFormDatLai'])->name('dat-lai-mat-khau');
     Route::post('/dat-lai-mat-khau', [QuenMatKhauController::class, 'xuLyDatLai'])->middleware('throttle:10,1')->name('dat-lai-mat-khau.xu-ly');
 });
-
-use App\Http\Controllers\QuanTri\BangGiaController;
-use App\Http\Controllers\QuanTri\CoSoSanController;
-use App\Http\Controllers\QuanTri\KhuyenMaiController;
-use App\Http\Controllers\QuanTri\SanController;
 
 // Khu vực Quản trị
 Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(function () {
@@ -114,17 +101,6 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
         });
     });
 
-    // Bảng giá sân lồng theo cơ sở và sân (cấu hình đồng giá 2 mức)
-    Route::prefix('co-so/{coSo}/san/{san}/bang-gia')
-        ->name('bang-gia.')
-        ->whereNumber('coSo')
-        ->whereNumber('san')
-        ->group(function () {
-            Route::middleware('quyen:bang_gia.quan_ly,don.van_hanh')->group(function () {
-                Route::get('/', [BangGiaController::class, 'index'])->name('index');
-            });
-        });
-
     // Quản lý khuyến mãi
     Route::prefix('khuyen-mai')->name('khuyen-mai.')->group(function () {
         Route::middleware('quyen:bang_gia.quan_ly')->group(function () {
@@ -146,11 +122,6 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
         Route::middleware('quyen:don.xem')->group(function () {
             Route::get('/', [DonDatSanController::class, 'index'])->name('index');
             Route::get('/{don}', [DonDatSanController::class, 'show'])->whereNumber('don')->name('show');
-            Route::get('/{don}/hoa-don-pdf', [DonDatSanController::class, 'hoaDonPdf'])->whereNumber('don')->name('hoa-don-pdf');
-        });
-        Route::middleware('quyen:don.doi_lich')->group(function () {
-            Route::get('/{don}/doi-lich/{chiTiet}', [DonDatSanController::class, 'formDoiLich'])->whereNumber(['don', 'chiTiet'])->name('doi-lich.form');
-            Route::post('/{don}/doi-lich/{chiTiet}', [DonDatSanController::class, 'xuLyDoiLich'])->whereNumber(['don', 'chiTiet'])->name('doi-lich.xu-ly');
         });
         Route::middleware('quyen:don.van_hanh')->group(function () {
             Route::post('/{don}/dich-vu', [DonDatSanController::class, 'themDichVu'])->whereNumber('don')->name('dich-vu.them');
@@ -165,13 +136,6 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
         Route::post('/{don}/khach-khong-den', [DonDatSanController::class, 'khachKhongDen'])->whereNumber('don')->middleware('quyen:don.huy')->name('khach-khong-den');
     });
 
-    // QR Check-in nhanh tại quầy
-    Route::prefix('check-in')->name('check-in.')->middleware('quyen:don.van_hanh')->group(function () {
-        Route::get('/', [CheckInQrController::class, 'index'])->name('index');
-        Route::get('/quet/{don}', [CheckInQrController::class, 'quet'])->whereNumber('don')->name('quet');
-        Route::post('/{don}/xac-nhan', [CheckInQrController::class, 'xacNhan'])->whereNumber('don')->name('xac-nhan');
-    });
-
     // Dịch vụ đi kèm sân theo cơ sở
     Route::prefix('dich-vu')->name('dich-vu.')->group(function () {
         Route::get('/', [DichVuController::class, 'index'])->middleware('quyen:dich_vu.quan_ly,don.van_hanh')->name('index');
@@ -183,10 +147,9 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
         });
     });
 
-    // Báo cáo doanh thu & xuất PDF / XLSX / CSV
+    // Báo cáo doanh thu
     Route::middleware('quyen:bao_cao.xem')->prefix('bao-cao-doanh-thu')->name('bao-cao-doanh-thu.')->group(function () {
         Route::get('/', [BaoCaoDoanhThuController::class, 'index'])->name('index');
-        Route::get('/xuat/{dinhDang}', [BaoCaoDoanhThuController::class, 'xuat'])->whereIn('dinhDang', ['pdf', 'xlsx', 'csv'])->name('xuat');
     });
 
     // Đặt sân tại quầy
@@ -218,53 +181,10 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
         });
     });
 
-    // Kho hàng & Nhà cung cấp
-    Route::prefix('kho')->name('kho.')->group(function () {
-        Route::get('/', [KhoController::class, 'index'])->middleware('quyen:kho.xem')->name('index');
-        Route::middleware('quyen:kho.nhap')->group(function () {
-            Route::post('/san-pham', [KhoController::class, 'luuSanPham'])->name('san-pham.luu');
-            Route::put('/san-pham/{sanPham}', [KhoController::class, 'capNhatSanPham'])->whereNumber('sanPham')->name('san-pham.cap-nhat');
-            Route::post('/nha-cung-cap', [KhoController::class, 'luuNhaCungCap'])->name('ncc.luu');
-            Route::put('/nha-cung-cap/{nhaCungCap}', [KhoController::class, 'capNhatNhaCungCap'])->whereNumber('nhaCungCap')->name('ncc.cap-nhat');
-            Route::post('/nhap-kho', [KhoController::class, 'nhapKho'])->name('nhap');
-            Route::post('/san-pham/{sanPham}/dieu-chinh', [KhoController::class, 'dieuChinhTon'])->whereNumber('sanPham')->name('san-pham.dieu-chinh');
-        });
-    });
-
-    // Bán hàng POS & Gộp hóa đơn sân
-    Route::prefix('pos')->name('pos.')->middleware('quyen:pos.ban_hang')->group(function () {
-        Route::get('/', [PosController::class, 'index'])->name('index');
-        Route::post('/ban-le', [PosController::class, 'banLe'])->name('ban-le');
-        Route::post('/gop-don-san', [PosController::class, 'gopDonSan'])->name('gop-don-san');
-        Route::delete('/don-san/{don}/go-hang/{chiTiet}', [PosController::class, 'goHang'])->whereNumber(['don', 'chiTiet'])->name('go-hang');
-        Route::post('/don-ban/{donBan}/doi-hang/{chiTiet}', [PosController::class, 'doiHang'])->whereNumber(['donBan', 'chiTiet'])->name('doi-hang');
-    });
-
-    // Quản lý Ca tiền mặt
-    Route::prefix('ca-thu-ngan')->name('ca-thu-ngan.')->middleware('quyen:ca.quan_ly')->group(function () {
-        Route::get('/', [CaThuNganController::class, 'index'])->name('index');
-        Route::post('/mo-ca', [CaThuNganController::class, 'moCa'])->name('mo');
-        Route::post('/{ca}/chot-ca', [CaThuNganController::class, 'chotCa'])->whereNumber('ca')->name('chot');
-    });
-
-    // Nhật ký kiểm toán
-    Route::get('/nhat-ky', [NhatKyController::class, 'index'])
-        ->middleware('quyen:nhat_ky.xem')
-        ->name('nhat-ky.index');
-
     // Ma trận phân quyền động
     Route::prefix('phan-quyen')->name('phan-quyen.')->middleware('quyen:phan_quyen.quan_ly')->group(function () {
         Route::get('/', [PhanQuyenController::class, 'index'])->name('index');
         Route::post('/', [PhanQuyenController::class, 'capNhat'])->name('cap-nhat');
-    });
-
-    // Sao lưu & Khôi phục CSDL mã hóa
-    Route::prefix('sao-luu')->name('sao-luu.')->middleware('quyen:sao_luu.quan_ly')->group(function () {
-        Route::get('/', [SaoLuuController::class, 'index'])->name('index');
-        Route::post('/', [SaoLuuController::class, 'tao'])->name('tao');
-        Route::get('/{tenFile}/tai-ve', [SaoLuuController::class, 'taiVe'])->where('tenFile', '[A-Za-z0-9._-]+')->name('tai-ve');
-        Route::post('/{tenFile}/khoi-phuc', [SaoLuuController::class, 'khoiPhuc'])->where('tenFile', '[A-Za-z0-9._-]+')->name('khoi-phuc');
-        Route::delete('/{tenFile}', [SaoLuuController::class, 'xoa'])->where('tenFile', '[A-Za-z0-9._-]+')->name('xoa');
     });
 
     // Quản lý khách hàng (Chăm sóc khách hàng)
@@ -329,9 +249,6 @@ Route::middleware(['auth', 'vai_tro:CUSTOMER'])->prefix('don-cua-toi')->name('do
     Route::get('/', [DonCuaToiController::class, 'index'])->name('index');
     Route::get('/{don}', [DonCuaToiController::class, 'show'])->whereNumber('don')->name('show');
     Route::post('/{don}/kieu-thanh-toan-dich-vu', [DonCuaToiController::class, 'capNhatKieuThanhToanDichVu'])->whereNumber('don')->name('kieu-thanh-toan-dich-vu');
-    Route::get('/{don}/hoa-don-pdf', [DonCuaToiController::class, 'hoaDonPdf'])->whereNumber('don')->name('hoa-don-pdf');
-    Route::get('/{don}/doi-lich/{chiTiet}', [DonCuaToiController::class, 'formDoiLich'])->whereNumber(['don', 'chiTiet'])->name('doi-lich.form');
-    Route::post('/{don}/doi-lich/{chiTiet}', [DonCuaToiController::class, 'xuLyDoiLich'])->whereNumber(['don', 'chiTiet'])->name('doi-lich.xu-ly');
     Route::post('/{don}/huy', [DonCuaToiController::class, 'huy'])->whereNumber('don')->name('huy');
 });
 

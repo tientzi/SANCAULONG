@@ -18,9 +18,6 @@
             @if (Auth::user()->coQuyen('don.xem'))
                 <a href="{{ route('quan-tri.don-dat-san.index', ['ngay' => $homNayStr]) }}" class="px-3 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition">Đơn hôm nay</a>
             @endif
-            @if (Auth::user()->coQuyen('don.van_hanh'))
-                <a href="{{ route('quan-tri.check-in.index') }}" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">QR Check-in</a>
-            @endif
         </div>
     </div>
 

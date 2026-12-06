@@ -62,8 +62,6 @@ class ThanhToanHuyDonDoanhThuTest extends TestCase
         $this->chuSan = $this->taoNguoiDung(VaiTro::OWNER);
         $this->coSo = $this->taoCoSo($this->chuSan);
         $this->staff = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $this->coSo->ma_co_so]);
-        $this->moCa($this->staff, $this->coSo);
-        $this->moCa($this->chuSan, $this->coSo);
         $this->khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
         $this->san = $this->taoSan($this->coSo);
         $this->taoBangGiaDayDu($this->san);
@@ -283,7 +281,6 @@ class ThanhToanHuyDonDoanhThuTest extends TestCase
         $sanKhac = $this->taoSan($coSoKhac);
         $this->taoBangGiaDayDu($sanKhac);
         $staffKhac = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $coSoKhac->ma_co_so]);
-        $this->moCa($staffKhac, $coSoKhac);
 
         $this->xacNhan->xacNhan($this->datDon(), $this->staff, 100000, XacNhanThanhToanService::TIEN_MAT);
         $donKhac = $this->datSan->taoDonGiuCho($this->khach, [new KhungGioDat($sanKhac->ma_san, $this->ngay, '08:00', '09:00')]);

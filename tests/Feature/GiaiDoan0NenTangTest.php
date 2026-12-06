@@ -6,13 +6,10 @@ use App\Exceptions\DatSan\ThanhToanKhongHopLeException;
 use App\Models\CoSoSan;
 use App\Models\DonDatSan;
 use App\Models\NguoiDung;
-use App\Models\NhatKyKiemToan;
 use App\Models\San;
 use App\Models\VaiTro;
 use App\Services\DatSan\DatSanService;
-use App\Services\DatSan\HuyDonService;
 use App\Services\DatSan\KhungGioDat;
-use App\Services\DatSan\LichKhoaSanService;
 use App\Services\DatSan\XacNhanThanhToanService;
 use App\Services\ThongBaoService;
 use Carbon\Carbon;
@@ -65,10 +62,6 @@ class GiaiDoan0NenTangTest extends TestCase
         $this->coSo1 = $this->taoCoSo($this->owner1);
         $this->coSo2 = $this->taoCoSo($this->owner2);
         $this->staff1 = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $this->coSo1->ma_co_so]);
-        $this->moCa($this->staff1, $this->coSo1);
-        $this->moCa($this->owner1, $this->coSo1);
-        $this->moCa($this->owner2, $this->coSo2);
-        $this->moCa($this->admin, $this->coSo1);
         $this->khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
         $this->san1 = $this->taoSan($this->coSo1);
         $this->taoBangGiaDayDu($this->san1);
@@ -78,7 +71,6 @@ class GiaiDoan0NenTangTest extends TestCase
     protected function tearDown(): void
     {
         if ($this->nguoiDungThem !== []) {
-            DB::table('nhat_ky_kiem_toan')->whereIn('ma_nguoi_thuc_hien', $this->nguoiDungThem)->orWhereIn('doi_tuong_id', $this->nguoiDungThem)->delete();
             DB::table('notifications')->whereIn('notifiable_id', $this->nguoiDungThem)->delete();
             DB::table('nguoi_dung')->whereIn('ma_nguoi_dung', $this->nguoiDungThem)->delete();
             $this->nguoiDungThem = [];
@@ -106,13 +98,12 @@ class GiaiDoan0NenTangTest extends TestCase
         $don = $this->taoDonMau(); // 100.000 tiền sân
         $don->update([
             'tien_dich_vu' => 40000,
-            'tien_hang' => 25000,
             'kieu_thanh_toan_dich_vu' => DonDatSan::KIEU_TT_DICH_VU_TINH_SAU,
-            'tong_thanh_toan' => 165000,
+            'tong_thanh_toan' => 140000,
         ]);
 
         $this->assertSame(100000.0, $don->tienSanSauGiam());
-        $this->assertSame(165000.0, $don->tinhTongThanhToan());
+        $this->assertSame(140000.0, $don->tinhTongThanhToan());
         // Chế độ TINH_SAU: cọc tối thiểu chỉ 50% tiền sân = 50.000
         $this->assertSame(50000.0, XacNhanThanhToanService::tienCocToiThieu($don));
 
@@ -120,7 +111,7 @@ class GiaiDoan0NenTangTest extends TestCase
         $don->refresh();
 
         $this->assertSame('DA_XAC_NHAN', $don->trang_thai);
-        $this->assertSame(115000.0, $don->soTienConLai());
+        $this->assertSame(90000.0, $don->soTienConLai());
     }
 
     public function test_coc_toi_thieu_khi_chon_thanh_toan_dich_vu_gom_voi_coc(): void
@@ -149,49 +140,6 @@ class GiaiDoan0NenTangTest extends TestCase
 
         $this->assertSame('DA_XAC_NHAN', $don->trang_thai);
         $this->assertSame(50000.0, $don->soTienConLai());
-    }
-
-    // =====================================================================
-    // 0.2 Lõi Nhật ký kiểm toán
-    // =====================================================================
-
-    public function test_nhat_ky_kiem_toan_ghi_nhan_thanh_toan_huy_va_khoa_san(): void
-    {
-        $don = $this->taoDonMau();
-        app(XacNhanThanhToanService::class)->xacNhan($don, $this->staff1, 60000, XacNhanThanhToanService::TIEN_MAT);
-        app(HuyDonService::class)->huy($don, $this->staff1, 'Khách đổi kế hoạch');
-
-        $this->assertTrue(NhatKyKiemToan::where('hanh_dong', NhatKyKiemToan::DON_XAC_NHAN_THANH_TOAN)->where('doi_tuong_id', $don->ma_don_dat)->exists());
-        $this->assertTrue(NhatKyKiemToan::where('hanh_dong', NhatKyKiemToan::DON_HUY)->where('doi_tuong_id', $don->ma_don_dat)->exists());
-
-        // Khóa và mở khóa sân cũng phải ghi nhật ký
-        $khoaService = app(LichKhoaSanService::class);
-        $ngayKhoa = now()->addDays(10)->toDateString();
-        $lichKhoa = $khoaService->khoa($this->san1, $this->owner1, $ngayKhoa, '10:00', '12:00', 'Thay đèn LED');
-        $maKhoa = $lichKhoa->ma_lich_khoa;
-        $khoaService->xoa($lichKhoa, $this->owner1);
-
-        $this->assertTrue(NhatKyKiemToan::where('hanh_dong', NhatKyKiemToan::SAN_KHOA)->where('doi_tuong_id', $maKhoa)->exists());
-        $this->assertTrue(NhatKyKiemToan::where('hanh_dong', NhatKyKiemToan::SAN_MO_KHOA)->where('doi_tuong_id', $maKhoa)->exists());
-    }
-
-    public function test_nhat_ky_kiem_toan_ghi_nhan_khi_sua_dong_gia_co_so(): void
-    {
-        $this->actingAs($this->owner1)
-            ->post(route('quan-tri.co-so.dong-gia', $this->coSo1), [
-                'gio_bat_dau_cao_diem' => '17:00',
-                'gia_gio_thuong' => 70000,
-                'gia_gio_cao_diem' => 110000,
-                'phan_tram_giam_co_dinh' => 10,
-            ])
-            ->assertRedirect();
-
-        $this->assertTrue(
-            NhatKyKiemToan::where('hanh_dong', NhatKyKiemToan::BANG_GIA_SUA)
-                ->where('doi_tuong_id', $this->coSo1->ma_co_so)
-                ->where('ma_nguoi_thuc_hien', $this->owner1->ma_nguoi_dung)
-                ->exists()
-        );
     }
 
     // =====================================================================
@@ -303,14 +251,6 @@ class GiaiDoan0NenTangTest extends TestCase
             ->assertRedirect();
 
         $this->assertTrue(Hash::check('MatKhauMoi2026', $nv->fresh()->mat_khau_hash));
-
-        // 5. Đảm bảo đã ghi nhật ký đủ 4 loại thao tác và không lộ mật khẩu gốc
-        $nhatKys = NhatKyKiemToan::where('doi_tuong_id', $nv->ma_nguoi_dung)->get();
-        $this->assertTrue($nhatKys->contains('hanh_dong', NhatKyKiemToan::NHAN_VIEN_THEM));
-        $this->assertTrue($nhatKys->contains('hanh_dong', NhatKyKiemToan::NHAN_VIEN_SUA));
-        $this->assertTrue($nhatKys->contains('hanh_dong', NhatKyKiemToan::NHAN_VIEN_DOI_TRANG_THAI));
-        $this->assertTrue($nhatKys->contains('hanh_dong', NhatKyKiemToan::NHAN_VIEN_DAT_LAI_MAT_KHAU));
-        $this->assertStringNotContainsString('MatKhauMoi2026', $nhatKys->toJson());
     }
 
     public function test_phan_quyen_quan_ly_nhan_vien(): void

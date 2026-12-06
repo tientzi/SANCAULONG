@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\QuanTri;
 
 use App\Http\Controllers\Controller;
-use App\Models\CaThuNgan;
 use App\Models\DonDatSan;
 use App\Models\NguoiDung;
 use App\Models\San;
@@ -70,7 +69,7 @@ class DashboardController extends Controller
             ->where('trang_thai', 'DA_NHAN_SAN')
             ->count();
 
-        // Thực thu hôm nay (tiền thanh toán đơn sân + bán lẻ POS hôm nay)
+        // Thực thu hôm nay (tiền thanh toán đơn sân hôm nay)
         $doanhThuHomNay = 0.0;
         if ($user->isAdmin() || ! empty($maCoSos)) {
             $thuDonSan = DB::table('thanh_toan as tt')
@@ -88,26 +87,7 @@ class DashboardController extends Controller
                 })
                 ->sum('tt.so_tien');
 
-            $thuPosLe = DB::table('thanh_toan as tt')
-                ->join('don_ban_hang as dbh', 'dbh.ma_don_ban', '=', 'tt.ma_don_ban')
-                ->where('tt.trang_thai', 'DA_THANH_TOAN')
-                ->whereNull('tt.ma_don_dat')
-                ->whereDate('tt.thoi_gian_thanh_toan', $homNay)
-                ->when(! $user->isAdmin(), fn ($q) => $q->whereIn('dbh.ma_co_so', $maCoSos))
-                ->sum('tt.so_tien');
-
-            $doanhThuHomNay = max(0.0, (float) $thuDonSan + (float) $thuPosLe);
-        }
-
-        // Trạng thái ca thu ngân hiện tại của người dùng
-        $caDangMo = null;
-        if ($user->coQuyen('ca.quan_ly') && ! empty($maCoSos)) {
-            $caDangMo = CaThuNgan::with('coSo')
-                ->where('ma_nhan_vien', $user->ma_nguoi_dung)
-                ->whereIn('ma_co_so', $maCoSos)
-                ->where('trang_thai', 'DANG_MO')
-                ->latest('ma_ca')
-                ->first();
+            $doanhThuHomNay = max(0.0, (float) $thuDonSan);
         }
 
         // Danh sách việc cần xử lý ngay (tối đa 6 đơn ưu tiên)
@@ -154,7 +134,6 @@ class DashboardController extends Controller
             'sapNhanSan',
             'dangChoi',
             'doanhThuHomNay',
-            'caDangMo',
             'viecCanXuLy',
             'homNay',
         ));

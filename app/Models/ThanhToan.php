@@ -6,8 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Bảng thanh_toan - mỗi bản ghi thuộc ĐÚNG MỘT trong 3 nghiệp vụ:
- * đơn đặt sân, đăng ký thành viên, hoặc lịch cố định.
+ * Bảng thanh_toan - ghi nhận thanh toán cho đơn đặt sân hoặc lịch cố định.
  */
 class ThanhToan extends Model
 {
@@ -23,14 +22,12 @@ class ThanhToan extends Model
     protected $fillable = [
         'ma_don_dat',
         'ma_lich_co_dinh',
-        'ma_don_ban',
         'phuong_thuc',
         'so_tien',
         'trang_thai',
         'ma_giao_dich',
         'noi_dung_chuyen_khoan',
         'ma_nguoi_xac_nhan',
-        'ma_ca',
         'thoi_gian_thanh_toan',
     ];
 

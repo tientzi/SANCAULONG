@@ -15,18 +15,9 @@
             <h2 class="text-2xl font-bold text-gray-800">Báo cáo doanh thu</h2>
             <p class="text-sm text-gray-500 mt-1">Doanh thu = tiền thực nhận của các đơn còn hiệu lực, theo ngày nhận tiền (không tính đơn đã hủy / hết hạn).</p>
         </div>
-        @php
-            $thamSoXuat = array_filter([
-                'tu_ngay' => $tu->toDateString(),
-                'den_ngay' => $den->toDateString(),
-                'ma_co_so' => $maCoSoChon ?: null,
-            ]);
-        @endphp
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <a href="{{ route('quan-tri.bao-cao-doanh-thu.xuat', array_merge(['dinhDang' => 'pdf'], $thamSoXuat)) }}" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Xuất PDF</a>
-            <a href="{{ route('quan-tri.bao-cao-doanh-thu.xuat', array_merge(['dinhDang' => 'xlsx'], $thamSoXuat)) }}" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Xuất Excel (.xlsx)</a>
-            <a href="{{ route('quan-tri.bao-cao-doanh-thu.xuat', array_merge(['dinhDang' => 'csv'], $thamSoXuat)) }}" class="px-3 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold">Xuất CSV</a>
-        </div>
+        <button type="button" onclick="window.print()" class="print:hidden px-3.5 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold cursor-pointer shrink-0">
+            In báo cáo
+        </button>
     </div>
 
 
@@ -53,17 +44,13 @@
     </form>
 
     {{-- Các chỉ số chính --}}
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 col-span-2 lg:col-span-1">
             <div class="text-xs font-semibold text-gray-500 uppercase">Doanh thu đặt sân</div>
             <div class="text-2xl font-bold text-gray-900 mt-1" data-chi-so="doanh-thu">{{ $tien($baoCao['tongDaThu']) }}</div>
             @if (($baoCao['tienGiuCoc'] ?? 0) > 0)
                 <div class="text-xs text-amber-700 mt-1">Gồm tiền cọc giữ lại (khách hủy / không đến): <strong>{{ $tien($baoCao['tienGiuCoc']) }}</strong></div>
             @endif
-        </div>
-        <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
-            <div class="text-xs font-semibold text-gray-500 uppercase">Bán lẻ POS</div>
-            <div class="text-lg font-semibold text-emerald-700 mt-1" data-chi-so="doanh-thu-pos">{{ $tien($baoCao['doanhThuPos'] ?? 0) }}</div>
         </div>
         <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4">
             <div class="text-xs font-semibold text-gray-500 uppercase">Tiền mặt</div>

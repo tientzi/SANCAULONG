@@ -31,7 +31,6 @@ class NangCapDot2Test extends TestCase
     {
         $owner = $this->taoNguoiDung(VaiTro::OWNER);
         $coSo = $this->taoCoSo($owner);
-        $this->moCa($owner, $coSo);
         $san = $this->taoSan($coSo);
         $khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
 
@@ -102,7 +101,7 @@ class NangCapDot2Test extends TestCase
         $this->assertSame('HET_HAN', $don->fresh()->trang_thai);
     }
 
-    public function test_qr_checkin_bi_huy_khi_da_checkin_hoac_qua_gio_va_bao_khach(): void
+    public function test_nhan_san_chan_som_hon_60_phut_va_thong_bao_cho_khach(): void
     {
         $d = $this->taoSanGiaChuan60_80();
         $homNay = now()->toDateString();
@@ -114,18 +113,6 @@ class NangCapDot2Test extends TestCase
             ]);
             app(XacNhanThanhToanService::class)->xacNhan($don, $d['owner'], 60000, XacNhanThanhToanService::TIEN_MAT);
 
-            // Đơn khác 11:00-12:00, sẽ qua giờ chơi mà chưa check-in
-            $donQuaGio = app(DatSanService::class)->taoDonGiuCho($d['khach'], [
-                new KhungGioDat($d['san']->ma_san, $homNay, '11:00', '12:00'),
-            ]);
-            app(XacNhanThanhToanService::class)->xacNhan($donQuaGio, $d['owner'], 60000, XacNhanThanhToanService::TIEN_MAT);
-
-            // Chưa chơi & chưa check-in -> còn mã QR Check-in
-            $this->actingAs($d['khach'])
-                ->get(route('don-cua-toi.show', $don))
-                ->assertOk()
-                ->assertSee('Mã QR Check-in nhận sân');
-
             // Sớm hơn 60 phút trước giờ chơi -> chưa được nhận sân
             try {
                 app(TrangThaiDonService::class)->nhanSan($don->fresh(), $d['owner']);
@@ -134,23 +121,10 @@ class NangCapDot2Test extends TestCase
                 $this->assertStringContainsString('60 phút', $e->getMessage());
             }
 
-            // Admin duyệt check-in (13:30, trong vòng 60 phút) -> báo khách & hủy mã QR
+            // Admin duyệt nhận sân (13:30, trong vòng 60 phút) -> báo khách
             Carbon::setTestNow(Carbon::parse($homNay.' 13:30:00'));
             app(TrangThaiDonService::class)->nhanSan($don->fresh(), $d['owner']);
             $this->assertTrue($d['khach']->notifications()->where('data', 'like', '%DON_NHAN_SAN%')->exists());
-
-            $this->actingAs($d['khach'])
-                ->get(route('don-cua-toi.show', $don))
-                ->assertOk()
-                ->assertDontSee('alt="QR Check-in', false)
-                ->assertSee('Mã QR Check-in đã được sử dụng');
-
-            // Đơn 11:00-12:00 đã qua giờ chơi mà chưa check-in -> tự hủy QR
-            $this->actingAs($d['khach'])
-                ->get(route('don-cua-toi.show', $donQuaGio))
-                ->assertOk()
-                ->assertDontSee('alt="QR Check-in', false)
-                ->assertSee('Mã QR Check-in đã hết hiệu lực');
         } finally {
             Carbon::setTestNow();
         }
@@ -306,7 +280,6 @@ class NangCapDot2Test extends TestCase
     {
         $owner = $this->taoNguoiDung(VaiTro::OWNER);
         $coSo = $this->taoCoSo($owner);
-        $this->moCa($owner, $coSo);
         $san1 = $this->taoSan($coSo, ['so_san' => 1, 'ten_san' => 'Sân 1']);
         $san2 = $this->taoSan($coSo, ['so_san' => 2, 'ten_san' => 'Sân 2']);
         $khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
@@ -456,10 +429,10 @@ class NangCapDot2Test extends TestCase
             ->assertDontSee('+ Đặt sân tại quầy')
             ->assertDontSee('QR Check-in');
 
-        // Đơn đặt sân giữ nút Quét QR và bỏ tab riêng QR Check-in
+        // Đơn đặt sân đã gỡ hoàn toàn nút Quét QR và tab QR Check-in
         $this->actingAs($owner)->get(route('quan-tri.don-dat-san.index'))
             ->assertOk()
-            ->assertSee('Quét QR')
+            ->assertDontSee('Quét QR')
             ->assertDontSee('>QR Check-in<', false);
 
         // Khuyến mãi & Tích điểm gộp thành 1 mục với 3 tab Mã khuyến mãi / Phần thưởng / Hạng khách

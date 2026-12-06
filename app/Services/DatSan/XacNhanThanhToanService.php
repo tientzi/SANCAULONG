@@ -7,10 +7,7 @@ use App\Exceptions\DatSan\ThanhToanKhongHopLeException;
 use App\Models\ChiTietDatSan;
 use App\Models\DonDatSan;
 use App\Models\NguoiDung;
-use App\Models\NhatKyKiemToan;
 use App\Models\ThanhToan;
-use App\Services\Kho\CaThuNganService;
-use App\Services\NhatKyService;
 use App\Services\ThongBaoService;
 use Illuminate\Support\Facades\DB;
 
@@ -107,25 +104,12 @@ class XacNhanThanhToanService
             $thanhToan = $soTien > 0 ? $this->taoThanhToan($don, $nguoiXacNhan, $soTien, $phuongThuc, $maGiaoDich) : null;
 
             // Lần nhận tiền đầu tiên (cọc hoặc trả đủ) => chốt đơn, không còn hết hạn.
-            $trangThaiCu = $don->trang_thai;
             if ($don->trang_thai === 'GIU_CHO') {
                 $don->update(['trang_thai' => 'DA_XAC_NHAN']);
                 ChiTietDatSan::where('ma_don_dat', $don->ma_don_dat)
                     ->where('trang_thai', 'GIU_CHO')
                     ->update(['trang_thai' => 'DA_DAT']);
             }
-
-            $tenPt = $phuongThuc === self::TIEN_MAT ? 'tiền mặt' : 'chuyển khoản';
-            app(NhatKyService::class)->ghi(
-                hanhDong: NhatKyKiemToan::DON_XAC_NHAN_THANH_TOAN,
-                doiTuongLoai: 'don_dat_san',
-                doiTuongId: (int) $don->ma_don_dat,
-                moTa: sprintf('Xác nhận thu %s đ (%s) cho đơn %s.', $this->dinhDangTien($soTien), $tenPt, $don->ma_don_code),
-                nguoiThucHien: $nguoiXacNhan,
-                maCoSo: $don->coSo()?->ma_co_so,
-                duLieuCu: ['trang_thai' => $trangThaiCu, 'da_tra' => $daTra],
-                duLieuMoi: ['trang_thai' => $don->trang_thai, 'so_tien_thu' => $soTien, 'phuong_thuc' => $phuongThuc, 'ma_giao_dich' => $maGiaoDich],
-            );
 
             return $thanhToan;
         });
@@ -168,9 +152,6 @@ class XacNhanThanhToanService
 
     private function taoThanhToan(DonDatSan $don, NguoiDung $nguoi, float $soTien, string $phuongThuc, ?string $maGiaoDich): ThanhToan
     {
-        $maCoSo = $don->coSo()?->ma_co_so;
-        $ca = $maCoSo ? app(CaThuNganService::class)->caChoGiaoDich($nguoi, (int) $maCoSo, $phuongThuc) : null;
-
         return ThanhToan::create([
             'ma_don_dat' => $don->ma_don_dat,
             'phuong_thuc' => $phuongThuc,
@@ -179,7 +160,6 @@ class XacNhanThanhToanService
             'ma_giao_dich' => $maGiaoDich,
             'noi_dung_chuyen_khoan' => $phuongThuc === self::CHUYEN_KHOAN ? self::noiDungChuyenKhoan($don) : null,
             'ma_nguoi_xac_nhan' => $nguoi->ma_nguoi_dung,
-            'ma_ca' => $ca?->ma_ca,
             'thoi_gian_thanh_toan' => now(),
         ]);
     }

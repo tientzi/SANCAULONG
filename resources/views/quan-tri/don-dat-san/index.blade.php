@@ -26,9 +26,6 @@
             @if (Auth::user()->coQuyen('don.dat_quay'))
                 <a href="{{ route('quan-tri.dat-san-quay.index') }}" class="inline-flex items-center px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">+ Đặt sân tại quầy</a>
             @endif
-            @if (Auth::user()->coQuyen('don.van_hanh'))
-                <a href="{{ route('quan-tri.check-in.index') }}" class="inline-flex items-center px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">Quét QR</a>
-            @endif
         </div>
     </div>
 

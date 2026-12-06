@@ -8,10 +8,8 @@ use App\Models\GiaoDichDiem;
 use App\Models\HangKhachHang;
 use App\Models\HoSoKhachHang;
 use App\Models\NguoiDung;
-use App\Models\NhatKyKiemToan;
 use App\Models\VaiTro;
 use App\Services\ChamSoc\TichDiemService;
-use App\Services\NhatKyService;
 use App\Services\ThongBaoService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -145,7 +143,7 @@ class KhachHangController extends Controller
         ));
     }
 
-    public function update(Request $request, NguoiDung $khachHang, TichDiemService $tichDiemService, NhatKyService $nhatKy): RedirectResponse
+    public function update(Request $request, NguoiDung $khachHang, TichDiemService $tichDiemService): RedirectResponse
     {
         $this->chiKhachHang($khachHang);
 
@@ -179,14 +177,6 @@ class KhachHangController extends Controller
         }
 
         $hoSo = $tichDiemService->hoSoKhach($khachHang);
-        $cu = [
-            'ho_ten' => $khachHang->ho_ten,
-            'so_dien_thoai' => $khachHang->so_dien_thoai,
-            'email' => $khachHang->email,
-            'ngay_sinh' => $hoSo->ngay_sinh?->toDateString(),
-            'gioi_tinh' => $hoSo->gioi_tinh,
-            'ghi_chu' => $hoSo->ghi_chu,
-        ];
 
         DB::transaction(function () use ($khachHang, $hoSo, $duLieu) {
             $khachHang->update([
@@ -202,20 +192,10 @@ class KhachHangController extends Controller
             ]);
         });
 
-        $nhatKy->ghi(
-            hanhDong: NhatKyKiemToan::KHACH_HANG_SUA,
-            doiTuongLoai: 'nguoi_dung',
-            doiTuongId: (int) $khachHang->ma_nguoi_dung,
-            moTa: "Cập nhật thông tin khách hàng {$khachHang->ho_ten} (#{$khachHang->ma_nguoi_dung}).",
-            nguoiThucHien: $request->user(),
-            duLieuCu: $cu,
-            duLieuMoi: $duLieu,
-        );
-
         return back()->with('thanh_cong', "Đã cập nhật thông tin khách hàng {$khachHang->ho_ten}.");
     }
 
-    public function doiTrangThai(Request $request, NguoiDung $khachHang, NhatKyService $nhatKy): RedirectResponse
+    public function doiTrangThai(Request $request, NguoiDung $khachHang): RedirectResponse
     {
         $this->chiKhachHang($khachHang);
 
@@ -223,20 +203,9 @@ class KhachHangController extends Controller
             return back()->with('loi', 'Chỉ khóa hoặc mở khóa được tài khoản đang hoạt động hoặc đang khóa.');
         }
 
-        $trangThaiCu = $khachHang->trang_thai;
-        $trangThaiMoi = $trangThaiCu === 'ACTIVE' ? 'LOCKED' : 'ACTIVE';
+        $trangThaiMoi = $khachHang->trang_thai === 'ACTIVE' ? 'LOCKED' : 'ACTIVE';
 
         $khachHang->forceFill(['trang_thai' => $trangThaiMoi])->save();
-
-        $nhatKy->ghi(
-            hanhDong: NhatKyKiemToan::KHACH_HANG_DOI_TRANG_THAI,
-            doiTuongLoai: 'nguoi_dung',
-            doiTuongId: (int) $khachHang->ma_nguoi_dung,
-            moTa: ($trangThaiMoi === 'LOCKED' ? 'Khóa' : 'Mở khóa')." tài khoản khách hàng {$khachHang->ho_ten} (#{$khachHang->ma_nguoi_dung}).",
-            nguoiThucHien: $request->user(),
-            duLieuCu: ['trang_thai' => $trangThaiCu],
-            duLieuMoi: ['trang_thai' => $trangThaiMoi],
-        );
 
         return back()->with(
             'thanh_cong',
@@ -250,7 +219,6 @@ class KhachHangController extends Controller
         Request $request,
         NguoiDung $khachHang,
         TichDiemService $tichDiemService,
-        NhatKyService $nhatKy,
         ThongBaoService $thongBao,
     ): RedirectResponse {
         $this->chiKhachHang($khachHang);
@@ -319,15 +287,6 @@ class KhachHangController extends Controller
         }
 
         $dau = $soDiem > 0 ? '+' : '';
-        $nhatKy->ghi(
-            hanhDong: NhatKyKiemToan::KHACH_HANG_DIEU_CHINH_DIEM,
-            doiTuongLoai: 'ho_so_khach_hang',
-            doiTuongId: (int) $khachHang->ma_nguoi_dung,
-            moTa: "Điều chỉnh {$dau}{$soDiem} điểm cho khách {$khachHang->ho_ten}. Lý do: {$lyDo}",
-            nguoiThucHien: $request->user(),
-            duLieuCu: ['diem_kha_dung' => $ketQua['kha_dung_cu']],
-            duLieuMoi: ['so_diem' => $soDiem, 'diem_kha_dung' => $ketQua['kha_dung_moi'], 'ly_do' => $lyDo],
-        );
 
         $thongBao->gui(
             nguoiNhan: $khachHang,

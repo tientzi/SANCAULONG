@@ -2,7 +2,6 @@
 
 namespace Tests\Support;
 
-use App\Models\CaThuNgan;
 use App\Models\CoSoSan;
 use App\Models\KhuyenMai;
 use App\Models\NguoiDung;
@@ -44,12 +43,6 @@ trait TaoDuLieuTest
         DB::table('khuyen_mai')->whereIn('ma_khuyen_mai', $this->daTao['khuyen_mai'] ?? [])->delete();
         DB::table('lich_dat_co_dinh')->whereIn('ma_khach_hang', $nguoiDungs)->orWhereIn('ma_san', $sans)->delete();
         DB::table('bang_gia_san')->whereIn('ma_san', $sans)->delete();
-        DB::table('bien_dong_kho')->whereIn('ma_co_so', $coSos)->delete();
-        DB::table('don_ban_hang')->whereIn('ma_co_so', $coSos)->delete();
-        DB::table('phieu_nhap')->whereIn('ma_co_so', $coSos)->delete();
-        DB::table('san_pham')->whereIn('ma_co_so', $coSos)->delete();
-        DB::table('nha_cung_cap')->whereIn('ma_co_so', $coSos)->delete();
-        DB::table('ca_thu_ngan')->whereIn('ma_co_so', $coSos)->delete();
         DB::table('dich_vu')->whereIn('ma_co_so', $coSos)->delete();
         DB::table('san')->whereIn('ma_san', $sans)->delete(); // xóa lây lich_san_ngay, lich_khoa_san
         DB::table('nguoi_dung')->whereIn('ma_nguoi_dung', $nguoiDungs)->update(['ma_co_so' => null]);
@@ -57,7 +50,6 @@ trait TaoDuLieuTest
         DB::table('ho_so_khach_hang')->whereIn('ma_nguoi_dung', $nguoiDungs)->delete();
         DB::table('khuyen_mai')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
         DB::table('giao_dich_diem')->whereIn('ma_khach_hang', $nguoiDungs)->delete();
-        DB::table('nhat_ky_kiem_toan')->whereIn('ma_nguoi_thuc_hien', $nguoiDungs)->orWhereIn('ma_co_so', $coSos)->delete();
         DB::table('notifications')->whereIn('notifiable_id', $nguoiDungs)->delete();
         DB::table('nguoi_dung')->whereIn('ma_nguoi_dung', $nguoiDungs)->delete();
 
@@ -139,21 +131,6 @@ trait TaoDuLieuTest
             'gio_bat_dau' => $gioBatDau,
             'gio_ket_thuc' => $gioKetThuc,
             'trang_thai' => $trangThai,
-        ]);
-    }
-
-    /**
-     * Mở ca tiền mặt cho nhân viên tại cơ sở (thu / chi tiền mặt bắt buộc phải có ca đang mở).
-     * Ca được dọn cùng cơ sở trong donDepDuLieuDaTao().
-     */
-    protected function moCa(NguoiDung $nhanVien, CoSoSan $coSo, float $tienDauCa = 0): CaThuNgan
-    {
-        return CaThuNgan::create([
-            'ma_co_so' => $coSo->ma_co_so,
-            'ma_nhan_vien' => $nhanVien->ma_nguoi_dung,
-            'mo_luc' => now(),
-            'tien_dau_ca' => $tienDauCa,
-            'trang_thai' => CaThuNgan::DANG_MO,
         ]);
     }
 

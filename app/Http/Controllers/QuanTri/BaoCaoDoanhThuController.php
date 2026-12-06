@@ -5,10 +5,8 @@ namespace App\Http\Controllers\QuanTri;
 use App\Http\Controllers\Controller;
 use App\Models\NguoiDung;
 use App\Services\DoanhThuService;
-use App\Services\XuatFileService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -29,19 +27,7 @@ class BaoCaoDoanhThuController extends Controller
         return view('quan-tri.bao-cao-doanh-thu.index', compact('baoCao', 'danhSachCoSo', 'maCoSoChon', 'tu', 'den'));
     }
 
-    public function xuat(Request $request, string $dinhDang, DoanhThuService $doanhThu, XuatFileService $xuatFile): Response
-    {
-        [$baoCao, $danhSachCoSo, $maCoSoChon, $tu, $den, $tenPhamVi] = $this->chuanBiDuLieu($request, $doanhThu);
-
-        return match (strtolower($dinhDang)) {
-            'pdf' => $xuatFile->xuatBaoCaoPdf($baoCao, $tu, $den, $tenPhamVi),
-            'xlsx' => $xuatFile->xuatBaoCaoXlsx($baoCao, $tu, $den, $tenPhamVi),
-            'csv' => $xuatFile->xuatBaoCaoCsv($baoCao, $tu, $den, $tenPhamVi),
-            default => abort(404),
-        };
-    }
-
-    /** @return array{0: array<string, mixed>, 1: Collection, 2: int, 3: Carbon, 4: Carbon, 5: string} */
+    /** @return array{0: array<string, mixed>, 1: Collection, 2: int, 3: Carbon, 4: Carbon} */
     private function chuanBiDuLieu(Request $request, DoanhThuService $doanhThu): array
     {
         /** @var NguoiDung $user */
@@ -69,20 +55,16 @@ class BaoCaoDoanhThuController extends Controller
         $phamVi = $coSoDuocChon
             ? $maCoSoChon
             : ($user->isAdmin() ? null : $danhSachCoSo->pluck('ma_co_so')->all());
-        $tenPhamVi = $coSoDuocChon
-            ? $coSoDuocChon->ten_co_so
-            : ($user->isAdmin() ? 'Toàn hệ thống' : 'Tất cả cơ sở của tôi');
 
         $baoCao = [
             'tongDaThu' => $doanhThu->tongDaThu($tu, $den, $phamVi),
             'theoPhuongThuc' => $doanhThu->doanhThuTheoPhuongThuc($tu, $den, $phamVi),
             'theoNgay' => $doanhThu->doanhThuTheoNgay($tu, $den, $phamVi),
             'tienGiuCoc' => $doanhThu->tongTienGiuCoc($tu, $den, $phamVi),
-            'doanhThuPos' => $doanhThu->tongDoanhThuPos($tu, $den, $phamVi),
             'soDon' => $doanhThu->soDonTheoTrangThai($tu, $den, $phamVi),
             'lapDay' => $doanhThu->tyLeLapDay($tu, $den, $phamVi),
         ];
 
-        return [$baoCao, $danhSachCoSo, $maCoSoChon, $tu, $den, $tenPhamVi];
+        return [$baoCao, $danhSachCoSo, $maCoSoChon, $tu, $den];
     }
 }

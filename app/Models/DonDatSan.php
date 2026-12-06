@@ -45,7 +45,6 @@ class DonDatSan extends Model
         'tien_san',
         'tien_giam',
         'tien_dich_vu',
-        'tien_hang',
         'kieu_thanh_toan_dich_vu',
         'tong_thanh_toan',
         'tien_giu_lai',
@@ -62,7 +61,6 @@ class DonDatSan extends Model
             'tien_san' => 'decimal:2',
             'tien_giam' => 'decimal:2',
             'tien_dich_vu' => 'decimal:2',
-            'tien_hang' => 'decimal:2',
             'tong_thanh_toan' => 'decimal:2',
             'tien_giu_lai' => 'decimal:2',
             'thoi_gian_giu_lai' => 'datetime',
@@ -104,19 +102,9 @@ class DonDatSan extends Model
         return $this->hasMany(ThanhToan::class, 'ma_don_dat', 'ma_don_dat');
     }
 
-    public function lichSuDoiLichs(): HasMany
-    {
-        return $this->hasMany(LichSuDoiLich::class, 'ma_don_dat', 'ma_don_dat');
-    }
-
     public function donDichVus(): HasMany
     {
         return $this->hasMany(DonDichVu::class, 'ma_don_dat', 'ma_don_dat');
-    }
-
-    public function donBanHangs(): HasMany
-    {
-        return $this->hasMany(DonBanHang::class, 'ma_don_dat', 'ma_don_dat');
     }
 
     public function getRouteKeyName(): string
@@ -146,10 +134,10 @@ class DonDatSan extends Model
         return ($this->khuyenMai?->pham_vi_ap_dung ?? KhuyenMai::PHAM_VI_SAN) === KhuyenMai::PHAM_VI_DICH_VU;
     }
 
-    /** Tính tổng cần thanh toán khớp ràng buộc DB: MAX(tien_san - tien_giam, 0) + tien_dich_vu + tien_hang. */
+    /** Tính tổng cần thanh toán khớp ràng buộc DB: MAX(tien_san - tien_giam, 0) + tien_dich_vu. */
     public function tinhTongThanhToan(): float
     {
-        return round($this->tienSanSauGiam() + (float) $this->tien_dich_vu + (float) $this->tien_hang, 2);
+        return round($this->tienSanSauGiam() + (float) $this->tien_dich_vu, 2);
     }
 
     /** Cập nhật lại tong_thanh_toan từ các thành phần tiền hiện tại. */
@@ -238,12 +226,6 @@ class DonDatSan extends Model
         $ketThuc = $this->gioKetThucMuonNhat();
 
         return $ketThuc !== null && $ketThuc->lte(now());
-    }
-
-    /** Mã QR Check-in chỉ còn hiệu lực khi đơn đang chờ nhận sân (DA_XAC_NHAN) và chưa qua giờ chơi. */
-    public function qrCheckInConHieuLuc(): bool
-    {
-        return $this->trang_thai === 'DA_XAC_NHAN' && ! $this->daQuaGioChoi();
     }
 
     /**

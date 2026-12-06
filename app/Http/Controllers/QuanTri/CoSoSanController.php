@@ -9,11 +9,9 @@ use App\Http\Requests\QuanTri\UpdateCoSoSanRequest;
 use App\Models\CoSoSan;
 use App\Models\DichVu;
 use App\Models\NguoiDung;
-use App\Models\NhatKyKiemToan;
 use App\Models\VaiTro;
 use App\Services\DongGiaCoSoService;
 use App\Services\KiemTraDonSapToiService;
-use App\Services\NhatKyService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -132,7 +130,7 @@ class CoSoSanController extends Controller
     /**
      * Áp dụng cấu hình 2 mức giá (Giờ thường & Giờ cao điểm) cho toàn bộ cơ sở (hoặc 1 cơ sở được chọn).
      */
-    public function capNhatDongGiaChung(Request $request, DongGiaCoSoService $dongGiaService, NhatKyService $nhatKy): RedirectResponse
+    public function capNhatDongGiaChung(Request $request, DongGiaCoSoService $dongGiaService): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
@@ -194,29 +192,6 @@ class CoSoSanController extends Controller
             if ($daCapNhat > 0) {
                 $tongSan += $daCapNhat;
                 $soCoSo++;
-
-                $nhatKy->ghi(
-                    hanhDong: NhatKyKiemToan::BANG_GIA_SUA,
-                    doiTuongLoai: 'co_so_san',
-                    doiTuongId: (int) $cs->ma_co_so,
-                    moTa: sprintf(
-                        'Áp dụng cấu hình giá chung cho %s (%d sân): Giờ thường %s đ/giờ, Cao điểm từ %s là %s đ/giờ%s.',
-                        $cs->ten_co_so,
-                        $daCapNhat,
-                        number_format($giaThuong, 0, ',', '.'),
-                        $mocCaoDiem,
-                        number_format($giaCaoDiem, 0, ',', '.'),
-                        $coCapNhatGiam ? ', Giảm lịch cố định '.rtrim(rtrim(number_format($phanTramGiam, 2, '.', ''), '0'), '.').'%' : '',
-                    ),
-                    nguoiThucHien: $user,
-                    maCoSo: (int) $cs->ma_co_so,
-                    duLieuMoi: array_filter([
-                        'gio_bat_dau_cao_diem' => $mocCaoDiem,
-                        'gia_gio_thuong' => $giaThuong,
-                        'gia_gio_cao_diem' => $giaCaoDiem,
-                        'phan_tram_giam_co_dinh' => $phanTramGiam,
-                    ], fn ($v) => $v !== null),
-                );
             }
         }
 
@@ -327,7 +302,7 @@ class CoSoSanController extends Controller
     /**
      * Cập nhật đồng giá 2 khung duy nhất (Giờ thường & Giờ cao điểm) cho toàn bộ sân của cơ sở.
      */
-    public function capNhatDongGia(Request $request, CoSoSan $coSo, DongGiaCoSoService $dongGiaService, NhatKyService $nhatKy): RedirectResponse
+    public function capNhatDongGia(Request $request, CoSoSan $coSo, DongGiaCoSoService $dongGiaService): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
@@ -368,30 +343,6 @@ class CoSoSanController extends Controller
         if ($soSan === 0 && ! $coCapNhatGiam) {
             return back()->with('loi', 'Cơ sở chưa có sân nào để áp dụng bảng giá. Vui lòng thêm sân trước.');
         }
-
-        $nhatKy->ghi(
-            hanhDong: NhatKyKiemToan::BANG_GIA_SUA,
-            doiTuongLoai: 'co_so_san',
-            doiTuongId: (int) $coSo->ma_co_so,
-            moTa: sprintf(
-                'Cập nhật đồng giá toàn cơ sở %s (%d sân): Giờ thường (%s–%s) = %s đ/giờ, Giờ cao điểm (%s–%s) = %s đ/giờ.',
-                $coSo->ten_co_so,
-                $soSan,
-                substr((string) $coSo->gio_mo_cua, 0, 5),
-                $mocCaoDiem,
-                number_format($giaThuong, 0, ',', '.'),
-                $mocCaoDiem,
-                substr((string) $coSo->gio_dong_cua, 0, 5),
-                number_format($giaCaoDiem, 0, ',', '.'),
-            ),
-            nguoiThucHien: $user,
-            maCoSo: (int) $coSo->ma_co_so,
-            duLieuMoi: [
-                'gio_bat_dau_cao_diem' => $mocCaoDiem,
-                'gia_gio_thuong' => $giaThuong,
-                'gia_gio_cao_diem' => $giaCaoDiem,
-            ],
-        );
 
         return back()->with(
             'thanh_cong',

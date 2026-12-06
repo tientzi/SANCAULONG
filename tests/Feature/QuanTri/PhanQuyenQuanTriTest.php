@@ -44,7 +44,6 @@ class PhanQuyenQuanTriTest extends TestCase
             'co-so show' => "/quan-tri/co-so/{$c}",
             'san index' => "/quan-tri/co-so/{$c}/san",
             'san show' => "/quan-tri/co-so/{$c}/san/{$s}",
-            'bang-gia index' => "/quan-tri/co-so/{$c}/san/{$s}/bang-gia",
             'khuyen-mai index' => '/quan-tri/khuyen-mai',
             // các trang thêm mới (STAFF bị chặn)
             'co-so create' => '/quan-tri/co-so/them-moi',
@@ -114,7 +113,6 @@ class PhanQuyenQuanTriTest extends TestCase
             "/quan-tri/co-so/{$c}/san",
             "/quan-tri/co-so/{$c}/san/{$s}",
             "/quan-tri/co-so/{$c}/san/{$s}/chinh-sua",
-            "/quan-tri/co-so/{$c}/san/{$s}/bang-gia",
         ] as $url) {
             $this->actingAs($chuKhac)->get($url)->assertForbidden($url);
         }

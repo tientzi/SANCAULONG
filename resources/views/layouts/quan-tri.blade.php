@@ -12,7 +12,7 @@
     /** @var \App\Models\NguoiDung $nguoiDungHienTai */
     $nguoiDungHienTai = Auth::user();
 
-    // 6 danh mục tổng trên Sidebar, mỗi danh mục chứa các tab chức năng liên quan (ẩn/hiện tự động theo quyền động)
+    // 5 danh mục tổng trên Sidebar, mỗi danh mục chứa các tab chức năng liên quan (ẩn/hiện tự động theo quyền động)
     $danhMucTong = [
         [
             'ma' => 'tong-quan',
@@ -28,7 +28,7 @@
             'ten' => 'Đặt sân & Vận hành',
             'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
             'tabs' => [
-                ['ten' => 'Đơn đặt sân', 'route' => 'quan-tri.don-dat-san.index', 'patterns' => ['quan-tri.don-dat-san.*', 'quan-tri.check-in.*'], 'quyen' => ['don.xem', 'don.van_hanh']],
+                ['ten' => 'Đơn đặt sân', 'route' => 'quan-tri.don-dat-san.index', 'patterns' => ['quan-tri.don-dat-san.*'], 'quyen' => ['don.xem', 'don.van_hanh']],
                 ['ten' => 'Đặt sân tại quầy', 'route' => 'quan-tri.dat-san-quay.index', 'patterns' => ['quan-tri.dat-san-quay.*'], 'quyen' => ['don.dat_quay']],
                 ['ten' => 'Lịch cố định', 'route' => 'quan-tri.lich-co-dinh.index', 'patterns' => ['quan-tri.lich-co-dinh.*'], 'quyen' => ['don.dat_quay']],
             ],
@@ -38,20 +38,10 @@
             'ten' => 'Cơ sở & Cấu hình sân',
             'icon' => 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
             'tabs' => [
-                ['ten' => 'Cơ sở & Sân', 'route' => 'quan-tri.co-so.index', 'patterns' => ['quan-tri.co-so.*', 'quan-tri.san.*', 'quan-tri.bang-gia.*'], 'quyen' => ['co_so.quan_ly', 'don.van_hanh']],
+                ['ten' => 'Cơ sở & Sân', 'route' => 'quan-tri.co-so.index', 'patterns' => ['quan-tri.co-so.*', 'quan-tri.san.*'], 'quyen' => ['co_so.quan_ly', 'don.van_hanh']],
                 ['ten' => 'Dịch vụ sân', 'route' => 'quan-tri.dich-vu.index', 'patterns' => ['quan-tri.dich-vu.*'], 'quyen' => ['dich_vu.quan_ly', 'don.van_hanh']],
                 ['ten' => 'Khuyến mãi & Tích điểm', 'route' => 'quan-tri.khuyen-mai.index', 'patterns' => ['quan-tri.khuyen-mai.*', 'quan-tri.loyalty.*'], 'quyen' => ['bang_gia.quan_ly', 'don.van_hanh', 'cham_soc.xu_ly']],
                 ['ten' => 'Lịch khóa sân', 'route' => 'quan-tri.lich-khoa-san.index', 'patterns' => ['quan-tri.lich-khoa-san.*'], 'quyen' => ['khoa_san.quan_ly', 'don.van_hanh']],
-            ],
-        ],
-        [
-            'ma' => 'ban-hang',
-            'ten' => 'Bán hàng, Kho & Ca tiền',
-            'icon' => 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z',
-            'tabs' => [
-                ['ten' => 'Bán hàng POS', 'route' => 'quan-tri.pos.index', 'patterns' => ['quan-tri.pos.*'], 'quyen' => ['pos.ban_hang']],
-                ['ten' => 'Kho & Nhà cung cấp', 'route' => 'quan-tri.kho.index', 'patterns' => ['quan-tri.kho.*'], 'quyen' => ['kho.xem']],
-                ['ten' => 'Ca tiền mặt', 'route' => 'quan-tri.ca-thu-ngan.index', 'patterns' => ['quan-tri.ca-thu-ngan.*'], 'quyen' => ['ca.quan_ly']],
             ],
         ],
         [
@@ -64,13 +54,11 @@
         ],
         [
             'ma' => 'he-thong',
-            'ten' => 'Hệ thống & Kiểm soát',
+            'ten' => 'Nhân sự & Phân quyền',
             'icon' => 'M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z',
             'tabs' => [
                 ['ten' => 'Nhân sự', 'route' => 'quan-tri.nhan-vien.index', 'patterns' => ['quan-tri.nhan-vien.*'], 'quyen' => ['nhan_vien.quan_ly']],
                 ['ten' => 'Phân quyền động', 'route' => 'quan-tri.phan-quyen.index', 'patterns' => ['quan-tri.phan-quyen.*'], 'quyen' => ['phan_quyen.quan_ly']],
-                ['ten' => 'Nhật ký kiểm toán', 'route' => 'quan-tri.nhat-ky.index', 'patterns' => ['quan-tri.nhat-ky.*'], 'quyen' => ['nhat_ky.xem']],
-                ['ten' => 'Sao lưu CSDL', 'route' => 'quan-tri.sao-luu.index', 'patterns' => ['quan-tri.sao-luu.*'], 'quyen' => ['sao_luu.quan_ly']],
             ],
         ],
     ];

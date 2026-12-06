@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Middleware phân quyền động theo bảng quyen / vai_tro_quyen.
- * Cách dùng: ->middleware('quyen:don.thanh_toan') hoặc ->middleware('quyen:pos.ban_hang,ca.quan_ly')
+ * Cách dùng: ->middleware('quyen:don.thanh_toan') hoặc ->middleware('quyen:don.xem,don.van_hanh')
  */
 class KiemTraQuyen
 {

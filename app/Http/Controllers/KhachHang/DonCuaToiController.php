@@ -4,21 +4,14 @@ namespace App\Http\Controllers\KhachHang;
 
 use App\Exceptions\DatSan\DatSanException;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\DatSan\DoiLichRequest;
 use App\Http\Requests\DatSan\HuyDonRequest;
-use App\Models\ChiTietDatSan;
 use App\Models\DonDatSan;
-use App\Models\San;
-use App\Services\DatSan\DoiLichService;
 use App\Services\DatSan\GiaiPhongGiuChoService;
 use App\Services\DatSan\HuyDonService;
-use App\Services\DatSan\QrCheckInService;
 use App\Services\DatSan\VietQrService;
 use App\Services\DatSan\XacNhanThanhToanService;
-use App\Services\XuatFileService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
@@ -39,7 +32,7 @@ class DonCuaToiController extends Controller
         return view('don-cua-toi.index', compact('danhSachDon'));
     }
 
-    public function show(Request $request, DonDatSan $don, VietQrService $vietQr, QrCheckInService $qrCheckInService, DoiLichService $doiLichService, GiaiPhongGiuChoService $giaiPhong): View
+    public function show(Request $request, DonDatSan $don, VietQrService $vietQr, GiaiPhongGiuChoService $giaiPhong): View
     {
         $this->chiChuDon($request, $don);
         if ($don->daQuaHanGiuCho()) {
@@ -47,7 +40,7 @@ class DonCuaToiController extends Controller
             $don->refresh();
         }
 
-        $don->load(['chiTietDatSans.san.coSo.chuSan', 'donDichVus', 'donBanHangs.chiTiets', 'lichSuDoiLichs.sanCu', 'lichSuDoiLichs.sanMoi', 'thanhToans', 'khuyenMai']);
+        $don->load(['chiTietDatSans.san.coSo.chuSan', 'donDichVus', 'thanhToans', 'khuyenMai']);
         $daTra = $don->soTienDaTra();
         $conLai = $don->soTienConLai();
         $tienSanSauGiam = $don->tienSanPhaiTra();
@@ -69,14 +62,6 @@ class DonCuaToiController extends Controller
             ? $vietQr->thongTinChuyenKhoan($don, $tienCoc)
             : null;
 
-        $qrCheckIn = $don->qrCheckInConHieuLuc() ? $qrCheckInService->taoAnhQrDataUri($don) : null;
-        $trangThaiQr = match (true) {
-            $qrCheckIn !== null => 'CON_HIEU_LUC',
-            in_array($don->trang_thai, ['DA_NHAN_SAN', 'HOAN_THANH'], true) => 'DA_CHECK_IN',
-            $don->trang_thai === 'DA_XAC_NHAN' && $don->daQuaGioChoi() => 'DA_QUA_GIO',
-            default => 'KHONG_CO',
-        };
-
         return view('don-cua-toi.show', compact(
             'don',
             'daTra',
@@ -88,9 +73,6 @@ class DonCuaToiController extends Controller
             'coTheChonOptionThanhToan',
             'chuyenKhoan',
             'chuyenKhoanCoc',
-            'qrCheckIn',
-            'trangThaiQr',
-            'doiLichService',
         ));
     }
 
@@ -113,76 +95,6 @@ class DonCuaToiController extends Controller
             : 'Option 2: Chỉ thanh toán tiền sân, dịch vụ trả khi tới nơi';
 
         return redirect()->route('don-cua-toi.show', $don)->with('thanh_cong', "Đã chuyển sang {$nhan}.");
-    }
-
-    public function formDoiLich(Request $request, DonDatSan $don, ChiTietDatSan $chiTiet, DoiLichService $doiLich): View
-    {
-        $this->chiChuDon($request, $don);
-        if ((int) $chiTiet->ma_don_dat !== (int) $don->ma_don_dat) {
-            abort(404);
-        }
-
-        $chiTiet->load('san.coSo');
-        $coSo = $chiTiet->san->coSo;
-        $danhSachSan = San::where('ma_co_so', $coSo->ma_co_so)
-            ->where('trang_thai', San::TRANG_THAI_HOAT_DONG)
-            ->orderBy('so_san')
-            ->get();
-
-        $xemTruoc = null;
-        $loiXemTruoc = null;
-        if ($request->boolean('xem_truoc')) {
-            try {
-                $xemTruoc = $doiLich->xemTruoc(
-                    $don,
-                    $chiTiet,
-                    (int) $request->input('ma_san_moi'),
-                    (string) $request->input('ngay_moi'),
-                    (string) $request->input('gio_bat_dau_moi'),
-                    (string) $request->input('gio_ket_thuc_moi'),
-                    $request->user(),
-                );
-            } catch (DatSanException $e) {
-                $loiXemTruoc = $e->getMessage();
-            }
-        }
-
-        return view('don-cua-toi.doi-lich', compact('don', 'chiTiet', 'coSo', 'danhSachSan', 'xemTruoc', 'loiXemTruoc'));
-    }
-
-    public function xuLyDoiLich(DoiLichRequest $request, DonDatSan $don, ChiTietDatSan $chiTiet, DoiLichService $doiLich): RedirectResponse
-    {
-        $this->chiChuDon($request, $don);
-        $duLieu = $request->validated();
-
-        try {
-            $ketQua = $doiLich->doiLich(
-                $don,
-                $chiTiet,
-                (int) $duLieu['ma_san_moi'],
-                $duLieu['ngay_moi'],
-                $duLieu['gio_bat_dau_moi'],
-                $duLieu['gio_ket_thuc_moi'],
-                $request->user(),
-                $duLieu['ly_do'] ?? null,
-            );
-        } catch (DatSanException $e) {
-            return back()->withInput()->with('loi', $e->getMessage());
-        }
-
-        $thongBao = 'Đã đổi lịch thành công cho đơn '.$don->ma_don_code.'.';
-        if ($ketQua['boKhuyenMai']) {
-            $thongBao .= ' Mã khuyến mãi cũ đã được gỡ do không còn đủ điều kiện.';
-        }
-
-        return redirect()->route('don-cua-toi.show', $don)->with('thanh_cong', $thongBao);
-    }
-
-    public function hoaDonPdf(Request $request, DonDatSan $don, XuatFileService $xuatFile): Response
-    {
-        $this->chiChuDon($request, $don);
-
-        return $xuatFile->xuatHoaDonPdf($don);
     }
 
     public function huy(HuyDonRequest $request, DonDatSan $don, HuyDonService $huyDon): RedirectResponse

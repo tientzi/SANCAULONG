@@ -7,7 +7,6 @@ use App\Models\CoSoSan;
 use App\Models\NguoiDung;
 use App\Models\PhanThuong;
 use App\Models\San;
-use App\Models\SanPham;
 use App\Models\VaiTro;
 use App\Services\ChamSoc\NhacLichService;
 use App\Services\ChamSoc\TichDiemService;
@@ -15,7 +14,6 @@ use App\Services\DatSan\DatSanService;
 use App\Services\DatSan\KhungGioDat;
 use App\Services\DatSan\TrangThaiDonService;
 use App\Services\DatSan\XacNhanThanhToanService;
-use App\Services\Kho\PosService;
 use Carbon\Carbon;
 use Tests\Support\TaoDuLieuTest;
 use Tests\TestCase;
@@ -51,8 +49,6 @@ class GiaiDoan3ChamSocTest extends TestCase
         $this->owner = $this->taoNguoiDung(VaiTro::OWNER);
         $this->coSo = $this->taoCoSo($this->owner);
         $this->staff = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $this->coSo->ma_co_so]);
-        $this->moCa($this->staff, $this->coSo);
-        $this->moCa($this->owner, $this->coSo);
         $this->khach1 = $this->taoNguoiDung(VaiTro::CUSTOMER);
         $this->khach2 = $this->taoNguoiDung(VaiTro::CUSTOMER);
         $this->san = $this->taoSan($this->coSo);
@@ -92,43 +88,38 @@ class GiaiDoan3ChamSocTest extends TestCase
         }
     }
 
-    public function test_tich_diem_tu_don_san_va_pos_thang_hang_va_doi_voucher_ca_nhan(): void
+    public function test_tich_diem_tu_don_san_thang_hang_va_doi_voucher_ca_nhan(): void
     {
-        // Đặt 16:00-22:00 (6 tiếng x 100k = 600k) -> hoàn thành -> tích 60 điểm
+        // Đơn 1: 16:00-22:00 (6 tiếng x 100k = 600k) -> hoàn thành -> tích 60 điểm
         $don = app(DatSanService::class)->taoDonGiuCho($this->khach1, [new KhungGioDat($this->san->ma_san, $this->ngay, '16:00', '22:00')]);
         app(XacNhanThanhToanService::class)->xacNhan($don, $this->staff, 600000, XacNhanThanhToanService::TIEN_MAT);
 
-        Carbon::setTestNow(Carbon::parse($this->ngay.' 16:00:00'));
+        // Đơn 2: 06:00-15:00 cùng ngày (9 tiếng x 60k = 540k -> +54 điểm) => tổng 114 điểm => tự thăng hạng Bạc (BAC >= 100)!
+        $don2 = app(DatSanService::class)->taoDonGiuCho($this->khach1, [new KhungGioDat($this->san->ma_san, $this->ngay, '06:00', '15:00')]);
+        app(XacNhanThanhToanService::class)->xacNhan($don2, $this->staff, 540000, XacNhanThanhToanService::TIEN_MAT);
+
+        Carbon::setTestNow(Carbon::parse($this->ngay.' 06:00:00'));
         try {
+            app(TrangThaiDonService::class)->nhanSan($don2->fresh(), $this->staff);
+            app(TrangThaiDonService::class)->hoanThanh($don2->fresh(), $this->staff);
+
+            Carbon::setTestNow(Carbon::parse($this->ngay.' 16:00:00'));
             app(TrangThaiDonService::class)->nhanSan($don->fresh(), $this->staff);
             app(TrangThaiDonService::class)->hoanThanh($don->fresh(), $this->staff);
         } finally {
             Carbon::setTestNow();
         }
 
-        // Mua thêm POS lẻ 500k (2 ống cầu 250k) -> +50 điểm => tổng 110 điểm => tự thăng hạng Bạc (BAC >= 100)!
-        $sp = SanPham::create([
-            'ma_co_so' => $this->coSo->ma_co_so,
-            'sku' => 'LOY-'.$this->duyNhat(),
-            'ten_san_pham' => 'Ống cầu VIP',
-            'don_vi' => 'ống',
-            'gia_ban' => 250000,
-            'gia_von' => 200000,
-            'ton_kho' => 5,
-            'dang_hoat_dong' => true,
-        ]);
-        app(PosService::class)->banLe($this->coSo, [$sp->ma_san_pham => 2], 'TIEN_MAT', $this->staff, $this->khach1);
-
         $hoSo = app(TichDiemService::class)->hoSoKhach($this->khach1)->fresh('hang');
-        $this->assertSame(110, $hoSo->diem_kha_dung);
-        $this->assertSame(110, $hoSo->diem_tich_luy);
+        $this->assertSame(114, $hoSo->diem_kha_dung);
+        $this->assertSame(114, $hoSo->diem_tich_luy);
         $this->assertSame('BAC', $hoSo->hang?->ma_code);
 
-        // Đổi 50 điểm lấy voucher 25.000đ -> còn 60 điểm khả dụng (tích lũy vẫn 110)
+        // Đổi 50 điểm lấy voucher 25.000đ -> còn 64 điểm khả dụng (tích lũy vẫn 114)
         $pt = PhanThuong::where('so_diem_can', 50)->firstOrFail();
         $voucher = app(TichDiemService::class)->doiThuong($this->khach1, $pt);
-        $this->assertSame(60, $hoSo->fresh()->diem_kha_dung);
-        $this->assertSame(110, $hoSo->fresh()->diem_tich_luy);
+        $this->assertSame(64, $hoSo->fresh()->diem_kha_dung);
+        $this->assertSame(114, $hoSo->fresh()->diem_tich_luy);
 
         // Khách khác cố dùng ké voucher cá nhân => chặn
         $ngaySau = Carbon::parse($this->ngay)->addDay()->toDateString();

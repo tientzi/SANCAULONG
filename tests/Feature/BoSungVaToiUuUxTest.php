@@ -5,15 +5,11 @@ namespace Tests\Feature;
 use App\Models\DichVu;
 use App\Models\DonDatSan;
 use App\Models\HoSoChuSan;
-use App\Models\NhaCungCap;
 use App\Models\PhanThuong;
 use App\Models\Quyen;
-use App\Models\SanPham;
 use App\Models\VaiTro;
-use App\Services\ChamSoc\TichDiemService;
 use App\Services\DatSan\DatSanService;
 use App\Services\DatSan\KhungGioDat;
-use App\Services\DoanhThuService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Support\TaoDuLieuTest;
@@ -90,112 +86,6 @@ class BoSungVaToiUuUxTest extends TestCase
             ->assertSee('amount=80000', false);
     }
 
-    public function test_pos_ban_le_tich_diem_qua_sdt_va_hien_doanh_thu_pos_trong_bao_cao(): void
-    {
-        $owner = $this->taoNguoiDung(VaiTro::OWNER);
-        $coSo = $this->taoCoSo($owner);
-        $staff = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $coSo->ma_co_so]);
-        $this->moCa($staff, $coSo);
-        $khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
-
-        $sp = SanPham::create([
-            'ma_co_so' => $coSo->ma_co_so,
-            'sku' => 'POS-'.$this->duyNhat(),
-            'ten_san_pham' => 'Ống cầu Yonex',
-            'don_vi' => 'ống',
-            'gia_ban' => 100000,
-            'gia_von' => 80000,
-            'ton_kho' => 10,
-            'dang_hoat_dong' => true,
-        ]);
-
-        // Bán lẻ 2 ống (200.000đ) nhập SĐT khách để tích 20 điểm
-        $this->actingAs($staff)->post(route('quan-tri.pos.ban-le'), [
-            'ma_co_so' => $coSo->ma_co_so,
-            'san_pham' => [$sp->ma_san_pham => 2],
-            'phuong_thuc' => 'TIEN_MAT',
-            'so_dien_thoai_khach' => $khach->so_dien_thoai,
-        ])->assertRedirect();
-
-        $hoSo = app(TichDiemService::class)->hoSoKhach($khach)->fresh();
-        $this->assertSame(20, $hoSo->diem_kha_dung);
-
-        $doanhThuPos = app(DoanhThuService::class)->tongDoanhThuPos(now()->startOfDay(), now()->endOfDay(), $coSo->ma_co_so);
-        $this->assertSame(200000.0, $doanhThuPos);
-
-        $this->actingAs($owner)->get(route('quan-tri.bao-cao-doanh-thu.index', ['ma_co_so' => $coSo->ma_co_so]))
-            ->assertOk()
-            ->assertSee('Bán lẻ POS')
-            ->assertSee('200.000 đ');
-    }
-
-    public function test_kho_sua_san_pham_ncc_va_nhap_nhieu_dong_hang_trong_mot_phieu(): void
-    {
-        $owner = $this->taoNguoiDung(VaiTro::OWNER);
-        $coSo = $this->taoCoSo($owner);
-
-        $sp1 = SanPham::create([
-            'ma_co_so' => $coSo->ma_co_so,
-            'sku' => 'SP1-'.$this->duyNhat(),
-            'ten_san_pham' => 'Nước suối A',
-            'don_vi' => 'chai',
-            'gia_ban' => 10000,
-            'gia_von' => 0,
-            'ton_kho' => 0,
-            'dang_hoat_dong' => true,
-        ]);
-        $sp2 = SanPham::create([
-            'ma_co_so' => $coSo->ma_co_so,
-            'sku' => 'SP2-'.$this->duyNhat(),
-            'ten_san_pham' => 'Khăn lạnh B',
-            'don_vi' => 'cái',
-            'gia_ban' => 5000,
-            'gia_von' => 0,
-            'ton_kho' => 0,
-            'dang_hoat_dong' => true,
-        ]);
-        $ncc = NhaCungCap::create([
-            'ma_co_so' => $coSo->ma_co_so,
-            'ten_ncc' => 'Đại lý cũ',
-            'dang_hoat_dong' => true,
-        ]);
-
-        // Sửa sản phẩm & nhà cung cấp
-        $this->actingAs($owner)->put(route('quan-tri.kho.san-pham.cap-nhat', $sp1), [
-            'ten_san_pham' => 'Nước suối Aquafina',
-            'don_vi' => 'chai',
-            'gia_ban' => 12000,
-            'ton_toi_thieu' => 10,
-            'dang_hoat_dong' => 1,
-        ])->assertRedirect();
-
-        $this->actingAs($owner)->put(route('quan-tri.kho.ncc.cap-nhat', $ncc), [
-            'ten_ncc' => 'Đại lý Nước Thủ Đức',
-            'so_dien_thoai' => '0909111222',
-            'dang_hoat_dong' => 1,
-        ])->assertRedirect();
-
-        $this->assertSame('Nước suối Aquafina', $sp1->fresh()->ten_san_pham);
-        $this->assertSame(12000.0, (float) $sp1->fresh()->gia_ban);
-        $this->assertSame('Đại lý Nước Thủ Đức', $ncc->fresh()->ten_ncc);
-
-        // Lập 1 phiếu nhập gồm 2 mặt hàng
-        $this->actingAs($owner)->post(route('quan-tri.kho.nhap'), [
-            'ma_co_so' => $coSo->ma_co_so,
-            'ma_ncc' => $ncc->ma_ncc,
-            'phuong_thuc_thanh_toan' => 'CHUYEN_KHOAN',
-            'dong_nhap' => [
-                ['ma_san_pham' => $sp1->ma_san_pham, 'so_luong' => 20, 'don_gia_nhap' => 6000],
-                ['ma_san_pham' => $sp2->ma_san_pham, 'so_luong' => 30, 'don_gia_nhap' => 2000],
-            ],
-        ])->assertRedirect();
-
-        $this->assertSame(20, $sp1->fresh()->ton_kho);
-        $this->assertSame(6000.0, (float) $sp1->fresh()->gia_von);
-        $this->assertSame(30, $sp2->fresh()->ton_kho);
-        $this->assertSame(2000.0, (float) $sp2->fresh()->gia_von);
-    }
-
     public function test_quan_tri_loyalty_danh_gia_cong_khai_rbac_dong_va_ux_tab_bam_dong(): void
     {
         $admin = $this->taoNguoiDung(VaiTro::ADMIN);
@@ -243,24 +133,21 @@ class BoSungVaToiUuUxTest extends TestCase
             ->assertSee('data-row-href=', false)
             ->assertSee('Chi tiết / Xử lý');
 
-        // 4. Kiểm chứng phân quyền động cho nhóm quyền mới gắn (bỏ kho.nhap khỏi STAFF -> chặn POST kho, vẫn cho GET kho)
+        // 4. Kiểm chứng phân quyền động (bỏ don.dat_quay khỏi STAFF -> chặn GET đặt tại quầy, vẫn cho GET đơn)
         $vtOwner = VaiTro::with('quyens')->where('ma_code', VaiTro::OWNER)->firstOrFail();
         $vtStaff = VaiTro::with('quyens')->where('ma_code', VaiTro::STAFF)->firstOrFail();
         $vtCashier = VaiTro::with('quyens')->where('ma_code', VaiTro::CASHIER)->firstOrFail();
-        $maQuyenKhoNhap = (int) Quyen::where('ma_code', 'kho.nhap')->value('ma_quyen');
+        $maQuyenDatQuay = (int) Quyen::where('ma_code', 'don.dat_quay')->value('ma_quyen');
 
         $this->actingAs($admin)->post(route('quan-tri.phan-quyen.cap-nhat'), [
             'quyen' => [
                 $vtOwner->ma_vai_tro => $vtOwner->quyens->pluck('ma_quyen')->all(),
-                $vtStaff->ma_vai_tro => $vtStaff->quyens->pluck('ma_quyen')->reject(fn ($id) => (int) $id === $maQuyenKhoNhap)->values()->all(),
+                $vtStaff->ma_vai_tro => $vtStaff->quyens->pluck('ma_quyen')->reject(fn ($id) => (int) $id === $maQuyenDatQuay)->values()->all(),
                 $vtCashier->ma_vai_tro => $vtCashier->quyens->pluck('ma_quyen')->all(),
             ],
         ])->assertRedirect();
 
-        $this->actingAs($staff->fresh())->get(route('quan-tri.kho.index'))->assertOk();
-        $this->actingAs($staff->fresh())->post(route('quan-tri.kho.ncc.luu'), [
-            'ma_co_so' => $coSo->ma_co_so,
-            'ten_ncc' => 'Không được phép',
-        ])->assertForbidden();
+        $this->actingAs($staff->fresh())->get(route('quan-tri.don-dat-san.index'))->assertOk();
+        $this->actingAs($staff->fresh())->get(route('quan-tri.dat-san-quay.index'))->assertForbidden();
     }
 }

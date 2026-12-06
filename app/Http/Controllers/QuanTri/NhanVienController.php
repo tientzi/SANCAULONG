@@ -8,9 +8,7 @@ use App\Http\Requests\QuanTri\StoreNhanVienRequest;
 use App\Http\Requests\QuanTri\UpdateNhanVienRequest;
 use App\Models\CoSoSan;
 use App\Models\NguoiDung;
-use App\Models\NhatKyKiemToan;
 use App\Models\VaiTro;
-use App\Services\NhatKyService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,7 +64,7 @@ class NhanVienController extends Controller
         return view('quan-tri.nhan-vien.create', compact('danhSachCoSo'));
     }
 
-    public function store(StoreNhanVienRequest $request, NhatKyService $nhatKy): RedirectResponse
+    public function store(StoreNhanVienRequest $request): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = $request->user();
@@ -96,16 +94,6 @@ class NhanVienController extends Controller
         ]);
         $nhanVien->coSoPhuTrachs()->sync($coSoIds);
 
-        $nhatKy->ghi(
-            hanhDong: NhatKyKiemToan::NHAN_VIEN_THEM,
-            doiTuongLoai: 'nguoi_dung',
-            doiTuongId: (int) $nhanVien->ma_nguoi_dung,
-            moTa: sprintf('Tạo tài khoản %s %s (%s) phụ trách %d cơ sở.', $vaiTro->ten_vai_tro, $nhanVien->ho_ten, $nhanVien->so_dien_thoai, count($coSoIds)),
-            nguoiThucHien: $user,
-            maCoSo: (int) $coSoChinh->ma_co_so,
-            duLieuMoi: $nhanVien->only(['ho_ten', 'so_dien_thoai', 'email', 'ma_co_so', 'trang_thai']) + ['vai_tro' => $vaiTroCode, 'co_sos' => $coSoIds],
-        );
-
         return redirect()
             ->route('quan-tri.nhan-vien.index')
             ->with('thanh_cong', "Đã tạo tài khoản nhân viên {$nhanVien->ho_ten} thành công.");
@@ -122,7 +110,7 @@ class NhanVienController extends Controller
         return view('quan-tri.nhan-vien.edit', compact('nhanVien', 'danhSachCoSo'));
     }
 
-    public function update(UpdateNhanVienRequest $request, NguoiDung $nhanVien, NhatKyService $nhatKy): RedirectResponse
+    public function update(UpdateNhanVienRequest $request, NguoiDung $nhanVien): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = $request->user();
@@ -138,7 +126,6 @@ class NhanVienController extends Controller
         }
         $coSoMoi = $coSos->firstOrFail();
 
-        $duLieuCu = $nhanVien->only(['ho_ten', 'so_dien_thoai', 'email', 'ma_co_so']) + ['co_sos' => $nhanVien->danhSachMaCoSoDuocGan()];
         $capNhat = [
             'ho_ten' => $duLieu['ho_ten'],
             'so_dien_thoai' => $duLieu['so_dien_thoai'],
@@ -151,23 +138,12 @@ class NhanVienController extends Controller
         $nhanVien->update($capNhat);
         $nhanVien->coSoPhuTrachs()->sync($coSoIds);
 
-        $nhatKy->ghi(
-            hanhDong: NhatKyKiemToan::NHAN_VIEN_SUA,
-            doiTuongLoai: 'nguoi_dung',
-            doiTuongId: (int) $nhanVien->ma_nguoi_dung,
-            moTa: sprintf('Cập nhật thông tin nhân sự %s (%s).', $nhanVien->ho_ten, $nhanVien->so_dien_thoai),
-            nguoiThucHien: $user,
-            maCoSo: (int) $coSoMoi->ma_co_so,
-            duLieuCu: $duLieuCu,
-            duLieuMoi: $nhanVien->only(['ho_ten', 'so_dien_thoai', 'email', 'ma_co_so']) + ['co_sos' => $coSoIds],
-        );
-
         return redirect()
             ->route('quan-tri.nhan-vien.index')
             ->with('thanh_cong', "Đã cập nhật thông tin nhân viên {$nhanVien->ho_ten}.");
     }
 
-    public function doiTrangThai(Request $request, NguoiDung $nhanVien, NhatKyService $nhatKy): RedirectResponse
+    public function doiTrangThai(Request $request, NguoiDung $nhanVien): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = $request->user();
@@ -177,41 +153,21 @@ class NhanVienController extends Controller
             return back()->with('loi', 'Không thể thay đổi trạng thái tài khoản này.');
         }
 
-        $trangThaiCu = $nhanVien->trang_thai;
-        $trangThaiMoi = $trangThaiCu === 'ACTIVE' ? 'LOCKED' : 'ACTIVE';
+        $trangThaiMoi = $nhanVien->trang_thai === 'ACTIVE' ? 'LOCKED' : 'ACTIVE';
         $nhanVien->forceFill(['trang_thai' => $trangThaiMoi])->save();
 
         $hanhDongText = $trangThaiMoi === 'LOCKED' ? 'Khóa' : 'Mở khóa';
-        $nhatKy->ghi(
-            hanhDong: NhatKyKiemToan::NHAN_VIEN_DOI_TRANG_THAI,
-            doiTuongLoai: 'nguoi_dung',
-            doiTuongId: (int) $nhanVien->ma_nguoi_dung,
-            moTa: sprintf('%s tài khoản nhân viên %s (%s).', $hanhDongText, $nhanVien->ho_ten, $nhanVien->so_dien_thoai),
-            nguoiThucHien: $user,
-            maCoSo: $nhanVien->ma_co_so ? (int) $nhanVien->ma_co_so : null,
-            duLieuCu: ['trang_thai' => $trangThaiCu],
-            duLieuMoi: ['trang_thai' => $trangThaiMoi],
-        );
 
         return back()->with('thanh_cong', "Đã {$hanhDongText} tài khoản nhân viên {$nhanVien->ho_ten}.");
     }
 
-    public function datLaiMatKhau(DatLaiMatKhauNhanVienRequest $request, NguoiDung $nhanVien, NhatKyService $nhatKy): RedirectResponse
+    public function datLaiMatKhau(DatLaiMatKhauNhanVienRequest $request, NguoiDung $nhanVien): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = $request->user();
         $this->kiemTraQuyenTrenNhanVien($user, $nhanVien);
 
         $nhanVien->forceFill(['mat_khau_hash' => $request->validated('mat_khau_moi')])->save();
-
-        $nhatKy->ghi(
-            hanhDong: NhatKyKiemToan::NHAN_VIEN_DAT_LAI_MAT_KHAU,
-            doiTuongLoai: 'nguoi_dung',
-            doiTuongId: (int) $nhanVien->ma_nguoi_dung,
-            moTa: sprintf('Đặt lại mật khẩu cho nhân viên %s (%s).', $nhanVien->ho_ten, $nhanVien->so_dien_thoai),
-            nguoiThucHien: $user,
-            maCoSo: $nhanVien->ma_co_so ? (int) $nhanVien->ma_co_so : null,
-        );
 
         return back()->with('thanh_cong', "Đã đặt lại mật khẩu cho nhân viên {$nhanVien->ho_ten}.");
     }

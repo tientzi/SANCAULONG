@@ -92,25 +92,6 @@ class DoanhThuService
     }
 
     /**
-     * Doanh thu bán lẻ POS đã thu (thanh_toan gắn với don_ban_hang), theo thời điểm nhận tiền.
-     * Tách riêng khỏi doanh thu đặt sân (hàng POS gộp vào đơn sân nằm trong doanh thu đặt sân khi thu tiền đơn).
-     *
-     * @param  int|array<int, int>|null  $maCoSo
-     */
-    public function tongDoanhThuPos(CarbonInterface $tu, CarbonInterface $den, int|array|null $maCoSo = null): float
-    {
-        $maCoSos = $this->danhSachCoSo($maCoSo);
-
-        return round((float) DB::table('thanh_toan as tt')
-            ->join('don_ban_hang as db', 'db.ma_don_ban', '=', 'tt.ma_don_ban')
-            ->where('tt.trang_thai', 'DA_THANH_TOAN')
-            ->where('db.trang_thai', '<>', 'DA_HUY')
-            ->whereBetween('tt.thoi_gian_thanh_toan', [$tu, $den])
-            ->when($maCoSos !== null, fn ($q) => $q->whereIn('db.ma_co_so', $maCoSos))
-            ->sum('tt.so_tien'), 2);
-    }
-
-    /**
      * Số đơn theo trạng thái, xét các đơn có ít nhất một lượt chơi trong khoảng ngày.
      *
      * @param  int|array<int, int>|null  $maCoSo

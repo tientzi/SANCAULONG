@@ -5,7 +5,6 @@ namespace App\Console\Commands;
 use App\Services\ChamSoc\NhacLichService;
 use App\Services\DatSan\KhuyenMaiService;
 use App\Services\DatSan\LichCoDinhService;
-use App\Services\Kho\PosService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -46,9 +45,6 @@ class GiaiPhongGiuChoCommand extends Command
         foreach ($maKhuyenMais as $maKhuyenMai) {
             $khuyenMaiService->dongBoLuotDung((int) $maKhuyenMai);
         }
-
-        // Hàng POS gộp vào các đơn vừa hết hạn / đã hủy được nhập trả kho.
-        app(PosService::class)->traKhoHangGopCuaDonDaKetThuc();
 
         // Lịch cố định: đồng bộ trạng thái theo đơn tháng, tạo đơn tháng sau khi còn ≤ 7 ngày.
         $lichCoDinh = $lichCoDinhService->chayDinhKy();

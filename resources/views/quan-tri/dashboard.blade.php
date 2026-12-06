@@ -39,19 +39,7 @@
             <div class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">Thực thu hôm nay</div>
             <div class="text-2xl font-extrabold text-emerald-700">{{ $tien($doanhThuHomNay) }}</div>
             <div class="text-xs mt-2">
-                @if (Auth::user()->coQuyen('ca.quan_ly'))
-                    @if ($caDangMo)
-                        <a href="{{ route('quan-tri.ca-thu-ngan.index', ['ma_co_so' => $caDangMo->ma_co_so]) }}" class="text-emerald-700 font-semibold hover:underline">
-                            ● Ca #{{ $caDangMo->ma_ca }} đang mở ({{ $caDangMo->coSo?->ten_co_so }})
-                        </a>
-                    @else
-                        <a href="{{ route('quan-tri.ca-thu-ngan.index') }}" class="text-amber-700 font-semibold hover:underline">
-                            ○ Chưa mở ca tiền mặt hôm nay →
-                        </a>
-                    @endif
-                @else
-                    <span class="text-gray-500">Tổng thu đơn sân &amp; POS hôm nay</span>
-                @endif
+                <span class="text-gray-500">Tổng tiền đặt sân đã thu hôm nay</span>
             </div>
         </div>
     </div>

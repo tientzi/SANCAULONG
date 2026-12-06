@@ -3,7 +3,6 @@
 namespace App\Services\ChamSoc;
 
 use App\Exceptions\DatSan\DuLieuDatSanKhongHopLeException;
-use App\Models\DonBanHang;
 use App\Models\DonDatSan;
 use App\Models\GiaoDichDiem;
 use App\Models\HangKhachHang;
@@ -17,7 +16,7 @@ use Illuminate\Support\Str;
 
 /**
  * Tích điểm & Đổi thưởng (Loyalty):
- *   - Quy đổi mặc định: 1 điểm / 10.000đ thực thanh toán (đơn đặt sân HOAN_THANH hoặc POS lẻ).
+ *   - Quy đổi mặc định: 1 điểm / 10.000đ thực thanh toán (đơn đặt sân HOAN_THANH).
  *   - Tự động xét thăng hạng theo tổng điểm tích lũy (diem_tich_luy).
  *   - Dùng điểm khả dụng (diem_kha_dung) đổi mã khuyến mãi riêng (chỉ khách đó dùng, 1 lượt).
  */
@@ -60,29 +59,6 @@ class TichDiemService
             thamChieuLoai: 'don_dat_san',
             thamChieuId: (int) $don->ma_don_dat,
             moTa: sprintf('Tích %d điểm từ đơn đặt sân %s (%s đ).', $soDiem, $don->ma_don_code, number_format($daTraRong, 0, ',', '.')),
-        );
-    }
-
-    /** Tích điểm khi mua POS bán lẻ (nếu có gắn tài khoản khách hàng). */
-    public function tichDiemTuPos(DonBanHang $donBan): int
-    {
-        $donBan->loadMissing('khachHang');
-        if (! $donBan->khachHang || ! $donBan->khachHang->isCustomer()) {
-            return 0;
-        }
-
-        $soDiem = (int) floor((float) $donBan->tong_tien / self::TIEN_MOI_DIEM);
-        if ($soDiem <= 0) {
-            return 0;
-        }
-
-        return $this->congDiem(
-            khach: $donBan->khachHang,
-            soDiem: $soDiem,
-            loai: 'TICH_POS',
-            thamChieuLoai: 'don_ban_hang',
-            thamChieuId: (int) $donBan->ma_don_ban,
-            moTa: sprintf('Tích %d điểm từ đơn POS %s (%s đ).', $soDiem, $donBan->ma_don_code, number_format((float) $donBan->tong_tien, 0, ',', '.')),
         );
     }
 

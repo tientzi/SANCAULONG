@@ -6,7 +6,6 @@ use App\Models\DonDatSan;
 use App\Models\GiaoDichDiem;
 use App\Models\HangKhachHang;
 use App\Models\HoSoKhachHang;
-use App\Models\NhatKyKiemToan;
 use App\Models\VaiTro;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Support\TaoDuLieuTest;
@@ -72,7 +71,6 @@ class QuanLyKhachHangTest extends TestCase
             'tien_san' => 1500000,
             'tien_giam' => 0,
             'tien_dich_vu' => 0,
-            'tien_hang' => 0,
             'tong_thanh_toan' => 1500000,
             'trang_thai' => 'HOAN_THANH',
         ]);
@@ -162,11 +160,6 @@ class QuanLyKhachHangTest extends TestCase
         $this->assertSame('NAM', $hoSo->gioi_tinh);
         $this->assertSame('Hay đánh khung 19h-21h', $hoSo->ghi_chu);
 
-        $this->assertDatabaseHas('nhat_ky_kiem_toan', [
-            'hanh_dong' => NhatKyKiemToan::KHACH_HANG_SUA,
-            'doi_tuong_id' => $khach->ma_nguoi_dung,
-        ]);
-
         // Chặn trùng SĐT với khách khác
         $this->actingAs($admin)
             ->put(route('quan-tri.khach-hang.update', $khach), [
@@ -208,13 +201,6 @@ class QuanLyKhachHangTest extends TestCase
 
         $this->assertSame('ACTIVE', $khach->fresh()->trang_thai);
 
-        $this->assertSame(
-            2,
-            NhatKyKiemToan::where('hanh_dong', NhatKyKiemToan::KHACH_HANG_DOI_TRANG_THAI)
-                ->where('doi_tuong_id', $khach->ma_nguoi_dung)
-                ->count()
-        );
-
         // Tài khoản chưa kích hoạt không cho đổi sang LOCKED
         $this->actingAs($admin)
             ->post(route('quan-tri.khach-hang.doi-trang-thai', $khachChuaKichHoat))
@@ -252,11 +238,6 @@ class QuanLyKhachHangTest extends TestCase
         ]);
 
         $this->assertSame(1, $khach->notifications()->count());
-
-        $this->assertDatabaseHas('nhat_ky_kiem_toan', [
-            'hanh_dong' => NhatKyKiemToan::KHACH_HANG_DIEU_CHINH_DIEM,
-            'doi_tuong_id' => $khach->ma_nguoi_dung,
-        ]);
 
         // Trừ 30 điểm => khả dụng còn 90, tích lũy vẫn giữ 120
         $this->actingAs($admin)

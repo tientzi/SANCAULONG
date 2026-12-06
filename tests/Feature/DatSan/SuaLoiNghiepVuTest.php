@@ -2,31 +2,25 @@
 
 namespace Tests\Feature\DatSan;
 
-use App\Exceptions\DatSan\ChuaMoCaException;
 use App\Exceptions\DatSan\HuyDonKhongHopLeException;
 use App\Exceptions\DatSan\SanDaBiDatException;
 use App\Exceptions\DatSan\TrangThaiDonKhongHopLeException;
 use App\Models\ChiTietDatSan;
 use App\Models\CoSoSan;
 use App\Models\DichVu;
-use App\Models\DonBanHang;
 use App\Models\DonDatSan;
 use App\Models\GiaoDichDiem;
 use App\Models\NguoiDung;
 use App\Models\San;
-use App\Models\SanPham;
 use App\Models\VaiTro;
 use App\Services\DatSan\DatSanService;
 use App\Services\DatSan\DichVuDonService;
-use App\Services\DatSan\GiaiPhongGiuChoService;
 use App\Services\DatSan\HuyDonService;
 use App\Services\DatSan\KhungGioDat;
 use App\Services\DatSan\TrangThaiDonService;
 use App\Services\DatSan\XacNhanThanhToanService;
 use App\Services\DoanhThuService;
-use App\Services\Kho\PosService;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
 use Tests\Support\TaoDuLieuTest;
 use Tests\TestCase;
 
@@ -72,7 +66,6 @@ class SuaLoiNghiepVuTest extends TestCase
         $this->chuSan = $this->taoNguoiDung(VaiTro::OWNER);
         $this->coSo = $this->taoCoSo($this->chuSan);
         $this->staff = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $this->coSo->ma_co_so]);
-        $this->moCa($this->staff, $this->coSo);
         $this->khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
         $this->khach2 = $this->taoNguoiDung(VaiTro::CUSTOMER);
         $this->san = $this->taoSan($this->coSo);
@@ -143,9 +136,8 @@ class SuaLoiNghiepVuTest extends TestCase
 
         $this->luc($this->ngay1, '19:00');
         $sau = $trangThai->hoanThanh($don->fresh(), $this->staff);
-        $this->assertSame('DA_XAC_NHAN', $sau->trang_thai, 'Còn buổi sau => đơn quay về chờ check-in.');
+        $this->assertSame('DA_XAC_NHAN', $sau->trang_thai, 'Còn buổi sau => đơn quay về chờ nhận sân.');
         $this->assertSame(['HOAN_THANH', 'DA_DAT'], $this->trangThaiBuoi($don));
-        $this->assertTrue($sau->qrCheckInConHieuLuc(), 'QR dùng lại được cho buổi sau.');
         $this->assertFalse(GiaoDichDiem::where('tham_chieu_loai', 'don_dat_san')->where('tham_chieu_id', $don->ma_don_dat)->exists(), 'Chưa tích điểm khi đơn chưa xong.');
 
         $this->phaiLoi(SanDaBiDatException::class, fn () => $this->dat([[$this->ngay2, '18:00', '19:00']], $this->khach2));
@@ -205,71 +197,6 @@ class SuaLoiNghiepVuTest extends TestCase
         $this->assertNull($don->ma_khuyen_mai, 'Gỡ hết dịch vụ => bỏ voucher khỏi đơn.');
         $this->assertEquals(60000, (float) $don->tong_thanh_toan);
         $this->assertSame(0, $km->fresh()->so_luong_da_dung, 'Trả lượt voucher cho khách dùng lại.');
-    }
-
-    // ------------------------------------------------------------ 4. Hàng POS gộp
-
-    private function taoSanPham(int $ton = 10): SanPham
-    {
-        return SanPham::create([
-            'ma_co_so' => $this->coSo->ma_co_so, 'sku' => 'NUOC-'.$this->duyNhat(), 'ten_san_pham' => 'Nước',
-            'don_vi' => 'chai', 'gia_ban' => 10000, 'gia_von' => 5000, 'ton_kho' => $ton, 'ton_toi_thieu' => 0, 'dang_hoat_dong' => true,
-        ]);
-    }
-
-    public function test_hang_pos_gop_vao_don_bi_huy_hoac_het_han_duoc_tra_kho(): void
-    {
-        $sp = $this->taoSanPham();
-        $pos = app(PosService::class);
-
-        $donHuy = $this->dat([[$this->ngay1, '18:00', '19:00']]);
-        $donBanHuy = $pos->gopVaoDonSan($donHuy, [$sp->ma_san_pham => 3], $this->staff);
-        $this->assertSame(7, $sp->fresh()->ton_kho);
-        app(HuyDonService::class)->huy($donHuy->fresh(), $this->staff, 'Khách đổi ý');
-        $this->assertSame(10, $sp->fresh()->ton_kho, 'Hủy đơn => trả kho.');
-        $this->assertSame('DA_HUY', $donBanHuy->fresh()->trang_thai);
-
-        $donHetHan = $this->dat([[$this->ngay1, '20:00', '21:00']]);
-        $donBanHetHan = $pos->gopVaoDonSan($donHetHan, [$sp->ma_san_pham => 2], $this->staff);
-        // Thủ tục SQL so với NOW() thật của MySQL (không theo thời gian giả lập của test).
-        DonDatSan::whereKey($donHetHan->ma_don_dat)->update(['thoi_gian_het_han_giu_cho' => DB::raw('NOW() - INTERVAL 1 MINUTE')]);
-        app(GiaiPhongGiuChoService::class)->giaiPhongNeuCan(true);
-        $this->assertSame('HET_HAN', $donHetHan->fresh()->trang_thai);
-        $this->assertSame(10, $sp->fresh()->ton_kho, 'Hết hạn giữ chỗ => trả kho.');
-        $this->assertSame('DA_HUY', $donBanHetHan->fresh()->trang_thai);
-    }
-
-    public function test_hang_pos_gop_duoc_chot_khi_don_hoan_thanh(): void
-    {
-        $sp = $this->taoSanPham();
-        $don = $this->dat([[$this->ngay1, '18:00', '19:00']]);
-        $this->thu($don, 100000);
-        $donBan = app(PosService::class)->gopVaoDonSan($don->fresh(), [$sp->ma_san_pham => 2], $this->staff);
-        $this->thu($don, 20000);
-
-        $this->luc($this->ngay1, '18:00');
-        app(TrangThaiDonService::class)->nhanSan($don->fresh(), $this->staff);
-        app(TrangThaiDonService::class)->hoanThanh($don->fresh(), $this->staff);
-
-        $this->assertSame('DA_THANH_TOAN', $donBan->fresh()->trang_thai);
-        $this->assertSame(DonBanHang::LOAI_GOP_DON_SAN, $donBan->fresh()->loai_ban);
-        $this->assertSame(8, $sp->fresh()->ton_kho);
-    }
-
-    // ------------------------------------------------------------ 5. Ca tiền mặt
-
-    public function test_thu_tien_mat_bat_buoc_mo_ca(): void
-    {
-        $staffChuaMoCa = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $this->coSo->ma_co_so]);
-        $don = $this->dat([[$this->ngay1, '18:00', '19:00']]);
-
-        $this->phaiLoi(ChuaMoCaException::class, fn () => app(XacNhanThanhToanService::class)->xacNhan($don->fresh(), $staffChuaMoCa, 50000, XacNhanThanhToanService::TIEN_MAT), 'mở ca');
-        $this->assertSame('GIU_CHO', $don->fresh()->trang_thai, 'Không ghi nhận tiền khi bị chặn.');
-
-        app(XacNhanThanhToanService::class)->xacNhan($don->fresh(), $staffChuaMoCa, 50000, XacNhanThanhToanService::CHUYEN_KHOAN);
-        $this->assertSame('DA_XAC_NHAN', $don->fresh()->trang_thai, 'Chuyển khoản không cần ca.');
-
-        $this->phaiLoi(ChuaMoCaException::class, fn () => app(PosService::class)->banLe($this->coSo, [$this->taoSanPham()->ma_san_pham => 1], XacNhanThanhToanService::TIEN_MAT, $staffChuaMoCa));
     }
 
     // ------------------------------------------------------------ Quy định tiền cọc & khách không đến

@@ -10,8 +10,6 @@ use App\Models\DonDatSan;
 use App\Models\DonDichVu;
 use App\Models\KhuyenMai;
 use App\Models\NguoiDung;
-use App\Models\NhatKyKiemToan;
-use App\Services\NhatKyService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -93,7 +91,7 @@ class DichVuDonService
             throw new DuLieuDatSanKhongHopLeException('Dịch vụ không thuộc cơ sở này hoặc đã ngừng cung cấp.');
         }
 
-        return DB::transaction(function () use ($don, $dichVu, $soLuong, $nhanVien, $coSo, $ghiChu) {
+        return DB::transaction(function () use ($don, $dichVu, $soLuong, $nhanVien, $ghiChu) {
             /** @var DonDatSan $donKhoa */
             $donKhoa = DonDatSan::query()->whereKey($don->getKey())->lockForUpdate()->firstOrFail();
 
@@ -117,16 +115,6 @@ class DichVuDonService
 
             $this->dongBoTienDichVu($donKhoa);
 
-            app(NhatKyService::class)->ghi(
-                hanhDong: NhatKyKiemToan::DON_THEM_DICH_VU,
-                doiTuongLoai: 'don_dat_san',
-                doiTuongId: (int) $donKhoa->ma_don_dat,
-                moTa: sprintf('Thêm dịch vụ "%s" (SL: %s) = %s đ vào đơn %s.', $dichVu->ten_dich_vu, rtrim(rtrim(number_format($soLuong, 2, '.', ''), '0'), '.'), number_format($thanhTien, 0, ',', '.'), $donKhoa->ma_don_code),
-                nguoiThucHien: $nhanVien,
-                maCoSo: (int) $coSo->ma_co_so,
-                duLieuMoi: ['ma_don_dich_vu' => $dong->ma_don_dich_vu, 'ten_dich_vu' => $dong->ten_dich_vu, 'so_luong' => $soLuong, 'thanh_tien' => $thanhTien],
-            );
-
             return $dong;
         });
     }
@@ -143,7 +131,7 @@ class DichVuDonService
             throw new KhongCoQuyenDatSanException('Bạn không có quyền gỡ dịch vụ của cơ sở này.');
         }
 
-        DB::transaction(function () use ($don, $donDichVu, $nhanVien, $coSo) {
+        DB::transaction(function () use ($don, $donDichVu) {
             /** @var DonDatSan $donKhoa */
             $donKhoa = DonDatSan::query()->whereKey($don->getKey())->lockForUpdate()->firstOrFail();
 
@@ -151,20 +139,9 @@ class DichVuDonService
                 throw new DuLieuDatSanKhongHopLeException('Không thể gỡ dịch vụ ở trạng thái hiện tại của đơn.');
             }
 
-            $duLieuCu = $donDichVu->only(['ma_don_dich_vu', 'ten_dich_vu', 'so_luong', 'thanh_tien']);
             $donDichVu->delete();
 
             $this->dongBoTienDichVu($donKhoa);
-
-            app(NhatKyService::class)->ghi(
-                hanhDong: NhatKyKiemToan::DON_GO_DICH_VU,
-                doiTuongLoai: 'don_dat_san',
-                doiTuongId: (int) $donKhoa->ma_don_dat,
-                moTa: sprintf('Gỡ dịch vụ "%s" (%s đ) khỏi đơn %s.', $duLieuCu['ten_dich_vu'], number_format((float) $duLieuCu['thanh_tien'], 0, ',', '.'), $donKhoa->ma_don_code),
-                nguoiThucHien: $nhanVien,
-                maCoSo: (int) $coSo->ma_co_so,
-                duLieuCu: $duLieuCu,
-            );
         });
     }
 
@@ -193,7 +170,7 @@ class DichVuDonService
         }
 
         $don->fill($capNhat);
-        $capNhat['tong_thanh_toan'] = round($don->tienSanSauGiam() + $tienDichVu + (float) $don->tien_hang, 2);
+        $capNhat['tong_thanh_toan'] = round($don->tienSanSauGiam() + $tienDichVu, 2);
         $don->update($capNhat);
 
         if ($maKhuyenMaiTraLuot !== null) {

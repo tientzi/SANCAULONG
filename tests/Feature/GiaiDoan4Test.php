@@ -11,7 +11,6 @@ use App\Services\DatSan\DatSanService;
 use App\Services\DatSan\KhungGioDat;
 use App\Services\DatSan\XacNhanThanhToanService;
 use App\Services\DoanhThuService;
-use App\Services\Kho\CaThuNganService;
 use Carbon\Carbon;
 use Database\Seeders\SampleDataSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -47,8 +46,6 @@ class GiaiDoan4Test extends TestCase
         $this->chuSan = $this->taoNguoiDung(VaiTro::OWNER);
         $this->coSo = $this->taoCoSo($this->chuSan, ['ten_co_so' => 'Co so bao cao A']); // mở 05:00-22:00
         $this->staff = $this->taoNguoiDung(VaiTro::STAFF, ['ma_co_so' => $this->coSo->ma_co_so]);
-        $this->moCa($this->staff, $this->coSo);
-        $this->moCa($this->chuSan, $this->coSo);
         $this->khach = $this->taoNguoiDung(VaiTro::CUSTOMER);
         $this->san = $this->taoSan($this->coSo);
         $this->taoBangGiaDayDu($this->san);
@@ -59,12 +56,8 @@ class GiaiDoan4Test extends TestCase
     {
         $san ??= $this->san;
         $nguoiThu ??= $this->staff;
-        $coSoCuaSan = $san->coSo;
-        if ($phuongThuc === 'TIEN_MAT' && ! app(CaThuNganService::class)->caDangMo($nguoiThu, (int) $coSoCuaSan->ma_co_so)) {
-            $this->moCa($nguoiThu, $coSoCuaSan);
-        }
         $don = app(DatSanService::class)->taoDonGiuCho($this->khach, [new KhungGioDat($san->ma_san, $this->ngay, $tu, $den)]);
-        app(XacNhanThanhToanService::class)->xacNhan($don, $nguoiThu ?? $this->staff, $soTien, $phuongThuc);
+        app(XacNhanThanhToanService::class)->xacNhan($don, $nguoiThu, $soTien, $phuongThuc);
 
         return $don->fresh();
     }
