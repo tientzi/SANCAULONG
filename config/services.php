@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'firebase' => [
+        'api_key' => env('FIREBASE_API_KEY', 'AIzaSyDuAHVlDbSE0pNc7Axv0_wHwvQYFaDRO4w'),
+        'auth_domain' => env('FIREBASE_AUTH_DOMAIN', 'san-cau-long-uhuo.firebaseapp.com'),
+        'project_id' => env('FIREBASE_PROJECT_ID', 'san-cau-long-uhuo'),
+        'app_id' => env('FIREBASE_APP_ID', '1:615209918271:web:10d4ace91a9eb0db5d7d8a'),
+    ],
+
 ];
