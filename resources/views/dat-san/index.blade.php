@@ -12,7 +12,6 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
     <div>
         <h1 class="text-2xl font-bold text-gray-800">Đặt sân cầu lông</h1>
-        <p class="text-sm text-gray-500 mt-1">Chọn cơ sở và ngày chơi, chọn các khung giờ trống trên ma trận lịch sân rồi giữ chỗ. Sân được giữ {{ \App\Services\DatSan\DatSanService::SO_PHUT_GIU_CHO }} phút để bạn thanh toán.</p>
     </div>
 
     @include('partials.thong-bao')

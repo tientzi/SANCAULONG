@@ -20,7 +20,6 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Điều phối đơn đặt sân</h2>
-            <p class="text-sm text-gray-500 mt-1">Chọn nhanh nhóm việc cần xử lý bên dưới, bấm trực tiếp vào bất kỳ dòng đơn nào để thu tiền, nhận sân hoặc hoàn thành.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
             @if (Auth::user()->coQuyen('don.dat_quay'))

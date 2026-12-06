@@ -13,7 +13,6 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Báo cáo doanh thu</h2>
-            <p class="text-sm text-gray-500 mt-1">Doanh thu = tiền thực nhận của các đơn còn hiệu lực, theo ngày nhận tiền (không tính đơn đã hủy / hết hạn).</p>
         </div>
         <button type="button" onclick="window.print()" class="print:hidden px-3.5 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold cursor-pointer shrink-0">
             In báo cáo

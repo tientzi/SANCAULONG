@@ -13,7 +13,6 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Quản lý khách hàng</h2>
-            <p class="text-sm text-gray-500 mt-1">Theo dõi hồ sơ, hạng thành viên, điểm tích lũy và lịch sử đặt sân của khách hàng.</p>
         </div>
     </div>
 

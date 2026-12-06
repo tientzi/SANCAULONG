@@ -48,7 +48,6 @@
                     required
                     class="w-full px-3.5 py-2.5 border @error('so_san') border-red-300 ring-1 ring-red-300 @else border-gray-300 @enderror rounded-lg text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 >
-                <p class="text-xs text-gray-500 mt-1">Số nguyên dương (1, 2, 3...) duy nhất trong cơ sở này.</p>
                 @error('so_san')
                     <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
                 @enderror
@@ -68,7 +67,6 @@
                     required
                     class="w-full px-3.5 py-2.5 border @error('ma_san_code') border-red-300 ring-1 ring-red-300 @else border-gray-300 @enderror rounded-lg text-sm uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 >
-                <p class="text-xs text-gray-500 mt-1">Chữ, số, gạch ngang (-) hoặc gạch dưới (_).</p>
                 @error('ma_san_code')
                     <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
                 @enderror

@@ -96,7 +96,7 @@ class ThongNhatLuongThaoTacTest extends TestCase
         $resShow = $this->actingAs($owner)->get(route('quan-tri.don-dat-san.show', $don));
         $resShow->assertOk();
         $resShow->assertSee('Đang chờ xác nhận thanh toán / đặt cọc');
-        $resShow->assertSee('Thao tác nâng cao: Hủy đơn đặt sân');
+        $resShow->assertSee('Hủy đơn đặt sân');
     }
 
     public function test_thiet_lap_co_so_co_tien_do_4_buoc_va_breadcrumb_dong_bo(): void

@@ -7,7 +7,6 @@
     <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-200">
         <div class="text-center mb-8">
             <h2 class="text-2xl font-bold text-gray-900">Đăng nhập tài khoản</h2>
-            <p class="text-sm text-gray-500 mt-2">Nhập email hoặc số điện thoại để tiếp tục</p>
         </div>
 
         <form action="{{ route('dang-nhap.xu-ly') }}" method="POST" class="space-y-5">

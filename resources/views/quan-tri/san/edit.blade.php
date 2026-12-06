@@ -19,9 +19,6 @@
     <div class="flex items-center justify-between">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Chỉnh Sửa Sân Thi Đấu</h2>
-            <p class="text-sm text-gray-500 mt-1">
-                Cập nhật thông tin cho <span class="font-semibold text-gray-700">{{ $san->ten_san }}</span> - Cơ sở: <span class="font-semibold text-gray-700">{{ $coSo->ten_co_so }}</span>
-            </p>
         </div>
         <a href="{{ route('quan-tri.san.index', $coSo) }}" class="inline-flex items-center space-x-1.5 text-gray-600 hover:text-gray-900 bg-white hover:bg-gray-50 px-3.5 py-2 rounded-lg border border-gray-300 text-sm font-medium transition shadow-sm">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -51,7 +48,6 @@
                     required
                     class="w-full px-3.5 py-2.5 border @error('so_san') border-red-300 ring-1 ring-red-300 @else border-gray-300 @enderror rounded-lg text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 >
-                <p class="text-xs text-gray-500 mt-1">Số nguyên dương (1, 2, 3...) duy nhất trong cơ sở này.</p>
                 @error('so_san')
                     <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
                 @enderror
@@ -70,7 +66,6 @@
                     required
                     class="w-full px-3.5 py-2.5 border @error('ma_san_code') border-red-300 ring-1 ring-red-300 @else border-gray-300 @enderror rounded-lg text-sm uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 >
-                <p class="text-xs text-gray-500 mt-1">Chữ, số, gạch ngang (-) hoặc gạch dưới (_).</p>
                 @error('ma_san_code')
                     <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
                 @enderror

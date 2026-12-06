@@ -109,7 +109,6 @@
         <div class="flex items-end justify-between gap-4">
             <div>
                 <h2 class="text-xl font-bold text-gray-900">Danh sách sân</h2>
-                <p class="text-sm text-gray-500 mt-0.5">Chọn sân để mở lịch trống và đặt khung giờ phù hợp.</p>
             </div>
             <a href="{{ route('dat-san.index') }}" class="text-sm font-medium text-emerald-700 hover:underline whitespace-nowrap">
                 Xem ma trận lịch &rarr;
@@ -219,7 +218,6 @@
             <div class="px-5 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h2 class="text-base font-bold text-gray-900">Dịch vụ tại sân</h2>
-                    <p class="text-xs text-gray-500 mt-0.5">Đặt kèm khi giữ chỗ hoặc gọi trực tiếp tại quầy.</p>
                 </div>
                 <a href="{{ route('dat-san.index') }}" class="text-xs font-semibold text-emerald-700 hover:underline whitespace-nowrap">Đặt sân &rarr;</a>
             </div>

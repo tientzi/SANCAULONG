@@ -17,7 +17,6 @@
     <div class="flex items-center justify-between">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Tạo Mã Khuyến Mãi Mới</h2>
-            <p class="text-sm text-gray-500 mt-1">Thiết lập chương trình giảm giá và điều kiện áp dụng khi đặt sân.</p>
         </div>
         <a href="{{ route('quan-tri.khuyen-mai.index') }}" class="inline-flex items-center space-x-1.5 text-gray-600 hover:text-gray-900 bg-white hover:bg-gray-50 px-3.5 py-2 rounded-lg border border-gray-300 text-sm font-medium transition shadow-sm">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -53,9 +52,6 @@
                     </option>
                 @endforeach
             </select>
-            <p class="text-xs text-gray-500 mt-1">
-                Mã riêng của một cơ sở chỉ dùng được khi đặt sân ở cơ sở đó. Mã toàn hệ thống do quản trị viên tạo và dùng được ở mọi cơ sở.
-            </p>
             @error('ma_co_so')
                 <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
             @enderror
@@ -76,7 +72,6 @@
                     required
                     class="w-full px-3.5 py-2.5 border @error('ma_code') border-red-300 ring-1 ring-red-300 @else border-gray-300 @enderror rounded-lg text-sm font-mono uppercase font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 >
-                <p class="text-xs text-gray-500 mt-1">Hệ thống sẽ tự động chuyển thành chữ IN HOA và bỏ khoảng trắng.</p>
                 @error('ma_code')
                     <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
                 @enderror
@@ -163,7 +158,6 @@
                     placeholder="VD: 50000 (Để trống nếu không giới hạn trần)"
                     class="w-full px-3.5 py-2.5 border @error('giam_toi_da') border-red-300 ring-1 ring-red-300 @else border-gray-300 @enderror rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 >
-                <p class="text-xs text-gray-500 mt-1">Chỉ áp dụng khi giảm theo %. Với giảm tiền cố định, hệ thống sẽ tự lưu trống.</p>
                 @error('giam_toi_da')
                     <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
                 @enderror
@@ -184,7 +178,6 @@
                     required
                     class="w-full px-3.5 py-2.5 border @error('don_hang_toi_thieu') border-red-300 ring-1 ring-red-300 @else border-gray-300 @enderror rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 >
-                <p class="text-xs text-gray-500 mt-1">Đơn đặt sân phải có tổng tiền bằng hoặc lớn hơn mức này mới được dùng mã.</p>
                 @error('don_hang_toi_thieu')
                     <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
                 @enderror
@@ -223,7 +216,6 @@
                     placeholder="Để trống nếu không giới hạn"
                     class="w-full px-3.5 py-2.5 border @error('so_luong_toi_da') border-red-300 ring-1 ring-red-300 @else border-gray-300 @enderror rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 >
-                <p class="text-xs text-gray-500 mt-1">Khi đạt số lượt này, mã sẽ tự động hết lượt.</p>
                 @error('so_luong_toi_da')
                     <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
                 @enderror
@@ -260,7 +252,6 @@
                     required
                     class="w-full px-3.5 py-2.5 border @error('den_luc') border-red-300 ring-1 ring-red-300 @else border-gray-300 @enderror rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
                 >
-                <p class="text-xs text-gray-500 mt-1">Thời gian kết thúc phải sau thời gian bắt đầu.</p>
                 @error('den_luc')
                     <p class="text-xs text-red-600 mt-1 font-medium">{{ $message }}</p>
                 @enderror

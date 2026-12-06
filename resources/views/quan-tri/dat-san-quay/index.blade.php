@@ -12,7 +12,6 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">Đặt sân tại quầy</h2>
-            <p class="text-sm text-gray-500 mt-1">Tạo đơn hộ khách gọi điện hoặc đến trực tiếp. Nhập SĐT tự nhận diện khách quen.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
             @if (Auth::user()->coQuyen('don.xem'))
@@ -93,7 +92,6 @@
                     <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm cursor-pointer">Tạo đơn giữ chỗ</button>
                 </div>
             </div>
-            <p class="text-xs text-gray-500">Khách mới sẽ được tạo tài khoản chưa kích hoạt theo số điện thoại; sau này khách đăng ký bằng đúng số này sẽ dùng lại tài khoản và thấy các đơn cũ.</p>
         </form>
         <script>
             (function () {

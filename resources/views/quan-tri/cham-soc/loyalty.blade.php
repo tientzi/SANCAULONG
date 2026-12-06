@@ -13,7 +13,6 @@
     @if ($tabHienTai === 'phan-thuong')
     <div>
         <h2 class="text-2xl font-bold text-gray-800">Phần thưởng đổi điểm</h2>
-        <p class="text-sm text-gray-500 mt-1">Cấu hình voucher giảm giá sân và dịch vụ để khách dùng điểm tích lũy đổi thưởng.</p>
     </div>
 
 
@@ -150,7 +149,6 @@
     @else
     <div>
         <h2 class="text-2xl font-bold text-gray-800">Hạng khách hàng</h2>
-        <p class="text-sm text-gray-500 mt-1">Cấu hình mốc điểm tích lũy tự động thăng hạng (1 điểm / 10.000đ thanh toán hoàn tất).</p>
     </div>
 
     {{-- Mốc hạng khách hàng --}}
