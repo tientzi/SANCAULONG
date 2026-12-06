@@ -13,7 +13,6 @@ use App\Models\San;
 use App\Models\VaiTro;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class SampleDataSeeder extends Seeder
 {
@@ -48,12 +47,8 @@ class SampleDataSeeder extends Seeder
             ['ten_vai_tro' => 'Khách hàng', 'mo_ta' => 'Khách đặt sân', 'dang_hoat_dong' => true]
         );
 
-        // Mật khẩu chung cho tài khoản mẫu: lấy từ SAMPLE_PASSWORD trong .env,
-        // không có thì sinh ngẫu nhiên và in ra (không còn ghi cứng "123456").
-        $matKhauMau = env('SAMPLE_PASSWORD') ?: Str::password(12, symbols: false);
-        if (! env('SAMPLE_PASSWORD')) {
-            $this->command?->warn("Mật khẩu các tài khoản mẫu: {$matKhauMau}");
-        }
+        // Mật khẩu chung cho tài khoản mẫu ở môi trường local (chỉ chạy khi không phải production).
+        $matKhauMau = env('SAMPLE_PASSWORD') ?: 'SanCauLong2026';
         $matKhauHash = Hash::make($matKhauMau);
 
         // 2. Người dùng: 1 ADMIN, 1 OWNER, 1 STAFF, 3 CUSTOMER
