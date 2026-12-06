@@ -9,8 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * Bảng don_dat_san - một đơn có thể gồm nhiều chi tiết (nhiều sân / khung giờ).
- * Huỷ đơn phải gọi sp_huy_don_dat_san, không tự cập nhật trạng thái bằng PHP.
+ * Bảng don_dat_san - quản lý đơn đặt sân, tiền sân, dịch vụ và trạng thái thanh toán.
  */
 class DonDatSan extends Model
 {
@@ -71,6 +70,8 @@ class DonDatSan extends Model
         ];
     }
 
+    // Quan hệ bảng
+
     public function khachHang(): BelongsTo
     {
         return $this->belongsTo(NguoiDung::class, 'ma_khach_hang', 'ma_nguoi_dung');
@@ -112,19 +113,21 @@ class DonDatSan extends Model
         return 'ma_don_dat';
     }
 
-    /** Tiền sân sau khi trừ khuyến mãi (khuyến mãi chỉ áp lên tiền sân, không âm). */
+    // Hàm hỗ trợ nghiệp vụ
+
+    /** Tính tiền sân sau khi trừ khuyến mãi (không âm). */
     public function tienSanSauGiam(): float
     {
         return round(max((float) $this->tien_san - (float) $this->tien_giam, 0), 2);
     }
 
-    /** Tiền sân khách phải trả (voucher giảm dịch vụ không trừ vào tiền sân). */
+    /** Tính tiền sân khách phải trả (không trừ voucher dành cho dịch vụ). */
     public function tienSanPhaiTra(): float
     {
         return $this->laGiamDichVu() ? round((float) $this->tien_san, 2) : $this->tienSanSauGiam();
     }
 
-    /** Đơn đang dùng voucher giảm giá DỊCH VỤ (tien_giam là phần giảm trên tiền dịch vụ, không phải tiền sân). */
+    /** Kiểm tra đơn có đang áp dụng voucher giảm giá dịch vụ hay không. */
     public function laGiamDichVu(): bool
     {
         if (! $this->ma_khuyen_mai) {
@@ -134,21 +137,19 @@ class DonDatSan extends Model
         return ($this->khuyenMai?->pham_vi_ap_dung ?? KhuyenMai::PHAM_VI_SAN) === KhuyenMai::PHAM_VI_DICH_VU;
     }
 
-    /** Tính tổng cần thanh toán khớp ràng buộc DB: MAX(tien_san - tien_giam, 0) + tien_dich_vu. */
+    /** Tính tổng tiền cần thanh toán của đơn (tiền sân sau giảm + tiền dịch vụ). */
     public function tinhTongThanhToan(): float
     {
         return round($this->tienSanSauGiam() + (float) $this->tien_dich_vu, 2);
     }
 
-    /** Cập nhật lại tong_thanh_toan từ các thành phần tiền hiện tại. */
+    /** Đồng bộ lại cột tong_thanh_toan theo các thành phần tiền hiện tại. */
     public function dongBoTongThanhToan(): void
     {
         $this->update(['tong_thanh_toan' => $this->tinhTongThanhToan()]);
     }
 
-    /**
-     * Tổng tiền ĐÃ THỰC NHẬN cho đơn (cọc + các lần trả sau), chỉ tính thanh toán DA_THANH_TOAN.
-     */
+    /** Tính tổng số tiền đã thanh toán thành công của đơn. */
     public function soTienDaTra(): float
     {
         if ($this->relationLoaded('thanhToans')) {
@@ -158,19 +159,19 @@ class DonDatSan extends Model
         return round((float) $this->thanhToans()->where('trang_thai', 'DA_THANH_TOAN')->sum('so_tien'), 2);
     }
 
-    /** Số tiền còn phải thu (không âm). */
+    /** Tính số tiền còn lại phải thu của đơn. */
     public function soTienConLai(): float
     {
         return round(max((float) $this->tong_thanh_toan - $this->soTienDaTra(), 0), 2);
     }
 
-    /** Đơn đã hủy hoặc hết hạn giữ chỗ. */
+    /** Kiểm tra đơn đã bị hủy hoặc hết hạn giữ chỗ hay chưa. */
     public function laDonDaHuyHoacHetHan(): bool
     {
         return in_array($this->trang_thai, ['DA_HUY', 'HET_HAN'], true);
     }
 
-    /** Cơ sở của đơn (một đơn chỉ gồm sân của 1 cơ sở - DatSanService đảm bảo). */
+    /** Lấy cơ sở sân tương ứng với đơn đặt. */
     public function coSo(): ?CoSoSan
     {
         if ($this->relationLoaded('chiTietDatSans')) {
@@ -183,7 +184,7 @@ class DonDatSan extends Model
         return $this->chiTietDatSans()->with('san.coSo')->first()?->san?->coSo;
     }
 
-    /** Thời điểm bắt đầu chơi sớm nhất trong đơn. */
+    /** Lấy thời điểm bắt đầu chơi sớm nhất trong đơn. */
     public function gioBatDauSomNhat(): ?Carbon
     {
         $chiTiet = $this->chiTietDatSans()->orderBy('ngay_choi')->orderBy('gio_bat_dau')->first();
@@ -191,7 +192,7 @@ class DonDatSan extends Model
         return $chiTiet ? Carbon::parse($chiTiet->ngay_choi->toDateString().' '.$chiTiet->gio_bat_dau) : null;
     }
 
-    /** Đơn GIU_CHO đã quá hạn giữ chỗ (kể cả khi cron chưa kịp chuyển sang HET_HAN). */
+    /** Kiểm tra đơn giữ chỗ đã quá thời hạn thanh toán hay chưa. */
     public function daQuaHanGiuCho(): bool
     {
         return $this->trang_thai === 'GIU_CHO'
@@ -199,13 +200,14 @@ class DonDatSan extends Model
             && $this->thoi_gian_het_han_giu_cho->lte(now());
     }
 
-    /** Thời điểm kết thúc muộn nhất của tất cả các khung giờ trong đơn. */
+    /** Lấy thời điểm kết thúc chơi muộn nhất trong các khung giờ còn hiệu lực. */
     public function gioKetThucMuonNhat(): ?Carbon
     {
         $chiTiets = $this->relationLoaded('chiTietDatSans')
             ? $this->chiTietDatSans
             : $this->chiTietDatSans()->get();
 
+        // Tìm mốc kết thúc lớn nhất trong các chi tiết chưa hủy/hết hạn
         $muonNhat = null;
         foreach ($chiTiets as $ct) {
             if (in_array($ct->trang_thai, ['DA_HUY', 'HET_HAN'], true)) {
@@ -220,7 +222,7 @@ class DonDatSan extends Model
         return $muonNhat;
     }
 
-    /** Tất cả các khung giờ chơi trong đơn đều đã trôi qua thời điểm kết thúc. */
+    /** Kiểm tra toàn bộ khung giờ chơi trong đơn đã kết thúc hay chưa. */
     public function daQuaGioChoi(): bool
     {
         $ketThuc = $this->gioKetThucMuonNhat();
@@ -229,7 +231,7 @@ class DonDatSan extends Model
     }
 
     /**
-     * Tóm tắt gọn cho đơn lịch cố định (chỉ gồm ngày bắt đầu, ngày kết thúc, khung giờ, sân và số buổi).
+     * Trả về thông tin tóm tắt (sân, khung giờ, khoảng ngày, số buổi) cho đơn lịch cố định.
      *
      * @return array{ten_san: string, ten_co_so: string, gio_bat_dau: string, gio_ket_thuc: string, tu_ngay: Carbon, den_ngay: Carbon, so_buoi: int}|null
      */
@@ -239,6 +241,7 @@ class DonDatSan extends Model
             return null;
         }
 
+        // Lấy và sắp xếp danh sách buổi chơi theo ngày và giờ tăng dần
         $chiTiets = ($this->relationLoaded('chiTietDatSans')
             ? $this->chiTietDatSans
             : $this->chiTietDatSans()->with('san.coSo')->get())
@@ -249,6 +252,7 @@ class DonDatSan extends Model
             return null;
         }
 
+        // Tổng hợp thông tin buổi đầu, buổi cuối và tổng số buổi
         $dau = $chiTiets->first();
         $cuoi = $chiTiets->last();
 

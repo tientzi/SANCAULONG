@@ -6,24 +6,24 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Middleware kiểm tra vai trò của người dùng trước khi truy cập route.
+ */
 class KiemTraVaiTro
 {
     /**
-     * Handle an incoming request.
-     *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
-     * @param  string  ...$roles
+     * Xác thực phiên đăng nhập và đối chiếu vai trò được phép truy cập.
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         $user = $request->user();
 
-        // Chưa đăng nhập -> chuyển hướng về route 'dang-nhap'
+        // Chuyển về trang đăng nhập nếu chưa xác thực
         if (! $user) {
             return redirect()->route('dang-nhap');
         }
 
-        // Đã đăng nhập nhưng không có vai trò phù hợp -> 403
+        // Từ chối truy cập nếu vai trò không nằm trong danh sách cho phép
         if (! empty($roles) && ! $user->hasRole(...$roles)) {
             abort(403, 'Bạn không có quyền truy cập.');
         }

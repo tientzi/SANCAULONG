@@ -14,12 +14,13 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Các chức năng chăm sóc & giữ chân khách hàng: Tích điểm & Đổi thưởng.
+ * Controller trang tích điểm thành viên và đổi phần thưởng voucher cho khách hàng.
  */
 class ChamSocController extends Controller
 {
-    // ---- 1. Tích điểm & Đổi thưởng (Loyalty) ----
-
+    /**
+     * Hiển thị thông tin hạng thành viên, điểm hiện có, danh sách phần thưởng, voucher và lịch sử điểm.
+     */
     public function tichDiem(Request $request, TichDiemService $service): View
     {
         $khach = $request->user();
@@ -32,6 +33,9 @@ class ChamSocController extends Controller
         return view('cham-soc.tich-diem', compact('hoSo', 'cacHang', 'phanThuongs', 'vouchers', 'lichSuDiem'));
     }
 
+    /**
+     * Xử lý yêu cầu đổi điểm tích lũy lấy mã voucher phần thưởng.
+     */
     public function doiThuong(Request $request, PhanThuong $phanThuong, TichDiemService $service): RedirectResponse
     {
         try {

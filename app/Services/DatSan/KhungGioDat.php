@@ -3,8 +3,8 @@
 namespace App\Services\DatSan;
 
 /**
- * Một khoảng giờ khách muốn đặt trên một sân, trong một ngày.
- * Giờ dạng "HH:MM" hoặc "HH:MM:SS", phải tròn 00 hoặc 30 phút.
+ * Đối tượng truyền dữ liệu (DTO) biểu diễn một khung giờ đặt trên một sân trong một ngày.
+ * Giờ sử dụng định dạng HH:MM hoặc HH:MM:SS theo bước 30 phút.
  */
 final class KhungGioDat
 {

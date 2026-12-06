@@ -12,10 +12,13 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Controller xử lý đăng ký tài khoản khách hàng mới hoặc kích hoạt tài khoản đã tạo tại quầy.
+ */
 class DangKyController extends Controller
 {
     /**
-     * Hiển thị form đăng ký tài khoản.
+     * Hiển thị biểu mẫu đăng ký tài khoản.
      */
     public function hienForm()
     {
@@ -23,11 +26,11 @@ class DangKyController extends Controller
     }
 
     /**
-     * Xử lý đăng ký tài khoản / kích hoạt tài khoản tạo trước tại quầy.
+     * Xác thực dữ liệu, tạo mới hoặc kích hoạt tài khoản khách hàng và đăng nhập ngay.
      */
     public function xuLy(Request $request)
     {
-        // 1. Validate với messages() và attributes() tiếng Việt
+        // Kiểm tra tính hợp lệ của dữ liệu đăng ký
         $request->validate([
             'ho_ten' => ['required', 'string', 'max:150'],
             'so_dien_thoai' => ['required', 'string', 'regex:/^0\d{9}$/'],
@@ -49,32 +52,29 @@ class DangKyController extends Controller
             'mat_khau_confirmation' => 'Xác nhận mật khẩu',
         ]);
 
-        // 2. Chuẩn hóa dữ liệu đầu vào (trim, lowercase email)
+        // Chuẩn hóa thông tin đầu vào
         $hoTen = trim($request->input('ho_ten'));
         $soDienThoai = trim($request->input('so_dien_thoai'));
         $email = mb_strtolower(trim($request->input('email')));
         $matKhau = $request->input('mat_khau');
 
-        // 3. Thực thi transaction an toàn
+        // Tạo mới hoặc kích hoạt tài khoản trong transaction để tránh trùng lặp đồng thời
         try {
             $user = DB::transaction(function () use ($hoTen, $soDienThoai, $email, $matKhau) {
-                // Khóa dòng theo số điện thoại
+                // Khóa dòng theo số điện thoại để xử lý đồng thời an toàn
                 $existingUser = NguoiDung::where('so_dien_thoai', $soDienThoai)
                     ->lockForUpdate()
                     ->first();
 
-                // TRƯỜNG HỢP A: Đã có bản ghi 'CHUA_KICH_HOAT' (nhân viên tạo tại quầy).
-                // Cập nhật thông tin đăng ký và kích hoạt tài khoản ngay để khách sử dụng cùng lịch sử đơn cũ.
+                // Trường hợp 1: SĐT đã có tài khoản chưa kích hoạt từ quầy -> cập nhật thông tin và kích hoạt
                 if ($existingUser) {
                     if ($existingUser->trang_thai === 'CHUA_KICH_HOAT') {
-                        // Kiểm tra vai trò: Phải là CUSTOMER
                         if (! $existingUser->isCustomer()) {
                             throw ValidationException::withMessages([
                                 'so_dien_thoai' => 'Số điện thoại không hợp lệ.',
                             ]);
                         }
 
-                        // Kiểm tra email không trùng với người khác
                         $emailExists = NguoiDung::where('email', $email)
                             ->where('ma_nguoi_dung', '<>', $existingUser->ma_nguoi_dung)
                             ->exists();
@@ -85,7 +85,6 @@ class DangKyController extends Controller
                             ]);
                         }
 
-                        // Cập nhật thông tin (mat_khau_hash được cast 'hashed' tự động băm) và kích hoạt ngay
                         $existingUser->forceFill([
                             'ho_ten' => $hoTen,
                             'email' => $email,
@@ -93,7 +92,6 @@ class DangKyController extends Controller
                             'trang_thai' => 'ACTIVE',
                         ])->save();
 
-                        // Đảm bảo hồ sơ khách hàng tồn tại
                         HoSoKhachHang::firstOrCreate([
                             'ma_nguoi_dung' => $existingUser->ma_nguoi_dung,
                         ]);
@@ -101,14 +99,13 @@ class DangKyController extends Controller
                         return $existingUser;
                     }
 
-                    // TRƯỜNG HỢP B: Đã có bản ghi và trạng thái khác 'CHUA_KICH_HOAT'
+                    // Trường hợp 2: SĐT đã thuộc tài khoản đăng ký chính thức
                     throw ValidationException::withMessages([
                         'so_dien_thoai' => 'Số điện thoại đã được đăng ký.',
                     ]);
                 }
 
-                // TRƯỜNG HỢP C: Người dùng hoàn toàn mới
-                // Kiểm tra email chưa tồn tại
+                // Trường hợp 3: Tạo mới hoàn toàn tài khoản khách hàng và hồ sơ đi kèm
                 if (NguoiDung::where('email', $email)->exists()) {
                     throw ValidationException::withMessages([
                         'email' => 'Email đã được sử dụng.',
@@ -137,7 +134,7 @@ class DangKyController extends Controller
                 return $newUser;
             });
         } catch (QueryException $e) {
-            // Bắt lỗi vi phạm ràng buộc UNIQUE (mã SQLSTATE 23000 hoặc mã MySQL 1062)
+            // Bắt lỗi vi phạm ràng buộc duy nhất (SQLSTATE 23000 / MySQL 1062)
             if ($e->getCode() === '23000' || (isset($e->errorInfo[1]) && $e->errorInfo[1] === 1062)) {
                 throw ValidationException::withMessages([
                     'so_dien_thoai' => 'Số điện thoại hoặc email đã được đăng ký.',
@@ -147,7 +144,7 @@ class DangKyController extends Controller
             throw $e;
         }
 
-        // 4. Đăng nhập ngay sau khi đăng ký / kích hoạt
+        // Đăng nhập tự động và làm mới session sau khi đăng ký thành công
         Auth::login($user);
         $request->session()->regenerate();
 

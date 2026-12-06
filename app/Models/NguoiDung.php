@@ -10,8 +10,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /**
- * Bảng nguoi_dung - dùng làm model đăng nhập (thay cho User mặc định).
- * Mật khẩu lưu ở cột mat_khau_hash thay cho cột password.
+ * Bảng nguoi_dung - quản lý tài khoản đăng nhập, vai trò và phân quyền phạm vi cơ sở.
  */
 class NguoiDung extends Authenticatable
 {
@@ -67,26 +66,23 @@ class NguoiDung extends Authenticatable
         ];
     }
 
-    // ----------------------------------------------------------------
-    // Xác thực
-    // ----------------------------------------------------------------
+    // Xác thực tài khoản
 
-    /** Tên cột chứa mật khẩu (Laravel dùng khi tự rehash mật khẩu lúc đăng nhập). */
+    /** Tên cột mật khẩu dùng cho cơ chế xác thực của Laravel. */
     public function getAuthPasswordName(): string
     {
         return 'mat_khau_hash';
     }
 
-    /** Giá trị mật khẩu đã băm để Auth so sánh. */
+    /** Trả về mật khẩu đã băm để đối chiếu khi đăng nhập. */
     public function getAuthPassword(): ?string
     {
         return $this->mat_khau_hash;
     }
 
-    // ----------------------------------------------------------------
-    // Phân quyền theo vai_tro.ma_code
-    // ----------------------------------------------------------------
+    // Hàm hỗ trợ nghiệp vụ - Phân quyền và phạm vi cơ sở
 
+    /** Kiểm tra người dùng có thuộc một trong các mã vai trò chỉ định hay không. */
     public function hasRole(string ...$codes): bool
     {
         if (! $this->vaiTro) {
@@ -137,7 +133,7 @@ class NguoiDung extends Authenticatable
     /** Bộ nhớ đệm danh sách cơ sở phụ trách trong phạm vi 1 request. */
     private ?array $cacheCoSoDuocGan = null;
 
-    /** Kiểm tra quyền động theo bảng vai_tro_quyen (ADMIN luôn có mọi quyền). */
+    /** Kiểm tra quyền động theo bảng vai_tro_quyen (ADMIN luôn có toàn quyền). */
     public function coQuyen(string ...$maCodes): bool
     {
         if ($this->isAdmin()) {
@@ -148,6 +144,7 @@ class NguoiDung extends Authenticatable
             return false;
         }
 
+        // Nạp và lưu đệm danh sách quyền của vai trò trong phạm vi request
         if ($this->cacheMaQuyens === null) {
             $codes = $this->vaiTro->quyens()->pluck('quyen.ma_code')->all();
             $this->cacheMaQuyens = array_fill_keys($codes, true);
@@ -162,7 +159,7 @@ class NguoiDung extends Authenticatable
         return false;
     }
 
-    /** Danh sách mã cơ sở được gán cho nhân sự (hợp nhất nhan_vien_co_so và cột ma_co_so cũ). */
+    /** Lấy danh sách mã cơ sở nhân sự phụ trách (gộp bảng nhan_vien_co_so và cột ma_co_so). */
     public function danhSachMaCoSoDuocGan(): array
     {
         if ($this->cacheCoSoDuocGan !== null) {
@@ -177,13 +174,7 @@ class NguoiDung extends Authenticatable
         return $this->cacheCoSoDuocGan = array_values(array_unique($ids));
     }
 
-    /**
-     * Người này có quyền thao tác trên cơ sở $coSo không?
-     * - ADMIN: mọi cơ sở.
-     * - OWNER: chỉ cơ sở do mình làm chủ (co_so_san.ma_chu_san).
-     * - STAFF / CASHIER: các cơ sở được gắn (nhan_vien_co_so hoặc ma_co_so).
-     * - CUSTOMER: không.
-     */
+    /** Kiểm tra người dùng có quyền thao tác quản lý trên một cơ sở cụ thể hay không. */
     public function coQuyenTrenCoSo(CoSoSan $coSo): bool
     {
         if ($this->isAdmin()) {
@@ -201,10 +192,7 @@ class NguoiDung extends Authenticatable
         return false;
     }
 
-    /**
-     * Được XEM dữ liệu có phạm vi cơ sở (khuyến mãi, ngày đặc biệt) không?
-     * $maCoSo = NULL là dữ liệu chung. Khớp với scopeHienThiCho của trait CoPhamViCoSo.
-     */
+    /** Kiểm tra quyền xem dữ liệu theo phạm vi cơ sở (NULL = dữ liệu toàn hệ thống). */
     public function coQuyenXemTheoPhamVi(?int $maCoSo): bool
     {
         if ($this->isAdmin() || $maCoSo === null) {
@@ -219,12 +207,7 @@ class NguoiDung extends Authenticatable
         return $this->isStaff() && (int) $this->ma_co_so === $maCoSo;
     }
 
-    /**
-     * Được TẠO/SỬA/TẮT dữ liệu có phạm vi cơ sở không?
-     * - ADMIN: tất cả (kể cả dữ liệu chung).
-     * - OWNER: chỉ dữ liệu của cơ sở mình sở hữu (dữ liệu chung chỉ được xem).
-     * - STAFF, CUSTOMER: không.
-     */
+    /** Kiểm tra quyền tạo, sửa hoặc tắt dữ liệu theo phạm vi cơ sở. */
     public function coQuyenSuaTheoPhamVi(?int $maCoSo): bool
     {
         if ($this->isAdmin()) {
@@ -239,20 +222,19 @@ class NguoiDung extends Authenticatable
         return false;
     }
 
+    /** Kiểm tra quyền xem một mã khuyến mãi cụ thể. */
     public function coQuyenXemKhuyenMai(KhuyenMai $khuyenMai): bool
     {
         return $this->coQuyenXemTheoPhamVi($khuyenMai->ma_co_so === null ? null : (int) $khuyenMai->ma_co_so);
     }
 
+    /** Kiểm tra quyền chỉnh sửa một mã khuyến mãi cụ thể. */
     public function coQuyenSuaKhuyenMai(KhuyenMai $khuyenMai): bool
     {
         return $this->coQuyenSuaTheoPhamVi($khuyenMai->ma_co_so === null ? null : (int) $khuyenMai->ma_co_so);
     }
 
-    /**
-     * Các cơ sở người này được vận hành (đặt tại quầy, xem đơn, xem lịch khóa):
-     * ADMIN tất cả, OWNER cơ sở mình sở hữu, STAFF cơ sở được gắn, còn lại không có.
-     */
+    /** Trả về truy vấn danh sách cơ sở mà người dùng được phép quản lý và vận hành. */
     public function coSoDuocQuanLy()
     {
         $query = CoSoSan::query()->orderBy('ten_co_so');
@@ -276,7 +258,7 @@ class NguoiDung extends Authenticatable
         return $query->whereRaw('1 = 0');
     }
 
-    /** Danh sách cơ sở mà người này được tạo dữ liệu riêng cho (ADMIN: tất cả, OWNER: của mình). */
+    /** Trả về truy vấn danh sách cơ sở mà người dùng được phép tạo khuyến mãi riêng. */
     public function coSoDuocTaoKhuyenMai()
     {
         $query = CoSoSan::query()->orderBy('ten_co_so');
@@ -290,9 +272,7 @@ class NguoiDung extends Authenticatable
             : $query->whereRaw('1 = 0');
     }
 
-    // ----------------------------------------------------------------
-    // Quan hệ
-    // ----------------------------------------------------------------
+    // Quan hệ bảng
 
     public function vaiTro(): BelongsTo
     {

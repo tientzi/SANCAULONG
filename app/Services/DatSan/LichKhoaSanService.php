@@ -12,16 +12,14 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Khóa sân để bảo trì / tổ chức sự kiện (cả ngày hoặc một khoảng giờ).
- *
- * Dùng CHUNG ổ khóa lich_san_ngay (ma_san, ngay) với DatSanService: trong lúc tạo lịch khóa,
- * không ai đặt chen được vào sân đó ngày đó, và ngược lại.
- * Nếu đã có khách đặt (giữ chỗ còn hạn / đã đặt / đã nhận sân) trong khoảng muốn khóa thì CHẶN
- * và liệt kê các đơn bị ảnh hưởng, để chủ sân liên hệ khách hủy hoặc chuyển trước.
+ * Quản lý khóa sân bảo trì hoặc tổ chức sự kiện (cả ngày hoặc theo khung giờ).
+ * Dùng chung ổ khóa lịch sân với luồng đặt sân để tránh đặt chen và chặn khóa nếu đã có khách đặt.
  */
 class LichKhoaSanService
 {
     /**
+     * Tạo lịch khóa sân trong transaction sau khi kiểm tra quyền, ngày giờ và đơn bị ảnh hưởng.
+     *
      * @param  string|null  $gioBatDau  null cùng $gioKetThuc = khóa cả ngày
      *
      * @throws LichKhoaKhongHopLeException
@@ -29,6 +27,7 @@ class LichKhoaSanService
      */
     public function khoa(San $san, NguoiDung $nguoi, string $ngay, ?string $gioBatDau, ?string $gioKetThuc, string $lyDo): LichKhoaSan
     {
+        // Kiểm tra quyền quản trị / chủ sân và tính hợp lệ của ngày, khung giờ khóa
         $coSo = $san->coSo;
         if (! $coSo || ! ($nguoi->isAdmin() || ($nguoi->isOwner() && $nguoi->coQuyenTrenCoSo($coSo)))) {
             throw new KhongCoQuyenDatSanException('Bạn không có quyền khóa sân của cơ sở này.');
@@ -45,9 +44,10 @@ class LichKhoaSanService
             $gioKetThuc = substr($gioKetThuc, 0, 5).':00';
         }
 
-        // Ổ khóa dùng chung với luồng đặt sân (tạo trước, ngoài transaction - xem bẫy #11).
+        // Khởi tạo sẵn dòng ổ khóa lịch sân ngoài transaction để tránh deadlock với luồng đặt sân
         DB::table('lich_san_ngay')->insertOrIgnore(['ma_san' => $san->ma_san, 'ngay' => $ngay]);
 
+        // Khóa dòng sân-ngày, kiểm tra đơn trùng giờ và lưu lịch khóa mới
         return DB::transaction(function () use ($san, $ngay, $gioBatDau, $gioKetThuc, $lyDo, $caNgay) {
             DB::table('lich_san_ngay')->where('ma_san', $san->ma_san)->where('ngay', $ngay)->lockForUpdate()->first();
 
@@ -67,7 +67,7 @@ class LichKhoaSanService
                     'ly_do' => $lyDo,
                 ]);
             } catch (QueryException $e) {
-                // Trigger trg_lich_khoa_no_overlap_ins: SIGNAL 45000 (mã lỗi 1644)
+                // Bắt lỗi từ trigger chống chồng lấn lịch khóa trong cơ sở dữ liệu
                 if ((int) ($e->errorInfo[1] ?? 0) === 1644) {
                     throw new LichKhoaKhongHopLeException('Sân đã có lịch khóa khác chồng lên khoảng thời gian này.', 0, $e);
                 }
@@ -78,10 +78,9 @@ class LichKhoaSanService
     }
 
     /**
-     * Các lượt đặt còn hiệu lực chồng với khoảng muốn khóa (null = cả ngày).
-     * Giữ chỗ GIU_CHO đã quá hạn được bỏ qua (giống DatSanService).
+     * Tìm các lượt đặt còn hiệu lực chồng với khoảng thời gian dự kiến khóa.
      *
-     * @return array<int, string> mô tả "MÃ ĐƠN (HH:MM–HH:MM)"
+     * @return array<int, string>
      */
     public function donBiAnhHuong(San $san, string $ngay, ?string $gioBatDau, ?string $gioKetThuc): array
     {
@@ -100,7 +99,7 @@ class LichKhoaSanService
             ->all();
     }
 
-    /** Chỉ xóa lịch khóa chưa qua (lịch đã qua giữ lại làm lịch sử). */
+    /** Xóa lịch khóa chưa qua (các lịch khóa trong quá khứ được giữ làm lịch sử). */
     public function xoa(LichKhoaSan $lichKhoa, NguoiDung $nguoi): void
     {
         $coSo = $lichKhoa->san?->coSo;

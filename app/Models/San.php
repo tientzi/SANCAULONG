@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Bảng san - từng sân cầu lông thuộc một cơ sở.
+ * Bảng san - quản lý thông tin từng sân cầu lông thuộc một cơ sở.
  */
 class San extends Model
 {
@@ -51,6 +51,8 @@ class San extends Model
             'ngay_cap_nhat' => 'datetime',
         ];
     }
+
+    // Quan hệ bảng
 
     public function coSo(): BelongsTo
     {

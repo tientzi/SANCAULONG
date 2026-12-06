@@ -7,6 +7,9 @@ use App\Models\San;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Kiểm tra dữ liệu form cập nhật thông tin sân cầu lông.
+ */
 class UpdateSanRequest extends FormRequest
 {
     /**
@@ -39,12 +42,7 @@ class UpdateSanRequest extends FormRequest
         return false;
     }
 
-    /**
-     * Quy tắc xác thực dữ liệu khi chỉnh sửa thông tin sân.
-     * Bỏ qua bản ghi hiện tại khi kiểm tra unique theo cặp (ma_co_so, ma_san_code) và (ma_co_so, so_san).
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
+    /** Kiểm tra mã sân và số thứ tự duy nhất trong cơ sở (bỏ qua sân hiện tại), loại sân và trạng thái. */
     public function rules(): array
     {
         $coSo = $this->route('coSo');

@@ -6,8 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Bảng lich_khoa_san - khóa sân khi bảo trì / sự kiện.
- * gio_bat_dau và gio_ket_thuc cùng NULL => khóa cả ngày.
+ * Bảng lich_khoa_san - lưu lịch khóa sân theo khung giờ hoặc cả ngày khi bảo trì, sự kiện.
  */
 class LichKhoaSan extends Model
 {
@@ -36,10 +35,15 @@ class LichKhoaSan extends Model
         ];
     }
 
+    // Hàm hỗ trợ nghiệp vụ
+
+    /** Kiểm tra lịch khóa có áp dụng cho cả ngày hay không. */
     public function khoaCaNgay(): bool
     {
         return $this->gio_bat_dau === null && $this->gio_ket_thuc === null;
     }
+
+    // Quan hệ bảng
 
     public function san(): BelongsTo
     {

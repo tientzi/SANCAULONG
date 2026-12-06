@@ -17,19 +17,22 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
- * Lịch đặt cố định hàng tuần (đóng tiền theo tháng). ADMIN / OWNER / STAFF của cơ sở.
+ * Quản lý lịch đặt sân cố định hàng tuần và cấu hình mức ưu đãi theo cơ sở.
  */
 class LichCoDinhController extends Controller
 {
+    /** Hiển thị danh sách lịch cố định trong phạm vi cơ sở được quản lý. */
     public function index(Request $request): View
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
 
+        // Lấy danh sách cơ sở và sân hoạt động để phục vụ tạo lịch cố định
         $coSoQuanLy = $user->coSoDuocQuanLy()->orderBy('ma_co_so')->get();
         $maCoSos = $coSoQuanLy->pluck('ma_co_so');
         $sans = San::with('coSo')->whereIn('ma_co_so', $maCoSos)->where('trang_thai', San::TRANG_THAI_HOAT_DONG)->orderBy('ma_co_so')->orderBy('so_san')->get();
 
+        // Truy vấn lịch cố định theo trạng thái đang chạy hoặc toàn bộ
         $danhSachLich = LichDatCoDinh::query()
             ->with(['khachHang', 'san.coSo', 'donThangs' => fn ($q) => $q->orderByDesc('ky_lich_co_dinh')])
             ->whereHas('san', fn ($q) => $q->whereIn('ma_co_so', $maCoSos))
@@ -41,14 +44,13 @@ class LichCoDinhController extends Controller
         return view('quan-tri.lich-co-dinh.index', compact('danhSachLich', 'sans', 'coSoQuanLy'));
     }
 
-    /**
-     * Cập nhật phần trăm giảm giá lịch cố định cho toàn bộ cơ sở (hoặc 1 cơ sở).
-     */
+    /** Cập nhật tỷ lệ giảm giá lịch cố định cho một hoặc toàn bộ cơ sở. */
     public function capNhatGiamGia(Request $request): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
 
+        // Kiểm tra mức phần trăm giảm giá hợp lệ
         $duLieu = $request->validate([
             'ma_co_so' => ['nullable', 'integer'],
             'phan_tram_giam_co_dinh' => ['required', 'numeric', 'min:0', 'max:100'],
@@ -61,6 +63,7 @@ class LichCoDinhController extends Controller
         $phanTram = round((float) $duLieu['phan_tram_giam_co_dinh'], 2);
         $nhan = rtrim(rtrim(number_format($phanTram, 2, '.', ''), '0'), '.');
 
+        // Áp dụng tỷ lệ giảm giá cho các cơ sở thuộc quyền quản lý
         $dsCoSo = CoSoSan::query()
             ->when($user->isOwner(), fn ($q) => $q->where('ma_chu_san', $user->ma_nguoi_dung))
             ->when(! empty($duLieu['ma_co_so']), fn ($q) => $q->where('ma_co_so', (int) $duLieu['ma_co_so']))
@@ -79,10 +82,12 @@ class LichCoDinhController extends Controller
             ->with('thanh_cong', "Đã cập nhật mức giảm lịch cố định thành {$nhan}% cho {$dsCoSo->count()} cơ sở.");
     }
 
+    /** Tạo mới lịch cố định và sinh đơn thanh toán tháng đầu tiên tại quầy. */
     public function store(LichCoDinhRequest $request, KhachTaiQuayService $khachTaiQuay, LichCoDinhService $service): RedirectResponse
     {
         $duLieu = $request->validated();
 
+        // Tìm hoặc tạo tài khoản khách và khởi tạo lịch cố định kèm đơn kỳ đầu
         try {
             $khach = $khachTaiQuay->timHoacTao($duLieu['so_dien_thoai'], $duLieu['ho_ten'] ?? '', $request->user());
             $ketQua = $service->tao(
@@ -100,6 +105,7 @@ class LichCoDinhController extends Controller
             return back()->withInput()->with('loi', $e->getMessage());
         }
 
+        // Tổng hợp thông báo kết quả và các buổi bỏ qua do trùng lịch (nếu có)
         $thongBao = 'Đã tạo lịch cố định và đơn tháng '.$ketQua['don']->ky_lich_co_dinh->format('m/Y').' ('.$ketQua['don']->chiTietDatSans->count().' buổi). Thu tiền (cọc tối thiểu 50%) để chốt.';
         if ($ketQua['boQua'] !== []) {
             $thongBao .= ' Bỏ qua: '.implode(', ', $ketQua['boQua']).'.';
@@ -108,6 +114,7 @@ class LichCoDinhController extends Controller
         return redirect()->route('quan-tri.don-dat-san.show', $ketQua['don'])->with('thanh_cong', $thongBao);
     }
 
+    /** Dừng gia hạn lịch cố định từ kỳ tiếp theo kèm lý do dừng. */
     public function dung(Request $request, LichDatCoDinh $lichCoDinh, LichCoDinhService $service): RedirectResponse
     {
         $request->validate(['ly_do' => ['required', 'string', 'max:500']], ['ly_do.required' => 'Vui lòng nhập lý do dừng lịch.']);

@@ -7,16 +7,13 @@ use App\Models\DonDatSan;
 use App\Models\HoSoChuSan;
 
 /**
- * Tạo ảnh mã VietQR (qua dịch vụ img.vietqr.io) để khách quét bằng app ngân hàng:
- * tự điền số tài khoản của chủ sân, số tiền và nội dung chuyển khoản.
- *
- * Chỉ tạo link ảnh, KHÔNG tự xác nhận tiền đã về: nhân viên vẫn phải bấm xác nhận
- * sau khi kiểm tra tài khoản.
+ * Tạo đường dẫn ảnh mã VietQR theo thông tin tài khoản ngân hàng của chủ sân
+ * để khách quét chuyển khoản với sẵn số tiền và nội dung đối soát.
  */
 class VietQrService
 {
     /**
-     * Mã QR cho tiền sân của một đơn: nội dung "THANHTOAN <mã đơn>".
+     * Tạo thông tin và ảnh mã VietQR chuyển khoản cho một đơn đặt sân.
      *
      * @return array{url: string, nganHang: string, soTaiKhoan: string, tenTaiKhoan: string, noiDung: string, soTien: float}|null
      */
@@ -26,7 +23,7 @@ class VietQrService
     }
 
     /**
-     * Tài khoản nhận tiền là tài khoản ngân hàng của chủ cơ sở (ho_so_chu_san).
+     * Dựng URL ảnh VietQR theo tài khoản ngân hàng chủ cơ sở (trả null nếu chưa cấu hình).
      *
      * @return array{url: string, nganHang: string, soTaiKhoan: string, tenTaiKhoan: string, noiDung: string, soTien: float}|null
      */

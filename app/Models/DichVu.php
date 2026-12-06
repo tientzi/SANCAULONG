@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Bảng dich_vu: dịch vụ đi kèm sân theo cơ sở (thuê vợt, thuê đèn... không quản lý tồn kho).
+ * Bảng dich_vu - quản lý dịch vụ đi kèm sân theo từng cơ sở (thuê vợt, cầu, đèn...).
  */
 class DichVu extends Model
 {
@@ -47,6 +47,8 @@ class DichVu extends Model
             'ngay_cap_nhat' => 'datetime',
         ];
     }
+
+    // Quan hệ bảng
 
     public function coSo(): BelongsTo
     {

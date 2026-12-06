@@ -7,8 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Bảng bang_gia_san - giá theo giờ của từng sân / loại ngày / loại khách.
- * Trigger trong DB chặn các khoảng giá chồng lấn.
+ * Bảng bang_gia_san - lưu đơn giá theo giờ của từng sân theo loại ngày và loại khách.
  */
 class BangGiaSan extends Model
 {
@@ -61,25 +60,33 @@ class BangGiaSan extends Model
         self::LOAI_KHACH_CO_DINH => 'Cố định',
     ];
 
+    // Hàm hỗ trợ nghiệp vụ
+
+    /** Trả về giờ bắt đầu định dạng HH:MM. */
     public function getGioBatDauHienThiAttribute(): string
     {
         return $this->gio_bat_dau ? substr((string) $this->gio_bat_dau, 0, 5) : '';
     }
 
+    /** Trả về giờ kết thúc định dạng HH:MM. */
     public function getGioKetThucHienThiAttribute(): string
     {
         return $this->gio_ket_thuc ? substr((string) $this->gio_ket_thuc, 0, 5) : '';
     }
 
+    /** Trả về tên hiển thị của loại ngày. */
     public function getTenLoaiNgayAttribute(): string
     {
         return self::DANH_SACH_LOAI_NGAY[$this->loai_ngay] ?? $this->loai_ngay;
     }
 
+    /** Trả về tên hiển thị của loại khách. */
     public function getTenLoaiKhachAttribute(): string
     {
         return self::DANH_SACH_LOAI_KHACH[$this->loai_khach] ?? $this->loai_khach;
     }
+
+    // Quan hệ bảng
 
     public function san(): BelongsTo
     {

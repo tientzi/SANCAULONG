@@ -7,8 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Bảng co_so_san - một cơ sở có nhiều sân.
- * gio_mo_cua / gio_dong_cua là kiểu TIME => giữ dạng chuỗi 'HH:MM:SS'.
+ * Bảng co_so_san - quản lý thông tin các cơ sở sân cầu lông.
  */
 class CoSoSan extends Model
 {
@@ -56,36 +55,40 @@ class CoSoSan extends Model
         ];
     }
 
-    /** Phần trăm giảm cho đơn lịch cố định của cơ sở (0 - 100, mặc định 10%). */
+    // Hàm hỗ trợ nghiệp vụ
+
+    /** Lấy phần trăm giảm giá áp dụng cho lịch cố định (0–100, mặc định 10%). */
     public function phanTramGiamCoDinh(): float
     {
         return max(0.0, min(100.0, (float) ($this->phan_tram_giam_co_dinh ?? 10)));
     }
 
-    /** Tỷ lệ thập phân tương ứng (VD: 15% -> 0.15). */
+    /** Quy đổi phần trăm giảm lịch cố định sang tỷ lệ thập phân. */
     public function tyLeGiamCoDinh(): float
     {
         return round($this->phanTramGiamCoDinh() / 100, 4);
     }
 
-    /** Chuỗi hiển thị gọn không có .00 thừa (VD: 10, 12.5). */
+    /** Định dạng chuỗi phần trăm giảm lịch cố định để hiển thị gọn. */
     public function nhanPhanTramGiamCoDinh(): string
     {
         return rtrim(rtrim(number_format($this->phanTramGiamCoDinh(), 2, '.', ''), '0'), '.');
     }
+
+    // Quan hệ bảng
 
     public function chuSan(): BelongsTo
     {
         return $this->belongsTo(NguoiDung::class, 'ma_chu_san', 'ma_nguoi_dung');
     }
 
-    /** Khuyến mãi riêng của cơ sở này (không gồm khuyến mãi toàn hệ thống). */
+    /** Khuyến mãi riêng của cơ sở này. */
     public function khuyenMai(): HasMany
     {
         return $this->hasMany(KhuyenMai::class, 'ma_co_so', 'ma_co_so');
     }
 
-    /** Nhân viên (STAFF) được gắn vào cơ sở này. */
+    /** Nhân viên được gắn làm việc tại cơ sở này. */
     public function nhanVien(): HasMany
     {
         return $this->hasMany(NguoiDung::class, 'ma_co_so', 'ma_co_so');

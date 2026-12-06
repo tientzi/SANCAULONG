@@ -13,27 +13,21 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Vận hành tại sân: khách đến nhận sân (check-in) và kết thúc buổi chơi (check-out).
- *
- *   DA_XAC_NHAN --nhận sân--> DA_NHAN_SAN --kết thúc buổi--> DA_XAC_NHAN (còn buổi sau) | HOAN_THANH (buổi cuối)
- *   (chi tiết:   DA_DAT    -->  DA_NHAN_SAN  -->  HOAN_THANH)
- *
- * - Trạng thái được chuyển THEO TỪNG BUỔI: nhận sân chỉ đổi các buổi của hôm nay; các buổi ngày khác
- *   (đơn nhiều ngày, đơn tháng lịch cố định) vẫn DA_DAT và tiếp tục chiếm sân.
- * - Nhận sân: đơn đã xác nhận (đã cọc ≥ 50%), hôm nay có buổi chưa kết thúc và
- *   không sớm hơn SO_PHUT_NHAN_SAN_SOM phút trước giờ bắt đầu.
- * - Hoàn thành đơn (buổi cuối): phải thu đủ tiền trước, để không có đơn "xong" mà còn nợ.
+ * Xử lý chuyển trạng thái vận hành tại sân theo từng buổi chơi: nhận sân và hoàn thành buổi chơi.
+ * Đảm bảo điều kiện giờ nhận sân, kiểm tra thu đủ tiền ở buổi cuối và tích điểm khi hoàn tất đơn.
  */
 class TrangThaiDonService
 {
-    /** Được nhận sân sớm tối đa bao nhiêu phút trước giờ bắt đầu buổi chơi (đã chốt). */
+    /** Số phút tối đa cho phép nhận sân sớm trước giờ bắt đầu buổi chơi. */
     public const SO_PHUT_NHAN_SAN_SOM = 60;
 
+    /** Xác nhận khách đến nhận sân cho các buổi chơi hợp lệ trong ngày hôm nay. */
     public function nhanSan(DonDatSan $don, NguoiDung $nguoi): DonDatSan
     {
         $this->kiemTraQuyen($don, $nguoi);
 
         $donSauNhan = DB::transaction(function () use ($don) {
+            // Khóa đơn và kiểm tra đơn đang ở trạng thái đã xác nhận
             $don = $this->khoaDon($don);
 
             if ($don->trang_thai !== 'DA_XAC_NHAN') {
@@ -44,6 +38,7 @@ class TrangThaiDonService
                 );
             }
 
+            // Kiểm tra có buổi chơi hôm nay chưa kết thúc và đã tới khung giờ cho phép nhận sân
             $homNay = now()->toDateString();
             $buoiHomNay = ChiTietDatSan::where('ma_don_dat', $don->ma_don_dat)->whereDate('ngay_choi', $homNay)->get();
             if ($buoiHomNay->isEmpty()) {
@@ -68,12 +63,14 @@ class TrangThaiDonService
                 ));
             }
 
+            // Chuyển trạng thái đơn và các buổi chơi hôm nay sang DA_NHAN_SAN
             $don->update(['trang_thai' => 'DA_NHAN_SAN']);
             ChiTietDatSan::whereIn('ma_chi_tiet', $buoiChoNhan->pluck('ma_chi_tiet'))->update(['trang_thai' => 'DA_NHAN_SAN']);
 
             return $don->fresh('khachHang');
         });
 
+        // Gửi thông báo xác nhận nhận sân cho khách hàng
         app(ThongBaoService::class)->gui(
             nguoiNhan: $donSauNhan?->khachHang,
             tieuDe: 'Xác nhận nhận sân đơn '.$don->ma_don_code,
@@ -85,12 +82,7 @@ class TrangThaiDonService
         return $donSauNhan;
     }
 
-    /**
-     * Kết thúc buổi chơi đang nhận sân.
-     *   - Đơn còn buổi chưa chơi (ngày khác / giờ sau): các buổi đang chơi -> HOAN_THANH, đơn quay về
-     *     DA_XAC_NHAN để buổi sau check-in tiếp; các buổi còn lại vẫn giữ sân. Chưa bắt buộc thu đủ.
-     *   - Buổi cuối cùng: bắt buộc thu đủ tiền, đơn -> HOAN_THANH, tích điểm.
-     */
+    /** Kết thúc buổi đang chơi: quay về DA_XAC_NHAN nếu còn buổi sau, hoặc chốt HOAN_THANH và tích điểm. */
     public function hoanThanh(DonDatSan $don, NguoiDung $nguoi): DonDatSan
     {
         $this->kiemTraQuyen($don, $nguoi);
@@ -102,6 +94,7 @@ class TrangThaiDonService
                 throw new TrangThaiDonKhongHopLeException('Chỉ hoàn thành được đơn khách đã nhận sân.');
             }
 
+            // Nếu còn buổi chơi kế tiếp thì chỉ hoàn thành buổi hiện tại và giữ trạng thái DA_XAC_NHAN
             $buoiConLai = ChiTietDatSan::where('ma_don_dat', $don->ma_don_dat)
                 ->where('trang_thai', 'DA_DAT')
                 ->get()
@@ -114,18 +107,19 @@ class TrangThaiDonService
                 return ['don' => $don->fresh(), 'hoanThanh' => false];
             }
 
+            // Buổi cuối cùng: yêu cầu thanh toán đủ rồi chốt hoàn thành toàn bộ đơn
             $conLai = $don->soTienConLai();
             if ($conLai > 0) {
                 throw new TrangThaiDonKhongHopLeException('Khách còn nợ '.number_format($conLai, 0, ',', '.').' đ, hãy thu đủ trước khi hoàn thành.');
             }
 
-            // Buổi đang chơi và các buổi đã qua mà khách bỏ không đến (vẫn DA_DAT) đều được chốt.
             ChiTietDatSan::where('ma_don_dat', $don->ma_don_dat)->whereIn('trang_thai', ['DA_NHAN_SAN', 'DA_DAT'])->update(['trang_thai' => 'HOAN_THANH']);
             $don->update(['trang_thai' => 'HOAN_THANH']);
 
             return ['don' => $don->fresh(), 'hoanThanh' => true];
         });
 
+        // Cộng điểm thưởng khi toàn bộ đơn đã hoàn thành
         if ($ketQua['hoanThanh']) {
             app(TichDiemService::class)->tichDiemTuDonSan($ketQua['don']);
         }

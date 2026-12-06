@@ -13,20 +13,12 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Lịch đặt cố định hàng tuần, đóng tiền THEO THÁNG (phương án C, đã chốt 2026-12-02).
- *
- *   Tạo lịch  -> đơn tháng đầu (GIU_CHO, loại khách CO_DINH) -> khách đóng tiền (cọc ≥ 50%) -> lịch HOAT_DONG
- *   7 ngày trước khi hết tháng -> tự tạo đơn tháng sau (GIU_CHO, hạn = hết ngày cuối tháng)
- *       đóng tiền  -> giữ tiếp tháng đó
- *       không đóng -> procedure giải phóng cho đơn HET_HAN, sân trả lại, lịch HET_HAN
- *   Dừng lịch -> hủy đơn tháng đang chờ đóng tiền, các tháng đã đóng giữ nguyên.
- *
- * Mọi buổi đều là chi_tiet_dat_san của đơn tháng nên chống trùng, thanh toán, hủy, hoàn tiền,
- * doanh thu dùng chung luồng đơn thường.
+ * Quản lý lịch đặt sân cố định hàng tuần theo từng kỳ tháng (tạo lịch, tự đăng ký, gia hạn và dừng lịch).
+ * Mỗi kỳ sinh một đơn đặt sân riêng dùng chung luồng chống trùng, thanh toán, hủy đơn và doanh thu.
  */
 class LichCoDinhService
 {
-    /** Tạo đơn tháng sau trước khi hết tháng bao nhiêu ngày (đã chốt). */
+    /** Số ngày trước khi hết tháng để tự động tạo đơn gia hạn tháng tiếp theo. */
     public const SO_NGAY_GIA_HAN_TRUOC = 7;
 
     /** Mức giảm mặc định cho lịch cố định khi cơ sở chưa cấu hình riêng (10%). */
@@ -38,6 +30,8 @@ class LichCoDinhService
     ) {}
 
     /**
+     * Nhân viên tạo lịch cố định cho khách và sinh đơn giữ chỗ của kỳ tháng đầu tiên.
+     *
      * @param  array<int, int|string>  $cacThu  1 = Thứ Hai ... 7 = Chủ Nhật
      * @return array{lich: LichDatCoDinh, don: DonDatSan, boQua: array<int, string>}
      *
@@ -54,6 +48,7 @@ class LichCoDinhService
         string $kieuGiuCho = DatSanService::GIU_CHO_DEN_GIO_CHOI,
         ?string $maCodeKhuyenMai = null,
     ): array {
+        // Kiểm tra các thứ trong tuần, ngày bắt đầu, quyền cơ sở và kiểu giữ chỗ
         $cacThu = collect($cacThu)->map(fn ($t) => (int) $t)->unique()->sort()->values()->all();
         if ($cacThu === [] || min($cacThu) < 1 || max($cacThu) > 7) {
             throw new DuLieuDatSanKhongHopLeException('Vui lòng chọn ít nhất một thứ trong tuần.');
@@ -73,6 +68,7 @@ class LichCoDinhService
             throw new DuLieuDatSanKhongHopLeException('Kiểu giữ chỗ không hợp lệ.');
         }
 
+        // Tạo bản ghi lịch cố định và xác định danh sách ngày chơi của kỳ đầu tiên
         $lich = new LichDatCoDinh([
             'ma_khach_hang' => $khach->ma_nguoi_dung,
             'ma_san' => $san->ma_san,
@@ -83,7 +79,7 @@ class LichCoDinhService
             'trang_thai' => 'CHO_THANH_TOAN',
         ]);
 
-        // Tháng đầu: từ ngày bắt đầu đến cuối tháng; nếu không còn buổi nào thì bắt đầu từ tháng sau.
+        // Nếu tháng hiện tại không còn buổi chơi nào thì chuyển sang tháng kế tiếp
         $ky = $batDau->copy()->startOfMonth();
         $ngays = $this->cacNgayTrongThang($lich, $ky);
         if ($ngays === []) {
@@ -94,6 +90,7 @@ class LichCoDinhService
         $lich->den_ngay = $ky->copy()->endOfMonth()->toDateString();
         $lich->save();
 
+        // Tính hạn giữ chỗ và tạo đơn tháng đầu (xóa lịch nếu tạo đơn thất bại)
         $hanGiuCho = $kieuGiuCho === DatSanService::GIU_CHO_15_PHUT || $ngays === []
             ? now()->addMinutes(DatSanService::SO_PHUT_GIU_CHO)
             : Carbon::parse($ngays[0].' '.$lich->gio_bat_dau)->addMinutes(DatSanService::SO_PHUT_AN_HAN_SAU_GIO_CHOI);
@@ -101,7 +98,7 @@ class LichCoDinhService
         try {
             $ketQua = $this->taoDonThang($lich, $san, $khach, $ky, $ngays, $hanGiuCho, $nhanVien, $maCodeKhuyenMai);
         } catch (DatSanException $e) {
-            $lich->delete(); // chưa có đơn nào => bỏ luôn lịch vừa tạo
+            $lich->delete();
 
             throw $e;
         }
@@ -112,9 +109,7 @@ class LichCoDinhService
     }
 
     /**
-     * Khách hàng tự đăng ký lịch cố định (VD: 05:00-07:00 suốt 30 ngày).
-     * Quyền lợi: đồng giá ngày thường kể cả ngày lễ (sp_tinh_gia_chi_tiet_dat_san xử lý CO_DINH)
-     * và giảm trực tiếp 10% tổng tiền sân cho toàn bộ hóa đơn lịch cố định.
+     * Khách hàng tự đăng ký gói lịch cố định theo số ngày chọn kèm ưu đãi giảm giá của cơ sở.
      *
      * @param  array<int, int|string>  $cacThu  1 = Thứ Hai ... 7 = Chủ Nhật
      * @return array{lich: LichDatCoDinh, don: DonDatSan, boQua: array<int, string>}
@@ -130,6 +125,7 @@ class LichCoDinhService
         string $tuNgay,
         int $soNgay = 30,
     ): array {
+        // Kiểm tra điều kiện khách hàng, thứ trong tuần, thời hạn và ngày bắt đầu
         if (! $khach->isCustomer()) {
             throw new DuLieuDatSanKhongHopLeException('Chỉ tài khoản khách hàng mới có thể tự đăng ký lịch cố định.');
         }
@@ -148,6 +144,7 @@ class LichCoDinhService
             throw new DuLieuDatSanKhongHopLeException('Ngày bắt đầu phải từ hôm nay đến tối đa '.DatSanService::SO_NGAY_DAT_TRUOC_TOI_DA.' ngày tới.');
         }
 
+        // Lọc ra tất cả các ngày chơi hợp lệ trong khoảng thời gian gói
         $ketThuc = $batDau->copy()->addDays($soNgay - 1);
         $gioBdChuan = substr($gioBatDau, 0, 5).':00';
         $gioKtChuan = substr($gioKetThuc, 0, 5).':00';
@@ -167,6 +164,7 @@ class LichCoDinhService
             throw new DuLieuDatSanKhongHopLeException('Không có buổi chơi hợp lệ nào trong khoảng ngày và các thứ bạn đã chọn.');
         }
 
+        // Lưu lịch cố định và tạo đơn giữ chỗ 15 phút cho khách thanh toán
         $san->loadMissing('coSo');
         $phanTramGiam = $san->coSo?->phanTramGiamCoDinh() ?? (self::TY_LE_GIAM_MAC_DINH * 100);
         $tyLeGiam = round($phanTramGiam / 100, 4);
@@ -218,8 +216,7 @@ class LichCoDinhService
     }
 
     /**
-     * Tạo đơn tháng tiếp theo nếu đã tới lúc (≤ 7 ngày trước khi hết tháng đã đóng) và chưa có.
-     * Hạn đóng tiền = hết ngày cuối của tháng hiện tại (= 00:00 ngày 1 tháng sau).
+     * Tự động tạo đơn gia hạn cho tháng kế tiếp khi còn tối đa 7 ngày trước khi hết kỳ.
      *
      * @return array{don: DonDatSan, boQua: array<int, string>}|null
      */
@@ -240,7 +237,7 @@ class LichCoDinhService
         try {
             return $this->taoDonThang($lich, $lich->san, $lich->khachHang, $ky, $ngays, $ky->copy(), null, null);
         } catch (DatSanException $e) {
-            // Không tạo được tháng sau (sân hết chỗ / ngừng hoạt động / chưa có giá CO_DINH...): dừng lịch, ghi lý do.
+            // Nếu không thể tạo đơn tháng sau thì chuyển lịch sang HET_HAN và ghi lại lý do
             Log::warning("Không gia hạn được lịch cố định #{$lich->ma_lich_co_dinh}: {$e->getMessage()}");
             $lich->update(['trang_thai' => 'HET_HAN', 'ghi_chu' => mb_substr('Không gia hạn được tháng '.$ky->format('m/Y').': '.$e->getMessage(), 0, 1000)]);
 
@@ -248,12 +245,7 @@ class LichCoDinhService
         }
     }
 
-    /**
-     * Cập nhật trạng thái lịch theo đơn tháng mới nhất:
-     *   đơn đã đóng tiền (DA_XAC_NHAN / DA_NHAN_SAN / HOAN_THANH) => HOAT_DONG, den_ngay = cuối tháng đó
-     *   đơn HET_HAN / DA_HUY (không đóng tiền tháng mới)          => HET_HAN
-     *   đơn đang GIU_CHO                                         => giữ nguyên
-     */
+    /** Cập nhật trạng thái và ngày hiệu lực của lịch cố định theo đơn tháng mới nhất. */
     public function dongBoTrangThai(LichDatCoDinh $lich): LichDatCoDinh
     {
         if (in_array($lich->trang_thai, ['DA_HUY', 'HET_HAN'], true)) {
@@ -279,7 +271,7 @@ class LichCoDinhService
     }
 
     /**
-     * Chạy mỗi phút cùng lệnh giải phóng giữ chỗ: đồng bộ trạng thái rồi tạo đơn tháng sau khi tới lúc.
+     * Tác vụ định kỳ đồng bộ trạng thái và tự động tạo đơn gia hạn cho các lịch cố định.
      *
      * @return array{dongBo: int, giaHan: int}
      */
@@ -298,9 +290,7 @@ class LichCoDinhService
         return ['dongBo' => $lichs->count(), 'giaHan' => $soGiaHan];
     }
 
-    /**
-     * Dừng lịch: hủy các đơn tháng đang chờ đóng tiền (qua procedure hủy), các tháng đã đóng giữ nguyên.
-     */
+    /** Dừng lịch cố định: hủy các đơn đang giữ chỗ chưa thanh toán, giữ nguyên các kỳ đã thanh toán. */
     public function dung(LichDatCoDinh $lich, NguoiDung $nguoi, string $lyDo): LichDatCoDinh
     {
         $lich->loadMissing('san.coSo');
@@ -322,10 +312,9 @@ class LichCoDinhService
     }
 
     /**
-     * Các ngày có buổi chơi trong tháng $ky: đúng thứ đã chọn, không trước ngày bắt đầu lịch,
-     * không trong quá khứ (hôm nay thì giờ bắt đầu phải chưa qua).
+     * Liệt kê các ngày chơi hợp lệ trong tháng $ky theo thứ đã chọn và chưa qua thời điểm hiện tại.
      *
-     * @return array<int, string> 'Y-m-d'
+     * @return array<int, string>
      */
     public function cacNgayTrongThang(LichDatCoDinh $lich, Carbon $ky): array
     {

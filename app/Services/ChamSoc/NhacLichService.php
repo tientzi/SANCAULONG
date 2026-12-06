@@ -9,13 +9,16 @@ use App\Services\ThongBaoService;
 use Carbon\Carbon;
 
 /**
- * Gửi thông báo định kỳ qua Scheduler:
- *   1. Nhắc khách trước giờ chơi 30 phút.
- *   2. Nhắc nhân viên / chủ sân chốt hóa đơn khi hết giờ chơi (đơn đang DA_NHAN_SAN).
+ * Gửi thông báo nhắc lịch định kỳ: nhắc khách trước giờ chơi 30 phút
+ * và nhắc nhân viên / chủ sân chốt hóa đơn khi buổi chơi đã hết giờ.
  */
 class NhacLichService
 {
-    /** @return array{nhacTruocGio: int, nhacChot: int} */
+    /**
+     * Quét các buổi chơi hôm nay để gửi nhắc giờ chơi và nhắc chốt hóa đơn.
+     *
+     * @return array{nhacTruocGio: int, nhacChot: int}
+     */
     public function chayDinhKy(): array
     {
         $now = now();
@@ -24,7 +27,7 @@ class NhacLichService
         $nhacTruocGio = 0;
         $nhacChot = 0;
 
-        // 1. Nhắc khách trước giờ chơi <= 30 phút (chưa qua giờ bắt đầu)
+        // Nhắc khách hàng trước giờ bắt đầu chơi trong vòng 30 phút
         $sapChoi = ChiTietDatSan::with(['donDatSan.khachHang', 'san.coSo'])
             ->whereDate('ngay_choi', $homNay)
             ->where('trang_thai', 'DA_DAT')
@@ -53,7 +56,7 @@ class NhacLichService
             }
         }
 
-        // 2. Nhắc nhân viên chốt hóa đơn khi hết giờ chơi
+        // Nhắc chủ sân và nhân viên cơ sở chốt hóa đơn khi buổi chơi đã hết giờ
         $hetGio = ChiTietDatSan::with(['donDatSan.khachHang', 'san.coSo'])
             ->whereDate('ngay_choi', $homNay)
             ->where('trang_thai', 'DA_NHAN_SAN')

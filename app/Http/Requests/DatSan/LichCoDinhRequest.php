@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Nhân viên tạo lịch cố định hàng tuần cho khách (đóng tiền theo tháng).
+ * Kiểm tra dữ liệu form tạo lịch đặt sân cố định hàng tuần cho khách.
  */
 class LichCoDinhRequest extends FormRequest
 {
@@ -16,9 +16,7 @@ class LichCoDinhRequest extends FormRequest
         return (bool) $this->user()?->isQuanTri();
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** Kiểm tra thông tin khách, sân, các thứ trong tuần, khung giờ tròn 30 phút và ngày bắt đầu. */
     public function rules(): array
     {
         return [

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Bảng khuyen_mai.
+ * Bảng khuyen_mai - quản lý mã giảm giá toàn hệ thống hoặc theo từng cơ sở.
  */
 class KhuyenMai extends Model
 {
@@ -82,27 +82,26 @@ class KhuyenMai extends Model
         ];
     }
 
-    /**
-     * Mã code này có bị trùng không, nếu đặt trong phạm vi $maCoSo?
-     * - $maCoSo = NULL (toàn hệ thống): trùng nếu BẤT KỲ khuyến mãi nào đã dùng mã đó.
-     * - $maCoSo có giá trị: trùng nếu cùng cơ sở đã có mã đó, hoặc mã toàn hệ thống trùng tên.
-     * (Hai cơ sở khác nhau được dùng cùng tên mã.)
-     * $khoa = true: khóa các dòng trùng (dùng trong transaction để chống 2 người tạo cùng lúc).
-     */
+    // Hàm hỗ trợ nghiệp vụ
+
+    /** Kiểm tra mã khuyến mãi có bị trùng trong phạm vi cơ sở hoặc toàn hệ thống hay không. */
     public static function maBiTrung(string $maCode, ?int $maCoSo, ?int $boQuaMaKhuyenMai = null, bool $khoa = false): bool
     {
+        // Lọc các bản ghi trùng mã code và loại trừ bản ghi đang sửa (nếu có)
         $query = static::query()->where('ma_code', $maCode);
 
         if ($boQuaMaKhuyenMai !== null) {
             $query->where('ma_khuyen_mai', '<>', $boQuaMaKhuyenMai);
         }
 
+        // Nếu tạo cho riêng cơ sở thì chỉ kiểm trùng trong cơ sở đó và mã toàn hệ thống
         if ($maCoSo !== null) {
             $query->where(function ($q) use ($maCoSo) {
                 $q->whereNull('ma_co_so')->orWhere('ma_co_so', $maCoSo);
             });
         }
 
+        // Khóa bản ghi khi gọi trong transaction để tránh tạo trùng đồng thời
         if ($khoa) {
             $query->lockForUpdate();
         }
@@ -110,14 +109,16 @@ class KhuyenMai extends Model
         return $query->exists();
     }
 
+    // Quan hệ bảng
+
     public function donDatSans(): HasMany
     {
         return $this->hasMany(DonDatSan::class, 'ma_khuyen_mai', 'ma_khuyen_mai');
     }
 
-    /**
-     * Mô tả ngắn mức giảm giá (VD: "10%" hoặc "50.000 đ").
-     */
+    // Thuộc tính hiển thị
+
+    /** Trả về mô tả ngắn mức giảm giá (ví dụ: 10% hoặc 50.000 đ). */
     public function getMoTaGiamGiaAttribute(): string
     {
         if ($this->loai_giam === self::LOAI_PHAN_TRAM) {
@@ -129,18 +130,12 @@ class KhuyenMai extends Model
         return number_format((float) $this->gia_tri_giam, 0, ',', '.').' đ';
     }
 
-    /**
-     * Xác định nhãn trạng thái và màu sắc trực quan:
-     * - Tạm ngừng: dang_hoat_dong = false
-     * - Đã hết hạn: den_luc < now
-     * - Chưa bắt đầu: tu_luc > now
-     * - Đã hết lượt: so_luong_toi_da != null && so_luong_da_dung >= so_luong_toi_da
-     * - Đang diễn ra: thật sự sử dụng được
-     */
+    /** Xác định nhãn, màu hiển thị và khả năng sử dụng hiện tại của mã khuyến mãi. */
     public function getNhanTrangThaiAttribute(): array
     {
         $now = now();
 
+        // Trường hợp mã đã bị tạm ngừng thủ công
         if (! $this->dang_hoat_dong) {
             return [
                 'nhan' => 'Tạm ngừng',
@@ -150,6 +145,7 @@ class KhuyenMai extends Model
             ];
         }
 
+        // Trường hợp mã đã hết hạn hoặc chưa đến thời gian bắt đầu
         if ($this->den_luc && $now->gt($this->den_luc)) {
             return [
                 'nhan' => 'Đã hết hạn',
@@ -168,6 +164,7 @@ class KhuyenMai extends Model
             ];
         }
 
+        // Trường hợp mã đã dùng hết số lượt tối đa
         if ($this->so_luong_toi_da !== null && $this->so_luong_da_dung >= $this->so_luong_toi_da) {
             return [
                 'nhan' => 'Đã hết lượt',
@@ -185,9 +182,7 @@ class KhuyenMai extends Model
         ];
     }
 
-    /**
-     * Diễn giải quy tắc khuyến mãi bằng chữ tự nhiên.
-     */
+    /** Diễn giải đầy đủ điều kiện áp dụng khuyến mãi thành câu tiếng Việt. */
     public function getDienGiaiQuyTacAttribute(): string
     {
         $parts = [];

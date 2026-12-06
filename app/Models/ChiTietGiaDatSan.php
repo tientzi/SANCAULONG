@@ -6,8 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Bảng chi_tiet_gia_dat_san - snapshot cách tính tiền từng đoạn giá.
- * Dữ liệu được sinh bởi sp_tinh_gia_chi_tiet_dat_san.
+ * Bảng chi_tiet_gia_dat_san - lưu chi tiết tính tiền sân theo từng đoạn giá.
  */
 class ChiTietGiaDatSan extends Model
 {
@@ -41,6 +40,8 @@ class ChiTietGiaDatSan extends Model
             'ngay_tao' => 'datetime',
         ];
     }
+
+    // Quan hệ bảng
 
     public function chiTietDatSan(): BelongsTo
     {

@@ -8,26 +8,19 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Doanh thu đặt sân = TIỀN THỰC NHẬN (thanh_toan.trang_thai = DA_THANH_TOAN), theo thời điểm nhận tiền,
- * CHỈ của đơn còn hiệu lực (không phải DA_HUY / HET_HAN).
- *
- * Không bao giờ tính từ don_dat_san.tong_thanh_toan, vì vậy:
- *   - Đơn giữ chỗ rồi hết hạn (chưa trả đồng nào) => không góp vào doanh thu.
- *   - Đơn đã đặt cọc rồi bị hủy => không tính doanh thu; NGOẠI TRỪ phần tiền cọc sân giữ lại
- *     (khách hủy sau khi cọc / không đến: don_dat_san.tien_giu_lai) được tính doanh thu
- *     tại thời điểm giữ cọc (thoi_gian_giu_lai), xem tongTienGiuCoc().
- * Lưu ý: khi một đơn bị hủy, doanh thu các kỳ trước có tiền của đơn đó sẽ giảm tương ứng.
- *
- * Tham số $maCoSo: null = mọi cơ sở, int = một cơ sở, mảng = nhiều cơ sở (vd các cơ sở của một chủ sân).
+ * Thống kê doanh thu thực nhận, số đơn theo trạng thái và tỷ lệ lấp đầy sân.
+ * Doanh thu tính từ khoản đã thu của đơn còn hiệu lực cộng tiền cọc giữ lại từ đơn hủy.
  */
 class DoanhThuService
 {
     public const TRANG_THAI_KHONG_TINH = ['DA_HUY', 'HET_HAN'];
 
-    /** Trạng thái chi tiết được tính là "sân có người chơi" khi tính tỷ lệ lấp đầy. */
+    /** Trạng thái chi tiết được tính là sân đang có người chơi khi đo tỷ lệ lấp đầy. */
     public const TRANG_THAI_LAP_DAY = ['DA_DAT', 'DA_NHAN_SAN', 'HOAN_THANH'];
 
     /**
+     * Tính tổng doanh thu thực thu (bao gồm tiền cọc giữ lại) trong khoảng thời gian.
+     *
      * @param  int|array<int, int>|null  $maCoSo
      */
     public function tongDaThu(CarbonInterface $tu, CarbonInterface $den, int|array|null $maCoSo = null): float
@@ -38,7 +31,7 @@ class DoanhThuService
     }
 
     /**
-     * Tiền cọc sân giữ lại của đơn bị hủy (khách hủy sau khi cọc / khách không đến), theo thời điểm giữ cọc.
+     * Tính tổng tiền cọc sân giữ lại từ các đơn bị hủy hoặc khách không đến.
      *
      * @param  int|array<int, int>|null  $maCoSo
      */
@@ -48,13 +41,14 @@ class DoanhThuService
     }
 
     /**
-     * Doanh thu từng ngày trong khoảng (ngày không có tiền vẫn có mặt với 0).
+     * Thống kê doanh thu theo từng ngày trong khoảng (gán 0 cho ngày không phát sinh).
      *
      * @param  int|array<int, int>|null  $maCoSo
-     * @return array<string, float> 'Y-m-d' => số tiền
+     * @return array<string, float>
      */
     public function doanhThuTheoNgay(CarbonInterface $tu, CarbonInterface $den, int|array|null $maCoSo = null): array
     {
+        // Gom doanh thu thực thu và tiền cọc giữ lại theo từng ngày
         $theoNgay = $this->truyVanDaThu($tu, $den, $maCoSo)
             ->selectRaw('DATE(tt.thoi_gian_thanh_toan) as ngay, SUM(tt.so_tien) as tong')
             ->groupByRaw('DATE(tt.thoi_gian_thanh_toan)')
@@ -65,6 +59,7 @@ class DoanhThuService
             ->groupByRaw('DATE(d.thoi_gian_giu_lai)')
             ->pluck('tong', 'ngay');
 
+        // Điền đầy đủ chuỗi ngày liên tiếp trong khoảng báo cáo
         $ketQua = [];
         for ($d = Carbon::parse($tu)->startOfDay(); $d->lte($den); $d->addDay()) {
             $ngay = $d->toDateString();
@@ -75,6 +70,8 @@ class DoanhThuService
     }
 
     /**
+     * Thống kê tổng tiền đã thu tách theo tiền mặt và chuyển khoản.
+     *
      * @param  int|array<int, int>|null  $maCoSo
      * @return array{TIEN_MAT: float, CHUYEN_KHOAN: float}
      */
@@ -92,7 +89,7 @@ class DoanhThuService
     }
 
     /**
-     * Số đơn theo trạng thái, xét các đơn có ít nhất một lượt chơi trong khoảng ngày.
+     * Đếm số đơn theo từng trạng thái có lượt chơi nằm trong khoảng ngày.
      *
      * @param  int|array<int, int>|null  $maCoSo
      * @return array<string, int>
@@ -118,9 +115,7 @@ class DoanhThuService
     }
 
     /**
-     * Tỷ lệ lấp đầy = số phút sân có người đặt (đã xác nhận / nhận sân / hoàn thành)
-     * chia số phút sân mở cửa (sân đang HOAT_DONG x giờ mở cửa x số ngày).
-     * Kèm tỷ lệ theo từng khung 1 giờ để thấy giờ vàng / giờ thấp điểm.
+     * Tính tỷ lệ lấp đầy sân tổng thể và phân bổ theo từng khung 1 giờ.
      *
      * @param  int|array<int, int>|null  $maCoSo
      * @return array{tong: float, theoGio: array<int, float>}
@@ -130,7 +125,7 @@ class DoanhThuService
         $soNgay = (int) Carbon::parse($tu)->startOfDay()->diffInDays(Carbon::parse($den)->startOfDay()) + 1;
         $maCoSos = $this->danhSachCoSo($maCoSo);
 
-        // Phút mở cửa theo từng giờ trong ngày: [giờ => số sân-phút mỗi ngày]
+        // Tính tổng số phút mở cửa của các sân đang hoạt động theo từng giờ
         $moCuaTheoGio = array_fill(0, 24, 0);
         $coSos = DB::table('co_so_san as cs')
             ->when($maCoSos !== null, fn ($q) => $q->whereIn('cs.ma_co_so', $maCoSos))
@@ -143,7 +138,7 @@ class DoanhThuService
             $this->congPhutTheoGio($moCuaTheoGio, $this->phut($cs->gio_mo_cua), $this->phut($cs->gio_dong_cua), (int) ($soSan[$cs->ma_co_so] ?? 0));
         }
 
-        // Dùng foreach (không dùng ->each(fn ...)): arrow function chụp biến theo giá trị nên không cộng dồn được.
+        // Tính tổng số phút sân đã được đặt theo từng khung giờ
         $daDatTheoGio = array_fill(0, 24, 0);
         $chiTiets = DB::table('chi_tiet_dat_san as ct')
             ->join('san as s', 's.ma_san', '=', 'ct.ma_san')
@@ -156,6 +151,7 @@ class DoanhThuService
             $this->congPhutTheoGio($daDatTheoGio, $this->phut($ct->gio_bat_dau), $this->phut($ct->gio_ket_thuc), 1);
         }
 
+        // Tính phần trăm lấp đầy cho từng giờ và toàn kỳ
         $theoGio = [];
         foreach ($moCuaTheoGio as $gio => $phutMo) {
             if ($phutMo > 0) {
@@ -172,6 +168,8 @@ class DoanhThuService
     }
 
     /**
+     * Tạo truy vấn các khoản đã thanh toán của đơn còn hiệu lực.
+     *
      * @param  int|array<int, int>|null  $maCoSo
      */
     private function truyVanDaThu(CarbonInterface $tu, CarbonInterface $den, int|array|null $maCoSo): Builder
@@ -188,6 +186,8 @@ class DoanhThuService
     }
 
     /**
+     * Tạo truy vấn các khoản tiền cọc sân giữ lại trong khoảng thời gian.
+     *
      * @param  int|array<int, int>|null  $maCoSo
      */
     private function truyVanGiuCoc(CarbonInterface $tu, CarbonInterface $den, int|array|null $maCoSo): Builder

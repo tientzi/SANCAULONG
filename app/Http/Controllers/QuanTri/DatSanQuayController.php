@@ -20,19 +20,20 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
- * Đặt sân tại quầy: nhân viên chọn ô trên lưới, nhập SĐT khách, chọn kiểu giữ chỗ
- * (khách đang ở quầy: 15 phút / khách đặt trước, trả sau: giữ đến giờ chơi).
- * Đơn tạo ở GIU_CHO giống đơn online; thu tiền ở trang chi tiết đơn.
+ * Xử lý nghiệp vụ đặt sân trực tiếp tại quầy cho nhân viên và chủ sân.
  */
 class DatSanQuayController extends Controller
 {
+    /** Hiển thị lưới giờ trống và danh sách dịch vụ để tạo đơn tại quầy. */
     public function index(Request $request, LuoiGioService $luoiGio, GiaiPhongGiuChoService $giaiPhong): View
     {
+        // Giải phóng đơn giữ chỗ quá hạn trước khi dựng lưới giờ
         $giaiPhong->giaiPhongNeuCan();
 
         /** @var NguoiDung $user */
         $user = Auth::user();
 
+        // Chọn cơ sở, ngày chơi và nạp lưới giờ cùng dịch vụ đi kèm
         $danhSachCoSo = $user->coSoDuocQuanLy()->where('dang_hoat_dong', true)->get();
         $coSo = $danhSachCoSo->firstWhere('ma_co_so', (int) $request->input('ma_co_so')) ?? $danhSachCoSo->first();
         $ngay = $luoiGio->chuanHoaNgay($request->input('ngay'));
@@ -45,16 +46,16 @@ class DatSanQuayController extends Controller
         return view('quan-tri.dat-san-quay.index', compact('danhSachCoSo', 'coSo', 'ngay', 'luoi', 'cacNgay', 'danhSachDichVu'));
     }
 
-    /**
-     * Tra cứu nhanh khách hàng theo SĐT ngay khi nhân viên nhập trên form đặt sân tại quầy.
-     */
+    /** Tra cứu nhanh thông tin khách hàng theo số điện thoại khi nhập form tại quầy. */
     public function timKhach(Request $request): JsonResponse
     {
+        // Chuẩn hóa và kiểm tra định dạng số điện thoại
         $sdt = preg_replace('/\D+/', '', (string) $request->query('sdt', ''));
         if (! preg_match('/^0\d{9,10}$/', $sdt)) {
             return response()->json(['tim_thay' => false]);
         }
 
+        // Tìm tài khoản khách hàng kèm thông tin hạng và điểm thưởng
         $nguoiDung = NguoiDung::with(['vaiTro', 'hoSoKhachHang.hang'])
             ->where('so_dien_thoai', $sdt)
             ->first();
@@ -79,11 +80,13 @@ class DatSanQuayController extends Controller
         ]);
     }
 
+    /** Tạo đơn giữ chỗ tại quầy từ các ô giờ đã chọn trên lưới. */
     public function store(DatSanQuayRequest $request, KhachTaiQuayService $khachTaiQuay, DatSanService $datSan): RedirectResponse
     {
         $duLieu = $request->validated();
         $nhanVien = $request->user();
 
+        // Chuyển danh sách ô chọn trên lưới thành các khung giờ đặt
         $khungGios = array_map(function (string $o) use ($duLieu) {
             [$maSan, $gio] = explode('|', $o);
             [$h, $p] = array_map('intval', explode(':', $gio));
@@ -92,6 +95,7 @@ class DatSanQuayController extends Controller
             return new KhungGioDat((int) $maSan, $duLieu['ngay'], $gio, sprintf('%02d:%02d', intdiv($ketThuc, 60), $ketThuc % 60));
         }, $duLieu['o']);
 
+        // Tìm hoặc tạo nhanh tài khoản khách và khởi tạo đơn giữ chỗ
         try {
             $khach = $khachTaiQuay->timHoacTao($duLieu['so_dien_thoai'], $duLieu['ho_ten'] ?? '', $nhanVien);
             $don = $datSan->taoDonGiuCho(

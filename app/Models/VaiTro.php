@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Bảng vai_tro: ADMIN, OWNER, STAFF, CUSTOMER.
+ * Bảng vai_tro - danh mục vai trò người dùng trong hệ thống (ADMIN, OWNER, STAFF, CASHIER, CUSTOMER).
  */
 class VaiTro extends Model
 {
@@ -41,6 +41,8 @@ class VaiTro extends Model
             'ngay_tao' => 'datetime',
         ];
     }
+
+    // Quan hệ bảng
 
     public function nguoiDungs(): HasMany
     {

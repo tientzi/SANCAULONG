@@ -8,30 +8,36 @@ use App\Models\San;
 use Illuminate\Support\Collection;
 
 /**
- * Tìm các lượt đặt sắp tới còn hiệu lực của một sân / một cơ sở.
- *
- * Dùng để CHẶN việc tắt sân (TAM_KHOA, NGUNG_HOAT_DONG) hoặc tắt cơ sở
- * khi vẫn còn khách đã đặt. Chỉ ĐỌC dữ liệu, không sửa gì.
+ * Kiểm tra các lượt đặt sắp tới còn hiệu lực của sân hoặc cơ sở
+ * để chặn thao tác tạm khóa / ngừng hoạt động khi vẫn còn lịch đặt của khách.
  */
 class KiemTraDonSapToiService
 {
-    /** Các trạng thái chi tiết đặt sân đang "chiếm" sân. */
+    /** Các trạng thái chi tiết đặt sân đang chiếm lịch sân. */
     public const TRANG_THAI_CON_HIEU_LUC = [
         'GIU_CHO',
         'DA_DAT',
         'DA_NHAN_SAN',
     ];
 
-    /** Số dòng tối đa hiện trong thông báo (tránh thông báo quá dài). */
+    /** Số dòng hiển thị tối đa trong câu thông báo chặn. */
     private const SO_DONG_TOI_DA = 5;
 
-    /** @return Collection<int, ChiTietDatSan> */
+    /**
+     * Lấy danh sách lượt đặt sắp tới còn hiệu lực của một sân.
+     *
+     * @return Collection<int, ChiTietDatSan>
+     */
     public function layTheoSan(San $san): Collection
     {
         return $this->truyVan()->where('ma_san', $san->ma_san)->get();
     }
 
-    /** @return Collection<int, ChiTietDatSan> */
+    /**
+     * Lấy danh sách lượt đặt sắp tới còn hiệu lực của toàn bộ sân trong cơ sở.
+     *
+     * @return Collection<int, ChiTietDatSan>
+     */
     public function layTheoCoSo(CoSoSan $coSo): Collection
     {
         return $this->truyVan()
@@ -39,10 +45,7 @@ class KiemTraDonSapToiService
             ->get();
     }
 
-    /**
-     * Tạo câu thông báo tiếng Việt liệt kê các đơn bị ảnh hưởng.
-     * Trả về null nếu không có đơn nào (tức là được phép đổi).
-     */
+    /** Tạo thông báo liệt kê các đơn bị ảnh hưởng (trả null nếu không có đơn nào). */
     public function thongBaoChan(Collection $chiTiets, string $hanhDong): ?string
     {
         if ($chiTiets->isEmpty()) {

@@ -15,15 +15,17 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
- * Lịch khóa sân (bảo trì, sự kiện). ADMIN / OWNER tạo và mở khóa; STAFF xem lịch của cơ sở mình.
+ * Quản lý lịch khóa sân theo khung giờ (bảo trì, tổ chức sự kiện) theo từng cơ sở.
  */
 class LichKhoaSanController extends Controller
 {
+    /** Hiển thị danh sách lịch khóa sân sắp tới hoặc toàn bộ theo bộ lọc cơ sở. */
     public function index(Request $request): View
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
 
+        // Lấy danh sách cơ sở được quản lý và áp dụng bộ lọc lịch khóa
         $danhSachCoSo = $user->coSoDuocQuanLy()->get();
         $maCoSos = $danhSachCoSo->pluck('ma_co_so');
         $maCoSoLoc = $request->filled('ma_co_so') ? (int) $request->input('ma_co_so') : null;
@@ -37,6 +39,7 @@ class LichKhoaSanController extends Controller
             ->paginate(20)
             ->withQueryString();
 
+        // Nạp danh sách sân để ADMIN và OWNER tạo mới lịch khóa
         $sans = $user->isAdmin() || $user->isOwner()
             ? San::with('coSo')->whereIn('ma_co_so', $maCoSos)->orderBy('ma_co_so')->orderBy('so_san')->get()
             : collect();
@@ -44,6 +47,7 @@ class LichKhoaSanController extends Controller
         return view('quan-tri.lich-khoa-san.index', compact('danhSachKhoa', 'danhSachCoSo', 'sans'));
     }
 
+    /** Tạo mới lịch khóa sân theo ngày và khung giờ. */
     public function store(LichKhoaSanRequest $request, LichKhoaSanService $service): RedirectResponse
     {
         $duLieu = $request->validated();
@@ -58,6 +62,7 @@ class LichKhoaSanController extends Controller
         return redirect()->route('quan-tri.lich-khoa-san.index')->with('thanh_cong', "Đã khóa {$san->ten_san} ngày ".date('d/m/Y', strtotime($duLieu['ngay'])).'.');
     }
 
+    /** Mở khóa và xóa lịch khóa sân đã tạo. */
     public function destroy(Request $request, LichKhoaSan $lichKhoa, LichKhoaSanService $service): RedirectResponse
     {
         try {

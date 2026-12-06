@@ -6,6 +6,9 @@ use App\Models\DichVu;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Kiểm tra dữ liệu form thêm mới hoặc cập nhật dịch vụ đi kèm cơ sở.
+ */
 class DichVuRequest extends FormRequest
 {
     public function authorize(): bool
@@ -13,7 +16,7 @@ class DichVuRequest extends FormRequest
         return true;
     }
 
-    /** @return array<string, mixed> */
+    /** Kiểm tra cơ sở, tên dịch vụ, đơn vị, đơn giá không âm và cách tính (theo lần/theo giờ). */
     public function rules(): array
     {
         return [

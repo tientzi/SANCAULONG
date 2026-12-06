@@ -8,6 +8,5 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Mỗi phút: trả sân cho các đơn giữ chỗ quá hạn chưa thanh toán.
-// Chạy bằng `php artisan schedule:work` (máy dev) hoặc cron `* * * * * php artisan schedule:run` (server).
+// Tác vụ chạy mỗi phút: giải phóng đơn giữ chỗ quá hạn, gia hạn lịch cố định và gửi nhắc lịch
 Schedule::command('dat-san:giai-phong-giu-cho')->everyMinute()->withoutOverlapping();

@@ -5,7 +5,7 @@ namespace App\Http\Requests\DatSan;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Lý do hủy đơn. Quyền hủy (chủ đơn / nhân viên cơ sở, hạn 15 phút) do HuyDonService kiểm tra.
+ * Kiểm tra dữ liệu form hủy đơn đặt sân.
  */
 class HuyDonRequest extends FormRequest
 {
@@ -14,9 +14,7 @@ class HuyDonRequest extends FormRequest
         return $this->user() !== null;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** Kiểm tra lý do hủy đơn bắt buộc và tùy chọn giữ cọc. */
     public function rules(): array
     {
         return [

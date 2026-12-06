@@ -16,12 +16,11 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
- * Quản lý tài khoản nhân viên (STAFF) dành cho ADMIN và OWNER.
- * - ADMIN: quản lý nhân viên của mọi cơ sở.
- * - OWNER: chỉ quản lý nhân viên thuộc các cơ sở mình làm chủ.
+ * Quản lý tài khoản nhân sự cơ sở (nhân viên, thu ngân) cho quản trị viên và chủ sân.
  */
 class NhanVienController extends Controller
 {
+    /** Hiển thị danh sách nhân viên theo cơ sở quản lý và bộ lọc tìm kiếm. */
     public function index(Request $request): View
     {
         /** @var NguoiDung $user */
@@ -29,9 +28,11 @@ class NhanVienController extends Controller
         $danhSachCoSo = $user->coSoDuocQuanLy()->get();
         $maCoSos = $danhSachCoSo->pluck('ma_co_so');
 
+        // Khởi tạo truy vấn nhân sự trong phạm vi quản lý
         $query = $this->nhanVienDuocQuanLy($user, $maCoSos)
             ->with(['coSo', 'coSoPhuTrachs', 'vaiTro']);
 
+        // Lọc theo cơ sở, trạng thái tài khoản và từ khóa tìm kiếm
         if ($request->filled('ma_co_so') && $maCoSos->contains((int) $request->input('ma_co_so'))) {
             $locId = (int) $request->input('ma_co_so');
             $query->where(fn ($q) => $q->where('ma_co_so', $locId)->orWhereHas('coSoPhuTrachs', fn ($q2) => $q2->where('co_so_san.ma_co_so', $locId)));
@@ -55,6 +56,7 @@ class NhanVienController extends Controller
         return view('quan-tri.nhan-vien.index', compact('danhSachNhanVien', 'danhSachCoSo'));
     }
 
+    /** Hiển thị form tạo mới tài khoản nhân viên. */
     public function create(): View
     {
         /** @var NguoiDung $user */
@@ -64,12 +66,14 @@ class NhanVienController extends Controller
         return view('quan-tri.nhan-vien.create', compact('danhSachCoSo'));
     }
 
+    /** Tạo mới tài khoản nhân viên và gán danh sách cơ sở phụ trách. */
     public function store(StoreNhanVienRequest $request): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = $request->user();
         $duLieu = $request->validated();
 
+        // Kiểm tra quyền quản lý trên tất cả cơ sở được gán cho nhân viên
         $coSoIds = array_values(array_unique(array_map('intval', $duLieu['ma_co_sos'] ?? [$duLieu['ma_co_so']])));
         $coSos = CoSoSan::whereIn('ma_co_so', $coSoIds)->get();
         foreach ($coSos as $cs) {
@@ -79,6 +83,7 @@ class NhanVienController extends Controller
         }
         $coSoChinh = $coSos->firstOrFail();
 
+        // Tạo tài khoản nhân viên và đồng bộ các cơ sở phụ trách
         $vaiTroCode = $duLieu['vai_tro_code'] ?? VaiTro::STAFF;
         $vaiTro = VaiTro::where('ma_code', $vaiTroCode)->firstOrFail();
 
@@ -99,6 +104,7 @@ class NhanVienController extends Controller
             ->with('thanh_cong', "Đã tạo tài khoản nhân viên {$nhanVien->ho_ten} thành công.");
     }
 
+    /** Hiển thị form chỉnh sửa thông tin nhân viên. */
     public function edit(NguoiDung $nhanVien): View
     {
         /** @var NguoiDung $user */
@@ -110,12 +116,14 @@ class NhanVienController extends Controller
         return view('quan-tri.nhan-vien.edit', compact('nhanVien', 'danhSachCoSo'));
     }
 
+    /** Cập nhật thông tin, vai trò và cơ sở phụ trách của nhân viên. */
     public function update(UpdateNhanVienRequest $request, NguoiDung $nhanVien): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = $request->user();
         $this->kiemTraQuyenTrenNhanVien($user, $nhanVien);
 
+        // Kiểm tra quyền trên danh sách cơ sở mới được gán
         $duLieu = $request->validated();
         $coSoIds = array_values(array_unique(array_map('intval', $duLieu['ma_co_sos'] ?? [$duLieu['ma_co_so']])));
         $coSos = CoSoSan::whereIn('ma_co_so', $coSoIds)->get();
@@ -126,6 +134,7 @@ class NhanVienController extends Controller
         }
         $coSoMoi = $coSos->firstOrFail();
 
+        // Cập nhật hồ sơ nhân viên và đồng bộ bảng cơ sở phụ trách
         $capNhat = [
             'ho_ten' => $duLieu['ho_ten'],
             'so_dien_thoai' => $duLieu['so_dien_thoai'],
@@ -143,6 +152,7 @@ class NhanVienController extends Controller
             ->with('thanh_cong', "Đã cập nhật thông tin nhân viên {$nhanVien->ho_ten}.");
     }
 
+    /** Khóa hoặc mở khóa tài khoản nhân viên. */
     public function doiTrangThai(Request $request, NguoiDung $nhanVien): RedirectResponse
     {
         /** @var NguoiDung $user */
@@ -161,6 +171,7 @@ class NhanVienController extends Controller
         return back()->with('thanh_cong', "Đã {$hanhDongText} tài khoản nhân viên {$nhanVien->ho_ten}.");
     }
 
+    /** Đặt lại mật khẩu mới cho tài khoản nhân viên. */
     public function datLaiMatKhau(DatLaiMatKhauNhanVienRequest $request, NguoiDung $nhanVien): RedirectResponse
     {
         /** @var NguoiDung $user */
@@ -172,7 +183,11 @@ class NhanVienController extends Controller
         return back()->with('thanh_cong', "Đã đặt lại mật khẩu cho nhân viên {$nhanVien->ho_ten}.");
     }
 
-    /** @param \Illuminate\Support\Collection<int, int> $maCoSos */
+    /**
+     * Lọc danh sách nhân sự thuộc các cơ sở người dùng được quyền quản lý.
+     *
+     * @param \Illuminate\Support\Collection<int, int> $maCoSos
+     */
     private function nhanVienDuocQuanLy(NguoiDung $user, $maCoSos): Builder
     {
         $query = NguoiDung::query()
@@ -190,6 +205,7 @@ class NhanVienController extends Controller
         });
     }
 
+    /** Kiểm tra người dùng hiện tại có quyền quản lý tài khoản nhân viên này hay không. */
     private function kiemTraQuyenTrenNhanVien(NguoiDung $user, NguoiDung $nhanVien): void
     {
         if (! $nhanVien->isNhanSuCoSo() || $nhanVien->trang_thai === 'DELETED') {

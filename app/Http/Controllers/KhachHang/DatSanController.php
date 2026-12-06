@@ -18,14 +18,19 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Trang đặt sân cho khách: chọn cơ sở + ngày, xem lưới giờ, chọn ô rồi giữ chỗ 15 phút.
+ * Controller trang đặt sân trực tuyến cho khách hàng: xem lưới giờ trống và tạo đơn giữ chỗ.
  */
 class DatSanController extends Controller
 {
+    /**
+     * Hiển thị lưới khung giờ đặt sân theo cơ sở, ngày chơi cùng dịch vụ và khoảng giá tham khảo.
+     */
     public function index(Request $request, LuoiGioService $luoiGio, GiaiPhongGiuChoService $giaiPhong): View
     {
+        // Giải phóng các đơn giữ chỗ quá hạn trước khi dựng lưới giờ
         $giaiPhong->giaiPhongNeuCan();
 
+        // Lấy danh sách cơ sở hoạt động và dựng lưới giờ cho ngày đã chọn
         $danhSachCoSo = CoSoSan::query()
             ->where('dang_hoat_dong', true)
             ->whereHas('sans', fn ($q) => $q->where('trang_thai', 'HOAT_DONG'))
@@ -40,6 +45,7 @@ class DatSanController extends Controller
             ? DichVu::where('ma_co_so', $coSo->ma_co_so)->where('dang_hoat_dong', true)->orderBy('ten_dich_vu')->get()
             : collect();
 
+        // Lấy khoảng giá tham khảo (thấp nhất - cao nhất) của cơ sở đang chọn
         $khoangGiaSan = null;
         if ($coSo) {
             $giaStats = BangGiaSan::query()
@@ -58,11 +64,14 @@ class DatSanController extends Controller
         return view('dat-san.index', compact('danhSachCoSo', 'coSo', 'ngay', 'luoi', 'cacNgay', 'danhSachDichVu', 'khoangGiaSan'));
     }
 
+    /**
+     * Chuyển đổi các ô giờ khách chọn và tạo đơn đặt sân giữ chỗ trong 15 phút.
+     */
     public function store(DatSanRequest $request, DatSanService $datSan): RedirectResponse
     {
         $duLieu = $request->validated();
 
-        // Mỗi ô "maSan|HH:MM" là 30 phút; DatSanService tự gộp các ô liền nhau.
+        // Quy đổi từng ô "maSan|HH:MM" (30 phút) thành đối tượng khung giờ đặt
         $khungGios = array_map(function (string $o) use ($duLieu) {
             [$maSan, $gio] = explode('|', $o);
             [$h, $p] = array_map('intval', explode(':', $gio));
@@ -71,6 +80,7 @@ class DatSanController extends Controller
             return new KhungGioDat((int) $maSan, $duLieu['ngay'], $gio, sprintf('%02d:%02d', intdiv($ketThuc, 60), $ketThuc % 60));
         }, $duLieu['o']);
 
+        // Tạo đơn giữ chỗ qua DatSanService
         try {
             $don = $datSan->taoDonGiuCho(
                 $request->user(),

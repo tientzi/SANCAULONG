@@ -7,8 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Nhân viên nhập số tiền THỰC NHẬN (có thể là tiền cọc, nhỏ hơn tổng tiền).
- * Quyền theo cơ sở và trạng thái đơn do XacNhanThanhToanService kiểm tra.
+ * Kiểm tra dữ liệu form xác nhận thu tiền cho đơn đặt sân.
  */
 class XacNhanThanhToanRequest extends FormRequest
 {
@@ -26,9 +25,7 @@ class XacNhanThanhToanRequest extends FormRequest
         }
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** Kiểm tra số tiền thực nhận không âm, phương thức thanh toán và mã giao dịch (nếu có). */
     public function rules(): array
     {
         return [

@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 /**
- * Xác thực Firebase ID Token (Google Sign-In) bằng khóa công khai X.509 RS256 chính thức của Google
- * (bê nguyên cơ chế xác thực từ dự án Java DO_AN_CONGNGHEJAVA) và tự động liên kết hoặc tạo tài khoản khách.
+ * Xác thực Firebase ID Token (Google Sign-In) bằng khóa công khai X.509 RS256 của Google
+ * và tự động liên kết hoặc tạo tài khoản khách hàng tương ứng.
  */
 class GoogleAuthService
 {
@@ -26,7 +26,7 @@ class GoogleAuthService
     private const DEFAULT_CACHE_SECONDS = 3600;
 
     /**
-     * Cấu hình công khai cho Firebase Web SDK trên trình duyệt (null nếu thiếu cấu hình).
+     * Lấy cấu hình Firebase Web SDK cho trình duyệt (trả null nếu chưa cấu hình đủ).
      *
      * @return array{apiKey: string, authDomain: string, projectId: string, appId: string}|null
      */
@@ -49,7 +49,7 @@ class GoogleAuthService
     }
 
     /**
-     * Xác thực Firebase ID Token và trả về NguoiDung đã liên kết / tạo mới.
+     * Xác thực Firebase ID Token và trả về tài khoản người dùng tương ứng.
      *
      * @throws DuLieuDatSanKhongHopLeException
      */
@@ -60,6 +60,7 @@ class GoogleAuthService
             throw new DuLieuDatSanKhongHopLeException('Thiếu Firebase ID Token.');
         }
 
+        // Xác minh chữ ký và đọc thông tin người dùng từ token
         $claims = $this->xacThucIdToken($idToken);
 
         $uid = (string) ($claims['sub'] ?? '');
@@ -71,6 +72,7 @@ class GoogleAuthService
             throw new DuLieuDatSanKhongHopLeException('Email Google chưa được xác minh.');
         }
 
+        // Chuẩn hóa thông tin và liên kết / tạo tài khoản khách hàng
         $email = mb_strtolower(trim($rawEmail));
         $hoTen = is_string($claims['name'] ?? null) ? trim($claims['name']) : '';
         $anhDaiDien = is_string($claims['picture'] ?? null) ? trim($claims['picture']) : null;
@@ -79,7 +81,7 @@ class GoogleAuthService
     }
 
     /**
-     * Xác thực chữ ký RS256 + toàn bộ claims bắt buộc của Firebase ID Token.
+     * Xác thực chữ ký RS256 và kiểm tra các claims bắt buộc của Firebase ID Token.
      *
      * @return array<string, mixed>
      */
@@ -90,6 +92,7 @@ class GoogleAuthService
             throw new DuLieuDatSanKhongHopLeException('Đăng nhập Google chưa được cấu hình Firebase Project ID.');
         }
 
+        // Tách và giải mã 3 phần của chuỗi JWT
         $parts = explode('.', $idToken);
         if (count($parts) !== 3) {
             throw new DuLieuDatSanKhongHopLeException('Firebase ID Token không đúng định dạng.');
@@ -106,6 +109,7 @@ class GoogleAuthService
             throw new DuLieuDatSanKhongHopLeException('Thuật toán hoặc khóa chữ ký Firebase ID Token không hợp lệ.');
         }
 
+        // Tải chứng thư công khai của Google và xác minh chữ ký RS256
         $certPem = $this->timChungThu($kid);
         if ($certPem === null) {
             throw new DuLieuDatSanKhongHopLeException('Không tìm thấy chứng thư xác thực Google phù hợp.');
@@ -122,6 +126,7 @@ class GoogleAuthService
             throw new DuLieuDatSanKhongHopLeException('Token đăng nhập Google không hợp lệ hoặc đã bị thay đổi.');
         }
 
+        // Kiểm tra các claim dự án, nguồn cấp, định danh và thời hạn token
         $now = time();
         $expectedIssuer = 'https://securetoken.google.com/'.$projectId;
 
@@ -155,11 +160,13 @@ class GoogleAuthService
         return $claims;
     }
 
+    /** Tìm tài khoản theo Google UID / email để liên kết hoặc tạo mới tài khoản khách. */
     private function timHoacTaoNguoiDung(string $uid, string $email, string $hoTen, ?string $anhDaiDien): NguoiDung
     {
         $safeAvatar = ($anhDaiDien !== null && $anhDaiDien !== '') ? mb_substr($anhDaiDien, 0, 1000) : null;
 
         return DB::transaction(function () use ($uid, $email, $hoTen, $safeAvatar): NguoiDung {
+            // Ưu tiên tìm theo google_uid, nếu chưa có thì khớp theo email
             $nguoiDung = NguoiDung::query()
                 ->where('google_uid', $uid)
                 ->lockForUpdate()
@@ -172,6 +179,7 @@ class GoogleAuthService
                     ->first();
             }
 
+            // Cập nhật thông tin liên kết nếu tài khoản đã tồn tại
             if ($nguoiDung) {
                 if (in_array($nguoiDung->trang_thai, ['LOCKED', 'DELETED'], true)) {
                     throw new DuLieuDatSanKhongHopLeException('Tài khoản của bạn hiện đang bị khóa. Vui lòng liên hệ quản trị viên.');
@@ -196,6 +204,7 @@ class GoogleAuthService
                 return $nguoiDung->fresh('vaiTro');
             }
 
+            // Tạo mới tài khoản khách hàng và hồ sơ tích điểm kèm theo
             $vaiTroKhach = VaiTro::where('ma_code', VaiTro::CUSTOMER)->firstOrFail();
             $tenHienThi = $hoTen !== '' ? mb_substr($hoTen, 0, 150) : mb_substr(strstr($email, '@', true) ?: 'Khách Google', 0, 150);
 
@@ -220,6 +229,7 @@ class GoogleAuthService
         });
     }
 
+    /** Tìm chứng thư X.509 theo kid, tự làm mới cache nếu Google vừa xoay vòng khóa. */
     private function timChungThu(string $kid): ?string
     {
         $certs = $this->layDanhSachChungThu(false);
@@ -227,13 +237,17 @@ class GoogleAuthService
             return $certs[$kid];
         }
 
-        // Google có thể vừa xoay vòng khóa công khai → làm mới cache 1 lần
+        // Làm mới cache một lần nếu không tìm thấy khóa tương ứng
         $certs = $this->layDanhSachChungThu(true);
 
         return isset($certs[$kid]) && is_string($certs[$kid]) ? $certs[$kid] : null;
     }
 
-    /** @return array<string, string> */
+    /**
+     * Tải danh sách chứng thư công khai từ Google và lưu cache theo Cache-Control.
+     *
+     * @return array<string, string>
+     */
     private function layDanhSachChungThu(bool $forceRefresh): array
     {
         if (! $forceRefresh) {

@@ -6,8 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Bảng don_dich_vu: dịch vụ gắn vào đơn (lúc đặt hoặc phát sinh khi khách đang chơi).
- * Lưu snapshot tên, đơn vị, đơn giá tại thời điểm thêm.
+ * Bảng don_dich_vu - lưu danh sách dịch vụ đi kèm hoặc phát sinh gắn với đơn đặt sân.
  */
 class DonDichVu extends Model
 {
@@ -51,6 +50,8 @@ class DonDichVu extends Model
             'ngay_tao' => 'datetime',
         ];
     }
+
+    // Quan hệ bảng
 
     public function donDatSan(): BelongsTo
     {

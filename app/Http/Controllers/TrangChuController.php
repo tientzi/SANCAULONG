@@ -9,10 +9,17 @@ use App\Models\San;
 use App\Services\DatSan\LuoiGioService;
 use Illuminate\View\View;
 
+/**
+ * Controller hiển thị trang chủ công khai với danh sách cơ sở, giá sân, số khung trống và dịch vụ.
+ */
 class TrangChuController extends Controller
 {
+    /**
+     * Tổng hợp danh sách cơ sở hoạt động, số khung giờ trống hôm nay, khoảng giá và dịch vụ cho trang chủ.
+     */
     public function index(LuoiGioService $luoiGioService): View
     {
+        // Lấy danh sách cơ sở đang hoạt động kèm các sân trực thuộc
         $danhSachCoSo = CoSoSan::query()
             ->where('dang_hoat_dong', true)
             ->with([
@@ -23,6 +30,7 @@ class TrangChuController extends Controller
 
         $coSoChinh = $danhSachCoSo->first();
 
+        // Tính số khung giờ còn trống trong ngày hôm nay cho từng sân
         $soKhungTrongHomNay = [];
         $homNay = now()->toDateString();
 
@@ -37,7 +45,7 @@ class TrangChuController extends Controller
             }
         }
 
-        // Giá niêm yết riêng của từng sân (giờ thường / giờ cao điểm)
+        // Lấy mức giá giờ thường và giờ cao điểm niêm yết của từng sân
         $maSans = $danhSachCoSo->flatMap->sans->pluck('ma_san');
         $giaTheoSan = [];
         if ($maSans->isNotEmpty()) {
@@ -60,6 +68,7 @@ class TrangChuController extends Controller
             }
         }
 
+        // Lấy danh sách dịch vụ của cơ sở chính và tổng số sân đang hoạt động
         $dichVus = $coSoChinh
             ? DichVu::query()
                 ->where('ma_co_so', $coSoChinh->ma_co_so)

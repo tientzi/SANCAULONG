@@ -14,17 +14,27 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
+/**
+ * Controller xử lý quy trình quên mật khẩu và đặt lại mật khẩu qua liên kết email.
+ */
 class QuenMatKhauController extends Controller
 {
     public const SO_PHUT_HIEU_LUC = 60;
 
+    /**
+     * Hiển thị biểu mẫu yêu cầu gửi liên kết đặt lại mật khẩu.
+     */
     public function hienFormQuen(): View
     {
         return view('auth.quen-mat-khau');
     }
 
+    /**
+     * Tạo token đặt lại mật khẩu có thời hạn và gửi liên kết tới email người dùng.
+     */
     public function guiLienKet(Request $request): RedirectResponse
     {
+        // Kiểm tra email hợp lệ và tìm tài khoản đang hoạt động
         $duLieu = $request->validate([
             'email' => ['required', 'email', 'max:255'],
         ], [
@@ -43,6 +53,7 @@ class QuenMatKhauController extends Controller
                 ->with('loi', 'Không tìm thấy tài khoản đang hoạt động nào với địa chỉ email này.');
         }
 
+        // Sinh token ngẫu nhiên và lưu bản băm vào bảng password_reset_tokens
         $tokenGoc = Str::random(64);
         DB::table('password_reset_tokens')->updateOrInsert(
             ['email' => $email],
@@ -52,6 +63,7 @@ class QuenMatKhauController extends Controller
             ],
         );
 
+        // Gửi email chứa liên kết đặt lại mật khẩu
         $lienKet = route('dat-lai-mat-khau', [
             'token' => $tokenGoc,
             'email' => $email,
@@ -74,6 +86,9 @@ class QuenMatKhauController extends Controller
         return back()->with('thanh_cong', 'Đã gửi liên kết đặt lại mật khẩu tới email '.$email.'. Vui lòng kiểm tra hộp thư (kể cả mục Spam/Thư rác) trong vòng '.self::SO_PHUT_HIEU_LUC.' phút.');
     }
 
+    /**
+     * Hiển thị biểu mẫu nhập mật khẩu mới từ liên kết đặt lại.
+     */
     public function hienFormDatLai(Request $request, string $token): View
     {
         $email = strtolower(trim((string) $request->query('email', '')));
@@ -81,8 +96,12 @@ class QuenMatKhauController extends Controller
         return view('auth.dat-lai-mat-khau', compact('token', 'email'));
     }
 
+    /**
+     * Xác minh token, kiểm tra hạn sử dụng và cập nhật mật khẩu mới cho tài khoản.
+     */
     public function xuLyDatLai(Request $request): RedirectResponse
     {
+        // Kiểm tra dữ liệu đầu vào
         $duLieu = $request->validate([
             'token' => ['required', 'string'],
             'email' => ['required', 'email', 'max:255'],
@@ -94,6 +113,7 @@ class QuenMatKhauController extends Controller
             'mat_khau.confirmed' => 'Mật khẩu xác nhận không khớp.',
         ]);
 
+        // Xác thực token và kiểm tra thời gian hiệu lực
         $email = strtolower(trim($duLieu['email']));
         $banGhi = DB::table('password_reset_tokens')->where('email', $email)->first();
 
@@ -107,6 +127,7 @@ class QuenMatKhauController extends Controller
             return redirect()->route('quen-mat-khau')->with('loi', 'Liên kết đặt lại mật khẩu đã hết hạn. Vui lòng yêu cầu gửi lại email mới.');
         }
 
+        // Cập nhật mật khẩu mới và xóa token đã sử dụng
         $nguoiDung = NguoiDung::whereRaw('LOWER(email) = ?', [$email])
             ->where('trang_thai', 'ACTIVE')
             ->first();

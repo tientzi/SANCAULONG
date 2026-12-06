@@ -16,24 +16,24 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
+/**
+ * Quản lý danh sách sân trực thuộc từng cơ sở sân cầu lông.
+ */
 class SanController extends Controller
 {
     use KiemTraQuyenCoSo;
 
-    /**
-     * Danh sách sân trực thuộc một cơ sở.
-     * Sắp xếp theo thứ tự số sân (so_san).
-     */
+    /** Hiển thị danh sách sân thuộc cơ sở theo bộ lọc và sắp xếp theo số sân. */
     public function index(Request $request, CoSoSan $coSo): View
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
 
+        // Kiểm tra quyền quản lý cơ sở và áp dụng bộ lọc danh sách sân
         $this->kiemTraQuyenCoSo($user, $coSo);
 
         $query = $coSo->sans();
 
-        // Lọc theo từ khóa (tên hoặc mã code của sân)
         if ($request->filled('tu_khoa')) {
             $tuKhoa = trim($request->input('tu_khoa'));
             $query->where(function ($q) use ($tuKhoa) {
@@ -42,12 +42,10 @@ class SanController extends Controller
             });
         }
 
-        // Lọc theo trạng thái
         if ($request->filled('trang_thai')) {
             $query->where('trang_thai', $request->input('trang_thai'));
         }
 
-        // Lọc theo loại sân (Trong nhà / Ngoài trời)
         if ($request->filled('loai_san')) {
             $query->where('loai_san', $request->input('loai_san'));
         }
@@ -57,30 +55,26 @@ class SanController extends Controller
         return view('quan-tri.san.index', compact('coSo', 'danhSachSan'));
     }
 
-    /**
-     * Hiển thị form thêm mới sân vào cơ sở.
-     */
+    /** Hiển thị form thêm mới sân vào cơ sở. */
     public function create(CoSoSan $coSo): View
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
 
+        // Kiểm tra quyền thêm sân trên cơ sở
         if ($user->isStaff()) {
             abort(403, 'Bạn không có quyền thêm mới sân.');
         }
 
         $this->kiemTraQuyenCoSo($user, $coSo);
 
-        // Gợi ý số sân tiếp theo
+        // Gợi ý số thứ tự sân tiếp theo trong cơ sở
         $soSanGoiY = ($coSo->sans()->max('so_san') ?? 0) + 1;
 
         return view('quan-tri.san.create', compact('coSo', 'soSanGoiY'));
     }
 
-    /**
-     * Lưu sân mới vào cơ sở dữ liệu.
-     * Tạo trực tiếp qua quan hệ $coSo->sans()->create().
-     */
+    /** Lưu sân mới và tự động áp dụng bảng giá đồng bộ hiện hành của cơ sở. */
     public function store(StoreSanRequest $request, CoSoSan $coSo, DongGiaCoSoService $dongGiaService): RedirectResponse
     {
         /** @var NguoiDung $user */
@@ -92,6 +86,7 @@ class SanController extends Controller
 
         $this->kiemTraQuyenCoSo($user, $coSo);
 
+        // Tạo sân mới và áp dụng ngay khung giá chung của cơ sở
         $validated = $request->validated();
 
         $san = $coSo->sans()->create($validated);
@@ -102,9 +97,7 @@ class SanController extends Controller
             ->with('thanh_cong', "Thêm sân mới vào cơ sở '{$coSo->ten_co_so}' thành công.");
     }
 
-    /**
-     * Xem thông tin chi tiết một sân.
-     */
+    /** Xem thông tin chi tiết một sân. */
     public function show(CoSoSan $coSo, San $san): View
     {
         /** @var NguoiDung $user */
@@ -115,9 +108,7 @@ class SanController extends Controller
         return view('quan-tri.san.show', compact('coSo', 'san'));
     }
 
-    /**
-     * Hiển thị form chỉnh sửa thông tin sân.
-     */
+    /** Hiển thị form chỉnh sửa thông tin sân. */
     public function edit(CoSoSan $coSo, San $san): View
     {
         /** @var NguoiDung $user */
@@ -132,14 +123,13 @@ class SanController extends Controller
         return view('quan-tri.san.edit', compact('coSo', 'san'));
     }
 
-    /**
-     * Cập nhật thông tin sân.
-     */
+    /** Cập nhật thông tin sân và kiểm tra đơn sắp tới nếu tạm khóa hoặc ngừng hoạt động. */
     public function update(UpdateSanRequest $request, CoSoSan $coSo, San $san, KiemTraDonSapToiService $kiemTraDon): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
 
+        // Kiểm tra quyền chỉnh sửa sân thuộc cơ sở
         if ($user->isStaff()) {
             abort(403, 'Bạn không có quyền chỉnh sửa sân.');
         }
@@ -148,7 +138,7 @@ class SanController extends Controller
 
         $validated = $request->validated();
 
-        // Đổi sang TAM_KHOA / NGUNG_HOAT_DONG: phải không còn đơn đặt sắp tới.
+        // Chặn chuyển sang tạm khóa hoặc ngừng hoạt động nếu sân còn đơn sắp tới
         if ($validated['trang_thai'] !== San::TRANG_THAI_HOAT_DONG
             && $validated['trang_thai'] !== $san->trang_thai) {
             $thongBao = $kiemTraDon->thongBaoChan($kiemTraDon->layTheoSan($san), 'ngừng hoặc khóa sân này');
@@ -164,22 +154,20 @@ class SanController extends Controller
             ->with('thanh_cong', "Cập nhật thông tin sân '{$san->ten_san}' thành công.");
     }
 
-    /**
-     * Chuyển đổi trạng thái sân (Không xóa cứng):
-     * - Nếu đang HOAT_DONG -> chuyển sang NGUNG_HOAT_DONG.
-     * - Nếu đang NGUNG_HOAT_DONG hoặc TAM_KHOA -> chuyển sang HOAT_DONG.
-     */
+    /** Chuyển đổi trạng thái hoạt động của sân (không xóa cứng bản ghi). */
     public function destroy(CoSoSan $coSo, San $san, KiemTraDonSapToiService $kiemTraDon): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
 
+        // Kiểm tra quyền thao tác trên sân và cơ sở
         if ($user->isStaff()) {
             abort(403, 'Bạn không có quyền thay đổi trạng thái sân.');
         }
 
         $this->kiemTraSohuuSanVaCoSo($user, $coSo, $san);
 
+        // Chặn ngừng hoạt động nếu còn đơn sắp tới, ngược lại kích hoạt lại sân
         if ($san->trang_thai === San::TRANG_THAI_HOAT_DONG) {
             $thongBao = $kiemTraDon->thongBaoChan($kiemTraDon->layTheoSan($san), 'ngừng hoạt động sân này');
             if ($thongBao) {
@@ -200,9 +188,7 @@ class SanController extends Controller
             ->with('thanh_cong', $thongBao);
     }
 
-    /**
-     * Kiểm tra tính toàn vẹn: sân phải thuộc đúng cơ sở và người dùng có quyền quản lý.
-     */
+    /** Kiểm tra sân thuộc đúng cơ sở và người dùng có quyền quản lý cơ sở đó. */
     private function kiemTraSohuuSanVaCoSo(NguoiDung $user, CoSoSan $coSo, San $san): void
     {
         $this->kiemTraQuyenCoSo($user, $coSo);

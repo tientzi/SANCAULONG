@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Bảng thanh_toan - ghi nhận thanh toán cho đơn đặt sân hoặc lịch cố định.
+ * Bảng thanh_toan - ghi nhận các lần thu tiền cho đơn đặt sân hoặc lịch cố định.
  */
 class ThanhToan extends Model
 {
@@ -39,6 +39,8 @@ class ThanhToan extends Model
             'ngay_tao' => 'datetime',
         ];
     }
+
+    // Quan hệ bảng
 
     public function donDatSan(): BelongsTo
     {

@@ -8,6 +8,9 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
+/**
+ * Kiểm tra dữ liệu form cập nhật thông tin cơ sở sân cầu lông.
+ */
 class UpdateCoSoSanRequest extends FormRequest
 {
     /**
@@ -47,11 +50,7 @@ class UpdateCoSoSanRequest extends FormRequest
         }
     }
 
-    /**
-     * Các quy tắc xác thực dữ liệu khi chỉnh sửa.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
+    /** Kiểm tra mã cơ sở duy nhất (bỏ qua cơ sở hiện tại), giờ hoạt động và chủ sân hợp lệ. */
     public function rules(): array
     {
         $coSo = $this->route('coSo');

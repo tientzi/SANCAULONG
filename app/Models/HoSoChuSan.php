@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Bảng ho_so_chu_san - quan hệ 1-1 với nguoi_dung (khóa chính cũng là khóa ngoại).
+ * Bảng ho_so_chu_san - lưu thông tin định danh và tài khoản ngân hàng của chủ sân.
  */
 class HoSoChuSan extends Model
 {
@@ -29,6 +29,8 @@ class HoSoChuSan extends Model
         'ten_ngan_hang',
         'ghi_chu',
     ];
+
+    // Quan hệ bảng
 
     public function nguoiDung(): BelongsTo
     {

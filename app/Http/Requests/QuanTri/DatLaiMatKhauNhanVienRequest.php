@@ -4,6 +4,9 @@ namespace App\Http\Requests\QuanTri;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/**
+ * Kiểm tra dữ liệu form đặt lại mật khẩu cho tài khoản nhân viên.
+ */
 class DatLaiMatKhauNhanVienRequest extends FormRequest
 {
     public function authorize(): bool
@@ -11,7 +14,7 @@ class DatLaiMatKhauNhanVienRequest extends FormRequest
         return true;
     }
 
-    /** @return array<string, mixed> */
+    /** Kiểm tra mật khẩu mới tối thiểu 8 ký tự và khớp trường xác nhận. */
     public function rules(): array
     {
         return [

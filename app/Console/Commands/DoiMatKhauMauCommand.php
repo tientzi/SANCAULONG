@@ -8,11 +8,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * Việc bắt buộc trước khi đưa lên mạng (AGENTS.md): đổi mọi tài khoản còn dùng mật khẩu mẫu
- * (mặc định "123456") sang mật khẩu mạnh ngẫu nhiên, in ra để chuyển cho từng người.
- *
- *   php artisan tai-khoan:doi-mat-khau-mau --thu      (chỉ liệt kê, không đổi)
- *   php artisan tai-khoan:doi-mat-khau-mau            (đổi thật, có hỏi xác nhận)
+ * Lệnh Artisan đổi mật khẩu ngẫu nhiên cho các tài khoản vẫn đang dùng mật khẩu mẫu.
  */
 class DoiMatKhauMauCommand extends Command
 {
@@ -22,10 +18,14 @@ class DoiMatKhauMauCommand extends Command
 
     protected $description = 'Đổi mọi tài khoản đang dùng mật khẩu mẫu sang mật khẩu mạnh ngẫu nhiên';
 
+    /**
+     * Tìm các tài khoản dùng mật khẩu mẫu, hỗ trợ chạy thử hoặc đổi mật khẩu hàng loạt.
+     */
     public function handle(): int
     {
         $matKhauMau = (string) $this->option('mat-khau-mau');
 
+        // Lọc danh sách tài khoản còn sử dụng mật khẩu mẫu
         $biAnhHuong = NguoiDung::query()
             ->whereNotNull('mat_khau_hash')
             ->get()
@@ -37,6 +37,7 @@ class DoiMatKhauMauCommand extends Command
             return self::SUCCESS;
         }
 
+        // Chế độ chạy thử: chỉ hiển thị danh sách tài khoản bị ảnh hưởng
         if ($this->option('thu')) {
             $this->table(['Email', 'SĐT', 'Vai trò'], $biAnhHuong->map(fn (NguoiDung $u) => [$u->email, $u->so_dien_thoai, $u->vaiTro?->ma_code])->all());
             $this->warn("{$biAnhHuong->count()} tài khoản đang dùng mật khẩu mẫu (chế độ thử, chưa đổi gì).");
@@ -48,10 +49,11 @@ class DoiMatKhauMauCommand extends Command
             return self::FAILURE;
         }
 
+        // Sinh mật khẩu mới ngẫu nhiên và cập nhật cho từng tài khoản
         $dong = [];
         foreach ($biAnhHuong as $u) {
             $matKhauMoi = Str::password(14, symbols: false);
-            $u->forceFill(['mat_khau_hash' => $matKhauMoi])->save(); // cast 'hashed' tự băm
+            $u->forceFill(['mat_khau_hash' => $matKhauMoi])->save();
             $dong[] = [$u->email, $u->so_dien_thoai, $u->vaiTro?->ma_code, $matKhauMoi];
         }
 

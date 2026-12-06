@@ -5,6 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
+/**
+ * Bảng quyen - danh mục các quyền chi tiết dùng để phân quyền cho vai trò.
+ */
 class Quyen extends Model
 {
     protected $table = 'quyen';
@@ -16,6 +19,8 @@ class Quyen extends Model
     const UPDATED_AT = null;
 
     protected $fillable = ['ma_code', 'nhom', 'ten_quyen', 'mo_ta'];
+
+    // Quan hệ bảng
 
     public function vaiTros(): BelongsToMany
     {

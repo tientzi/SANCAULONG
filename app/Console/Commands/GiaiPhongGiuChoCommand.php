@@ -9,12 +9,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Chạy mỗi phút (routes/console.php): trả sân cho các đơn GIU_CHO đã quá hạn mà chưa trả tiền.
- *
- * - Gọi sp_giai_phong_giu_cho_het_han ĐỨNG RIÊNG, không bọc DB::transaction (procedure tự commit, bẫy #1).
- * - Procedure chỉ đổi trạng thái đơn / chi tiết sang HET_HAN, không đụng thanh_toan.
- *   Đơn đã có tiền cọc là DA_XAC_NHAN nên không bao giờ bị procedure này cho hết hạn.
- * - Sau đó trả lại lượt khuyến mãi cho các mã mà đơn hết hạn đã dùng.
+ * Lệnh chạy định kỳ mỗi phút để giải phóng đơn giữ chỗ quá hạn, đồng bộ khuyến mãi, lịch cố định và nhắc lịch.
  */
 class GiaiPhongGiuChoCommand extends Command
 {
@@ -22,12 +17,15 @@ class GiaiPhongGiuChoCommand extends Command
 
     protected $description = 'Chuyển các đơn giữ chỗ quá hạn sang HET_HAN và trả lại lượt khuyến mãi';
 
+    /**
+     * Thực thi chuỗi tác vụ định kỳ: hủy giữ chỗ quá hạn, cập nhật lịch cố định và gửi thông báo nhắc lịch.
+     */
     public function handle(
         KhuyenMaiService $khuyenMaiService,
         LichCoDinhService $lichCoDinhService,
         NhacLichService $nhacLichService,
     ): int {
-        // Ghi nhận các đơn sắp bị hết hạn (để biết mã khuyến mãi nào cần trả lượt).
+        // Lấy danh sách mã khuyến mãi và đếm số đơn giữ chỗ đã quá hạn
         $maKhuyenMais = DB::table('don_dat_san')
             ->where('trang_thai', 'GIU_CHO')
             ->where('thoi_gian_het_han_giu_cho', '<=', now())
@@ -40,16 +38,18 @@ class GiaiPhongGiuChoCommand extends Command
             ->where('thoi_gian_het_han_giu_cho', '<=', now())
             ->count();
 
+        // Gọi stored procedure chuyển đơn quá hạn sang HET_HAN (tự commit riêng, không bọc transaction)
         DB::statement('CALL sp_giai_phong_giu_cho_het_han()');
 
+        // Đồng bộ lại lượt dùng cho các mã khuyến mãi thuộc đơn vừa hết hạn
         foreach ($maKhuyenMais as $maKhuyenMai) {
             $khuyenMaiService->dongBoLuotDung((int) $maKhuyenMai);
         }
 
-        // Lịch cố định: đồng bộ trạng thái theo đơn tháng, tạo đơn tháng sau khi còn ≤ 7 ngày.
+        // Đồng bộ trạng thái và tự động tạo đơn gia hạn cho lịch cố định
         $lichCoDinh = $lichCoDinhService->chayDinhKy();
 
-        // Nhắc lịch (trước giờ chơi 30 phút, nhắc chốt hóa đơn khi hết giờ)
+        // Gửi thông báo nhắc lịch trước giờ chơi và nhắc chốt hóa đơn
         $nhac = $nhacLichService->chayDinhKy();
 
         $this->info("Đã giải phóng khoảng {$soDon} đơn giữ chỗ, gia hạn {$lichCoDinh['giaHan']} lịch cố định, nhắc {$nhac['nhacTruocGio']} giờ chơi & {$nhac['nhacChot']} chốt đơn.");

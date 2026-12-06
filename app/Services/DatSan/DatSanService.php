@@ -21,15 +21,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Tạo đơn đặt sân ở trạng thái GIU_CHO (dùng chung cho khách online và đặt tại quầy).
- *
- * Chống double-booking (theo AGENTS.md):
- *   - Mỗi cặp (ma_san, ngay) có 1 dòng "ổ khóa" trong lich_san_ngay.
- *   - Trong DB::transaction, khóa các dòng đó bằng SELECT ... FOR UPDATE theo thứ tự
- *     (ma_san, ngay) tăng dần => 2 đơn chéo sân không deadlock nhau.
- *   - Sau khi khóa mới kiểm tra trùng giờ và tạo chi tiết => người đến sau phải đợi
- *     người trước commit rồi mới kiểm tra, nên thấy được chỗ đã bị lấy.
- *   - Giá do stored procedure sp_tinh_gia_chi_tiet_dat_san tính (không tính lại bằng PHP).
+ * Xử lý tạo đơn đặt sân ở trạng thái giữ chỗ (online, tại quầy và đơn tháng lịch cố định).
+ * Dùng khóa theo cặp (sân, ngày) trong transaction để chống đặt trùng và gọi stored procedure tính giá.
  */
 class DatSanService
 {
@@ -41,7 +34,7 @@ class DatSanService
 
     public const SO_PHUT_GIU_CHO = 15;
 
-    /** Đơn "giữ đến giờ chơi": còn hạn thêm bao nhiêu phút sau giờ bắt đầu để khách đến trễ vẫn thu tiền được (đã chốt). */
+    /** Thời gian ân hạn sau giờ bắt đầu cho đơn giữ đến giờ chơi. */
     public const SO_PHUT_AN_HAN_SAU_GIO_CHOI = 15;
 
     public const SO_NGAY_DAT_TRUOC_TOI_DA = 30;
@@ -52,6 +45,8 @@ class DatSanService
     public function __construct(private KhuyenMaiService $khuyenMaiService) {}
 
     /**
+     * Tạo đơn đặt sân ở trạng thái giữ chỗ cho khách đặt online hoặc nhân viên đặt tại quầy.
+     *
      * @param  array<int, KhungGioDat>  $khungGios
      * @param  array<int|string, int|float|string|null>  $dichVus  [ma_dich_vu => so_luong]
      *
@@ -67,7 +62,7 @@ class DatSanService
         array $dichVus = [],
         string $kieuThanhToanDichVu = DonDatSan::KIEU_TT_DICH_VU_TINH_SAU,
     ): DonDatSan {
-        // ---------- 1. Kiểm tra sơ bộ (chưa khóa gì) ----------
+        // Kiểm tra dữ liệu đầu vào, sân, cơ sở và quyền thao tác
         $this->kiemTraKhachHang($khachHang);
         $this->kiemTraKieuGiuCho($kieuGiuCho, $nhanVien);
         if (! in_array($kieuThanhToanDichVu, [DonDatSan::KIEU_TT_DICH_VU_TINH_SAU, DonDatSan::KIEU_TT_DICH_VU_GOM_VOI_COC], true)) {
@@ -88,17 +83,16 @@ class DatSanService
             ? $this->gioBatDauSomNhat($doanDat)->addMinutes(self::SO_PHUT_AN_HAN_SAU_GIO_CHOI)
             : now()->addMinutes(self::SO_PHUT_GIU_CHO);
 
-        // ---------- 2. Tạo sẵn các dòng ổ khóa (tự commit ngay, ngoài transaction) ----------
-        // Làm ngoài transaction vì INSERT IGNORE trên dòng đã có giữ khóa đọc (S lock):
-        // nếu làm trong transaction rồi mới FOR UPDATE, 2 người đặt cùng lúc sẽ deadlock.
+        // Khởi tạo sẵn các dòng ổ khóa lịch sân ngoài transaction để tránh deadlock
         $oKhoa = $doanDat->map(fn (array $d) => ['ma_san' => $d['ma_san'], 'ngay' => $d['ngay']])
             ->unique(fn (array $k) => $k['ma_san'].'|'.$k['ngay'])
             ->sortBy([['ma_san', 'asc'], ['ngay', 'asc']])
             ->values();
         DB::table('lich_san_ngay')->insertOrIgnore($oKhoa->all());
 
-        // ---------- 3. Transaction: khóa -> kiểm tra -> tạo đơn -> tính giá ----------
+        // Khóa lịch sân, kiểm tra trùng giờ, tạo đơn, tính giá và áp khuyến mãi trong transaction
         return DB::transaction(function () use ($khachHang, $nhanVien, $doanDat, $oKhoa, $coSo, $loaiKhach, $hanGiuCho, $maCodeKhuyenMai, $ghiChu, $dichVus, $kieuThanhToanDichVu) {
+            // Khóa các cặp (sân, ngày) theo thứ tự tăng dần
             foreach ($oKhoa as $k) {
                 DB::table('lich_san_ngay')
                     ->where('ma_san', $k['ma_san'])
@@ -107,11 +101,13 @@ class DatSanService
                     ->first();
             }
 
+            // Kiểm tra lịch khóa bảo trì và lịch đặt trùng giờ
             foreach ($doanDat as $d) {
                 $this->kiemTraLichKhoa($d);
                 $this->kiemTraTrungGio($d);
             }
 
+            // Lưu đơn đặt sân, các chi tiết khung giờ và gọi stored procedure tính tiền sân
             $don = DonDatSan::create([
                 'ma_don_code' => $this->taoMaDon(),
                 'ma_khach_hang' => $khachHang->ma_nguoi_dung,
@@ -135,6 +131,7 @@ class DatSanService
                 $this->tinhGia($chiTiet, $d);
             }
 
+            // Tổng hợp tiền sân, gắn dịch vụ đi kèm và áp mã khuyến mãi (nếu có)
             $tienSan = round((float) ChiTietDatSan::where('ma_don_dat', $don->ma_don_dat)->sum('tien_san'), 2);
             $tienDichVu = app(DichVuDonService::class)->themLucDat($don, $coSo, $dichVus, $nhanVien ?? $khachHang);
             $tienGiam = 0.0;
@@ -158,18 +155,11 @@ class DatSanService
             ]);
 
             return $don->load(['chiTietDatSans', 'donDichVus']);
-        }, 3); // thử lại tối đa 3 lần nếu MySQL báo deadlock
+        }, 3); // Thử lại tối đa 3 lần nếu xảy ra deadlock
     }
 
     /**
-     * Tạo đơn GIU_CHO cho MỘT THÁNG của lịch cố định (loại khách CO_DINH).
-     *
-     * Khác taoDonGiuCho():
-     *   - Buổi nào đã có người đặt hoặc sân bị khóa thì BỎ QUA buổi đó (không tính tiền),
-     *     không hủy cả đơn. Trả về danh sách buổi bị bỏ qua để báo nhân viên / khách.
-     *   - Không áp giới hạn đặt trước 30 ngày (đơn tháng sau được tạo trước ~7 ngày).
-     *   - Giảm giá: thành viên của đúng cơ sở giảm $tyLeGiamThanhVien tiền sân; mã khuyến mãi
-     *     (nếu có) tính như đơn thường; KHÔNG cộng dồn, lấy mức giảm lớn hơn.
+     * Tạo đơn giữ chỗ cho một kỳ lịch cố định, tự động bỏ qua buổi trùng hoặc sân bảo trì.
      *
      * @param  array<int, string>  $ngays  các ngày 'Y-m-d' của tháng có buổi chơi
      * @return array{don: DonDatSan, boQua: array<int, string>}
@@ -189,6 +179,7 @@ class DatSanService
         float $tyLeGiamThanhVien,
         ?string $maCodeKhuyenMai = null,
     ): array {
+        // Kiểm tra khách hàng, khung giờ, cơ sở và quyền thao tác
         $this->kiemTraKhachHang($khachHang);
 
         $batDau = $this->gioSangPhut($gioBatDau);
@@ -222,13 +213,15 @@ class DatSanService
             throw new KhongCoQuyenDatSanException('Bạn không có quyền đặt sân cho cơ sở này.');
         }
 
+        // Khởi tạo ổ khóa lịch sân và tạo đơn trong transaction
         DB::table('lich_san_ngay')->insertOrIgnore($doanDat->map(fn (array $d) => ['ma_san' => $d['ma_san'], 'ngay' => $d['ngay']])->all());
 
         return DB::transaction(function () use ($khachHang, $nhanVien, $doanDat, $coSo, $maLichCoDinh, $ky, $hanGiuCho, $tyLeGiamThanhVien, $maCodeKhuyenMai) {
-            foreach ($doanDat as $d) { // đã sắp theo ngày tăng dần, cùng một sân
+            foreach ($doanDat as $d) {
                 DB::table('lich_san_ngay')->where('ma_san', $d['ma_san'])->where('ngay', $d['ngay'])->lockForUpdate()->first();
             }
 
+            // Lọc bỏ các buổi bị khóa bảo trì hoặc đã có người đặt
             $boQua = [];
             $conLai = $doanDat->filter(function (array $d) use (&$boQua) {
                 $lyDo = $this->coLichKhoa($d) ? 'sân bảo trì' : ($this->biTrungGio($d) ? 'đã có người đặt' : null);
@@ -243,6 +236,7 @@ class DatSanService
                 throw new SanDaBiDatException('Tất cả các buổi của tháng '.$ky->format('m/Y').' đều đã có người đặt hoặc sân bảo trì.');
             }
 
+            // Tạo đơn và chi tiết từng buổi hợp lệ, tính giá từng buổi
             $don = DonDatSan::create([
                 'ma_don_code' => $this->taoMaDon(),
                 'ma_khach_hang' => $khachHang->ma_nguoi_dung,
@@ -267,6 +261,7 @@ class DatSanService
                 $this->tinhGia($chiTiet, $d);
             }
 
+            // Tính mức giảm ưu đãi cố định hoặc mã khuyến mãi (chọn mức cao hơn, không cộng dồn)
             $tienSan = round((float) ChiTietDatSan::where('ma_don_dat', $don->ma_don_dat)->sum('tien_san'), 2);
             $tienGiam = round($tienSan * $tyLeGiamThanhVien);
             $maKhuyenMai = null;
@@ -477,10 +472,7 @@ class DatSanService
             ->exists();
     }
 
-    /**
-     * Trùng giờ: new_start < old_end AND new_end > old_start (liền kề thì không trùng).
-     * Giữ chỗ GIU_CHO đã quá hạn (cron chưa kịp dọn) được coi là đã trả sân.
-     */
+    /** Kiểm tra khoảng giờ trùng lịch đặt đang chiếm sân (bỏ qua giữ chỗ quá hạn). */
     private function kiemTraTrungGio(array $d): void
     {
         if ($this->biTrungGio($d)) {
@@ -506,13 +498,11 @@ class DatSanService
                 $q->where('ct.trang_thai', '<>', 'GIU_CHO')
                     ->orWhere('d.thoi_gian_het_han_giu_cho', '>', now());
             })
-            ->lockForUpdate() // đọc bản mới nhất đã commit, không dùng snapshot cũ
+            ->lockForUpdate() // Đọc dữ liệu mới nhất đã commit
             ->exists();
     }
 
-    /**
-     * Gọi stored procedure tính giá. Lỗi 1644 (SIGNAL 45000) = bảng giá không phủ đủ giờ.
-     */
+    /** Gọi stored procedure tính giá sân cho chi tiết đặt sân. */
     private function tinhGia(ChiTietDatSan $chiTiet, array $d): void
     {
         try {
@@ -540,9 +530,7 @@ class DatSanService
         return 'DS'.now()->format('ymd').strtoupper(Str::random(6));
     }
 
-    /**
-     * "HH:MM" hoặc "HH:MM:SS" -> số phút trong ngày; bắt buộc tròn 00/30 phút, giây = 0.
-     */
+    /** Đổi chuỗi giờ HH:MM thành số phút trong ngày (chỉ chấp nhận mốc 00 hoặc 30 phút). */
     private function gioSangPhut(string $gio): int
     {
         if (! preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/', trim($gio), $m)) {

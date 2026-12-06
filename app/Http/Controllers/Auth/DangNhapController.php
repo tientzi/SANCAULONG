@@ -9,10 +9,13 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Controller xử lý đăng nhập bằng email/số điện thoại và đăng xuất tài khoản.
+ */
 class DangNhapController extends Controller
 {
     /**
-     * Hiển thị form đăng nhập.
+     * Hiển thị biểu mẫu đăng nhập.
      */
     public function hienForm()
     {
@@ -20,10 +23,11 @@ class DangNhapController extends Controller
     }
 
     /**
-     * Xử lý xác thực đăng nhập.
+     * Xác thực thông tin đăng nhập, kiểm tra trạng thái tài khoản và điều hướng theo vai trò.
      */
     public function xuLy(Request $request)
     {
+        // Kiểm tra dữ liệu đầu vào
         $request->validate([
             'tai_khoan' => ['required', 'string'],
             'mat_khau' => ['required'],
@@ -33,20 +37,21 @@ class DangNhapController extends Controller
             'mat_khau.required' => 'Vui lòng nhập mật khẩu.',
         ]);
 
+        // Tìm tài khoản theo email hoặc số điện thoại
         $taiKhoan = trim($request->input('tai_khoan'));
         $matKhau = $request->input('mat_khau');
 
         $isEmail = filter_var($taiKhoan, FILTER_VALIDATE_EMAIL) !== false;
         $user = NguoiDung::where($isEmail ? 'email' : 'so_dien_thoai', $taiKhoan)->first();
 
-        // Kiểm tra user và mật khẩu (tránh lỗi nếu mat_khau_hash là null)
+        // Đối chiếu mật khẩu đã băm
         if (! $user || empty($user->mat_khau_hash) || ! Hash::check($matKhau, $user->mat_khau_hash)) {
             throw ValidationException::withMessages([
                 'tai_khoan' => 'Tài khoản hoặc mật khẩu không đúng.',
             ]);
         }
 
-        // Kiểm tra trạng thái tài khoản
+        // Kiểm tra trạng thái hoạt động của tài khoản
         if ($user->trang_thai !== 'ACTIVE') {
             $thongBao = match ($user->trang_thai) {
                 'LOCKED' => 'Tài khoản đã bị khóa.',
@@ -60,16 +65,15 @@ class DangNhapController extends Controller
             ]);
         }
 
-        // Đăng nhập (không dùng ghi nhớ đăng nhập)
+        // Khởi tạo phiên đăng nhập và ghi nhận thời điểm đăng nhập cuối
         Auth::login($user);
         $request->session()->regenerate();
 
-        // Cập nhật lần đăng nhập cuối
         $user->forceFill([
             'lan_dang_nhap_cuoi' => now(),
         ])->save();
 
-        // Chuyển hướng theo vai trò
+        // Điều hướng theo vai trò người dùng
         if ($user->isQuanTri()) {
             return redirect()->route('quan-tri.dashboard');
         }
@@ -78,7 +82,7 @@ class DangNhapController extends Controller
     }
 
     /**
-     * Đăng xuất người dùng (chỉ nhận POST).
+     * Đăng xuất người dùng và hủy phiên làm việc hiện tại.
      */
     public function dangXuat(Request $request)
     {

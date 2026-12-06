@@ -10,18 +10,23 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Xử lý đăng nhập / đăng ký nhanh bằng Google (nhận Firebase ID Token từ popup trình duyệt).
+ * Controller xử lý đăng nhập nhanh bằng Google thông qua Firebase ID Token.
  */
 class GoogleAuthController extends Controller
 {
+    /**
+     * Xác thực token từ Google, khởi tạo phiên đăng nhập và trả về đường dẫn điều hướng dạng JSON.
+     */
     public function xuLy(Request $request, GoogleAuthService $googleAuth): JsonResponse
     {
+        // Kiểm tra ID Token gửi từ trình duyệt
         $duLieu = $request->validate([
             'id_token' => ['required', 'string', 'min:20'],
         ], [
             'id_token.required' => 'Thiếu mã xác thực từ Google.',
         ]);
 
+        // Xác thực Google ID Token và lấy hoặc tạo tài khoản người dùng tương ứng
         try {
             $nguoiDung = $googleAuth->xacThuc($duLieu['id_token']);
         } catch (DatSanException $e) {
@@ -31,6 +36,7 @@ class GoogleAuthController extends Controller
             ], 422);
         }
 
+        // Đăng nhập, làm mới session và xác định trang đích theo vai trò
         Auth::login($nguoiDung);
         $request->session()->regenerate();
 

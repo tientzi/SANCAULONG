@@ -6,9 +6,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Tự động giải phóng các đơn GIU_CHO đã quá hạn ngay trong luồng web
- * (giải quyết trường hợp môi trường không có cronjob chạy mỗi phút như Render Free).
- * Đơn quá hạn sẽ tự chuyển sang HET_HAN và trả lại sân ngay lập tức mà không cần Admin hủy tay.
+ * Tự động giải phóng các đơn giữ chỗ đã quá hạn sang trạng thái hết hạn
+ * để trả lại lịch sân và hoàn lại lượt dùng mã khuyến mãi.
  */
 class GiaiPhongGiuChoService
 {
@@ -18,8 +17,10 @@ class GiaiPhongGiuChoService
 
     public function __construct(private KhuyenMaiService $khuyenMaiService) {}
 
+    /** Quét và chuyển các đơn giữ chỗ quá hạn sang HET_HAN (có giới hạn tần suất bằng cache). */
     public function giaiPhongNeuCan(bool $batBuoc = false): int
     {
+        // Giới hạn tần suất quét trên luồng web để tránh truy vấn lặp liên tục
         if (! $batBuoc && ! app()->runningUnitTests()) {
             if (Cache::has(self::CACHE_KEY)) {
                 return 0;
@@ -27,6 +28,7 @@ class GiaiPhongGiuChoService
             Cache::put(self::CACHE_KEY, 1, now()->addSeconds(self::THROTTLE_SECONDS));
         }
 
+        // Tìm danh sách đơn giữ chỗ đã quá thời hạn
         $donQuaHans = DB::table('don_dat_san')
             ->where('trang_thai', 'GIU_CHO')
             ->whereNotNull('thoi_gian_het_han_giu_cho')
@@ -40,7 +42,7 @@ class GiaiPhongGiuChoService
         $maDons = $donQuaHans->pluck('ma_don_dat')->all();
         $maKhuyenMais = $donQuaHans->pluck('ma_khuyen_mai')->filter()->unique()->all();
 
-        // Tránh gọi stored procedure có COMMIT bên trong transaction của PHPUnit (DatabaseTransactions)
+        // Cập nhật trạng thái hết hạn bằng stored procedure (hoặc cập nhật trực tiếp nếu đang trong transaction)
         if (DB::transactionLevel() === 0) {
             DB::statement('CALL sp_giai_phong_giu_cho_het_han()');
         } else {
@@ -55,6 +57,7 @@ class GiaiPhongGiuChoService
                 ->update(['trang_thai' => 'HET_HAN']);
         }
 
+        // Đồng bộ trả lại lượt sử dụng cho các mã khuyến mãi liên quan
         foreach ($maKhuyenMais as $maKm) {
             $this->khuyenMaiService->dongBoLuotDung((int) $maKm);
         }

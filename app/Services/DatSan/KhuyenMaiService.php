@@ -8,21 +8,15 @@ use App\Models\KhuyenMai;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Áp mã khuyến mãi cho một đơn đặt sân.
- *
- * PHẢI gọi bên trong transaction đặt sân: hàm khóa dòng khuyen_mai (lockForUpdate)
- * và tăng so_luong_da_dung, để 2 đơn cùng lúc không dùng quá số lượt.
+ * Kiểm tra điều kiện, tính mức giảm và quản lý lượt sử dụng mã khuyến mãi cho đơn đặt sân.
+ * Khóa dòng khuyến mãi trong transaction để ngăn vượt số lượt tối đa khi đặt đồng thời.
  */
 class KhuyenMaiService
 {
-    /** Đơn ở các trạng thái này KHÔNG còn chiếm lượt dùng khuyến mãi. */
+    /** Các trạng thái đơn không còn chiếm lượt sử dụng mã khuyến mãi. */
     public const TRANG_THAI_TRA_LUOT = ['DA_HUY', 'HET_HAN'];
 
-    /**
-     * Tính lại so_luong_da_dung = số đơn đang dùng mã mà chưa bị hủy / hết hạn.
-     * Dùng sau khi hủy đơn hoặc sau khi cron chuyển đơn sang HET_HAN, để trả lượt cho mã.
-     * Tự mở transaction và khóa dòng khuyen_mai (cùng khóa mà luồng đặt sân dùng).
-     */
+    /** Đồng bộ lại số lượt đã dùng của mã khuyến mãi dựa trên các đơn còn hiệu lực. */
     public function dongBoLuotDung(int $maKhuyenMai): void
     {
         DB::transaction(function () use ($maKhuyenMai) {
@@ -44,10 +38,7 @@ class KhuyenMaiService
     }
 
     /**
-     * Tìm mã dùng được cho cơ sở của đơn, kiểm tra điều kiện, giữ 1 lượt dùng.
-     *
-     * Quy tắc tìm mã: chỉ mã chung (ma_co_so NULL) hoặc mã riêng của đúng cơ sở;
-     * nếu có cả 2 cùng tên thì ưu tiên mã của cơ sở.
+     * Kiểm tra điều kiện mã khuyến mãi, tính số tiền giảm và giữ 1 lượt sử dụng.
      *
      * @return array{khuyenMai: KhuyenMai, tienGiam: float}
      *
@@ -61,16 +52,14 @@ class KhuyenMaiService
         return $ketQua;
     }
 
-    /** Giữ 1 lượt dùng cho mã đã được xemTruoc() khóa dòng (gọi trong cùng transaction). */
+    /** Tăng 1 lượt sử dụng cho mã khuyến mãi đã được khóa trong transaction. */
     public function giuLuot(KhuyenMai $khuyenMai): void
     {
         $khuyenMai->increment('so_luong_da_dung');
     }
 
     /**
-     * Như apDung() nhưng CHƯA giữ lượt: dùng khi cần so mức giảm của mã với cách giảm khác
-     * (vd giảm thành viên của lịch cố định) rồi mới quyết định có dùng mã hay không.
-     * Vẫn khóa dòng khuyen_mai nên phải gọi trong transaction.
+     * Khóa và kiểm tra mã khuyến mãi, tính mức giảm dự kiến mà chưa tăng lượt dùng.
      *
      * @return array{khuyenMai: KhuyenMai, tienGiam: float}
      *
@@ -78,12 +67,13 @@ class KhuyenMaiService
      */
     public function xemTruoc(string $maCode, int $maCoSo, string $loaiKhach, float $tienSan, ?int $maKhachHang = null, float $tienDichVu = 0.0): array
     {
+        // Tìm và khóa mã khuyến mãi (ưu tiên mã riêng của cơ sở trước mã chung)
         $maCode = strtoupper(preg_replace('/\s+/', '', $maCode));
 
         $khuyenMai = KhuyenMai::query()
             ->where('ma_code', $maCode)
             ->apDungChoCoSo($maCoSo)
-            ->orderByRaw('ma_co_so IS NULL') // mã của cơ sở (FALSE = 0) đứng trước mã chung
+            ->orderByRaw('ma_co_so IS NULL')
             ->lockForUpdate()
             ->first();
 
@@ -91,6 +81,7 @@ class KhuyenMaiService
             throw new KhuyenMaiKhongHopLeException("Mã khuyến mãi '{$maCode}' không tồn tại hoặc không áp dụng cho cơ sở này.");
         }
 
+        // Kiểm tra chủ sở hữu voucher cá nhân, phạm vi áp dụng và điều kiện đơn hàng
         if ($khuyenMai->ma_khach_hang !== null && (int) $khuyenMai->ma_khach_hang !== (int) $maKhachHang) {
             throw new KhuyenMaiKhongHopLeException("Mã '{$maCode}' là voucher cá nhân của tài khoản khác.");
         }
@@ -103,14 +94,16 @@ class KhuyenMaiService
         $coSoTinhGiam = $laGiamDichVu ? $tienDichVu : $tienSan;
         $this->kiemTraDieuKien($khuyenMai, $loaiKhach, $laGiamDichVu ? ($tienSan + $tienDichVu) : $tienSan);
 
+        // Tính tiền giảm và giới hạn không vượt quá tiền sân
         $tienGiam = $this->tinhTienGiam($khuyenMai, $coSoTinhGiam);
-        // Đảm bảo thỏa ràng buộc DB ck_don_dat_tien_logic: tien_giam <= tien_san
         $tienGiam = min($tienGiam, $tienSan);
 
         return ['khuyenMai' => $khuyenMai, 'tienGiam' => $tienGiam];
     }
 
     /**
+     * Kiểm tra trạng thái hoạt động, thời hạn, số lượt, đối tượng và giá trị đơn tối thiểu.
+     *
      * @throws KhuyenMaiKhongHopLeException
      */
     private function kiemTraDieuKien(KhuyenMai $khuyenMai, string $loaiKhach, float $tienSan): void
@@ -139,10 +132,7 @@ class KhuyenMaiService
         }
     }
 
-    /**
-     * Phần trăm: làm tròn đến đồng, không vượt giam_toi_da (nếu có).
-     * Số tiền cố định: không vượt tiền sân.
-     */
+    /** Tính số tiền giảm theo loại phần trăm (có mức trần) hoặc số tiền cố định. */
     public function tinhTienGiam(KhuyenMai $khuyenMai, float $tienSan): float
     {
         if ($khuyenMai->loai_giam === KhuyenMai::LOAI_PHAN_TRAM) {

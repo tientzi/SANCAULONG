@@ -7,12 +7,8 @@ use App\Models\CoSoSan;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Quản lý đồng giá 2 khung duy nhất cho toàn bộ sân của một cơ sở:
- * - Giờ thường (từ giờ mở cửa đến mốc bắt đầu cao điểm)
- * - Giờ cao điểm (từ mốc bắt đầu cao điểm đến giờ đóng cửa)
- *
- * Ngày thường và cuối tuần áp dụng cùng 2 mức giá này.
- * Ngày lễ tự động tăng 20% (riêng lịch cố định giữ nguyên giá ngày thường).
+ * Quản lý bảng giá đồng nhất gồm 2 khung giờ (giờ thường và giờ cao điểm)
+ * áp dụng chung cho toàn bộ sân của một cơ sở.
  */
 class DongGiaCoSoService
 {
@@ -23,7 +19,7 @@ class DongGiaCoSoService
     public const GIO_CAO_DIEM_MAC_DINH = '16:00';
 
     /**
-     * Đọc cấu hình 2 mức giá hiện tại của cơ sở để hiển thị ở Admin & Trang chủ.
+     * Lấy cấu hình 2 mức giá hiện tại của cơ sở (hoặc trả giá mặc định nếu chưa thiết lập).
      *
      * @return array{
      *     gio_mo_cua: string,
@@ -39,6 +35,7 @@ class DongGiaCoSoService
         $gioMoCua = substr((string) $coSo->gio_mo_cua, 0, 5) ?: '05:00';
         $gioDongCua = substr((string) $coSo->gio_dong_cua, 0, 5) ?: '22:00';
 
+        // Chọn một sân đại diện của cơ sở để đọc cấu hình giá đang hoạt động
         $sanDau = $coSo->sans()
             ->orderByRaw("CASE WHEN trang_thai = 'HOAT_DONG' THEN 0 ELSE 1 END")
             ->orderBy('so_san')
@@ -55,6 +52,7 @@ class DongGiaCoSoService
             ];
         }
 
+        // Lấy các khung giá hiện hành của sân đại diện
         $cacMuc = BangGiaSan::query()
             ->where('ma_san', $sanDau->ma_san)
             ->where('loai_ngay', 'NGAY_THUONG')
@@ -101,7 +99,7 @@ class DongGiaCoSoService
     }
 
     /**
-     * Danh sách các mốc giờ bước 30 phút nằm giữa giờ mở cửa và giờ đóng cửa.
+     * Sinh danh sách các mốc giờ bước 30 phút nằm trong khung giờ hoạt động của cơ sở.
      *
      * @return array<int, string>
      */
@@ -119,7 +117,7 @@ class DongGiaCoSoService
     }
 
     /**
-     * Áp dụng đồng bộ đúng 2 mức giá (Giờ thường & Giờ cao điểm) cho toàn bộ sân của cơ sở.
+     * Áp dụng đồng bộ 2 mức giá (giờ thường và giờ cao điểm) cho toàn bộ sân thuộc cơ sở.
      *
      * @return int Số sân đã được cập nhật bảng giá
      */
@@ -136,12 +134,12 @@ class DongGiaCoSoService
         $now = now();
 
         DB::transaction(function () use ($maSans, $gioMo, $gioDong, $mocCaoDiem, $giaGioThuong, $giaGioCaoDiem, $now) {
-            // Tắt toàn bộ dòng cũ để tránh trigger chồng lấn và bảo toàn khóa ngoại của các đơn lịch sử
+            // Tắt toàn bộ dòng giá cũ để tránh chồng lấn và giữ nguyên tham chiếu của các đơn lịch sử
             DB::table('bang_gia_san')
                 ->whereIn('ma_san', $maSans)
                 ->update(['dang_hoat_dong' => false, 'ngay_cap_nhat' => $now]);
 
-            // Dọn các dòng cũ không còn được tham chiếu bởi chi_tiet_gia_dat_san để bảng luôn gọn
+            // Xóa các dòng giá cũ chưa từng được dùng để giữ bảng dữ liệu gọn gàng
             DB::table('bang_gia_san')
                 ->whereIn('ma_san', $maSans)
                 ->where('dang_hoat_dong', false)
@@ -152,6 +150,7 @@ class DongGiaCoSoService
                 })
                 ->delete();
 
+            // Khởi tạo bảng giá 2 khung giờ cho từng sân theo đủ loại ngày và loại khách
             $rows = [];
             $loaiNgays = ['NGAY_THUONG', 'CUOI_TUAN'];
             $loaiKhachs = ['VANG_LAI', 'CO_DINH'];
@@ -198,9 +197,7 @@ class DongGiaCoSoService
         return $maSans->count();
     }
 
-    /**
-     * Tự động áp dụng cấu hình 2 mức giá hiện tại của cơ sở cho 1 sân mới tạo.
-     */
+    /** Áp dụng cấu hình 2 mức giá hiện tại của cơ sở cho một sân mới tạo. */
     public function apDungChoMotSan(CoSoSan $coSo, int $maSan): void
     {
         $hienTai = $this->layDongGiaHienTai($coSo);
@@ -251,6 +248,7 @@ class DongGiaCoSoService
         DB::table('bang_gia_san')->insert($rows);
     }
 
+    /** Tìm mốc bắt đầu giờ cao điểm hợp lệ nằm trong giờ mở cửa và đóng cửa. */
     private function mocCaoDiemHopLe(string $gioMo, string $gioDong, string $macDinh): string
     {
         $mo = $this->gioSangPhut($gioMo);

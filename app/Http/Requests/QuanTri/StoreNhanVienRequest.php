@@ -6,6 +6,9 @@ use App\Models\VaiTro;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Kiểm tra dữ liệu form tạo mới tài khoản nhân viên cơ sở.
+ */
 class StoreNhanVienRequest extends FormRequest
 {
     public function authorize(): bool
@@ -22,7 +25,7 @@ class StoreNhanVienRequest extends FormRequest
         ]);
     }
 
-    /** @return array<string, mixed> */
+    /** Kiểm tra họ tên, số điện thoại và email duy nhất, vai trò, cơ sở làm việc và mật khẩu ban đầu. */
     public function rules(): array
     {
         return [

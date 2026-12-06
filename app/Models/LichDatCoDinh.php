@@ -7,10 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Bảng lich_dat_co_dinh - lịch đặt cố định hàng tuần, đóng tiền theo tháng.
- * cac_thu: các thứ trong tuần dạng '1,3,5' (1 = Thứ Hai ... 7 = Chủ Nhật, khớp Carbon::dayOfWeekIso).
- * Mỗi tháng là một don_dat_san (ma_lich_co_dinh, ky_lich_co_dinh = ngày 1 của tháng).
- * den_ngay = ngày cuối của tháng gần nhất đã đóng tiền (hoặc tháng đầu khi còn chờ thanh toán).
+ * Bảng lich_dat_co_dinh - quản lý lịch đặt sân cố định hàng tuần theo chu kỳ tháng.
  */
 class LichDatCoDinh extends Model
 {
@@ -59,17 +56,21 @@ class LichDatCoDinh extends Model
         ];
     }
 
-    /** @return array<int, int> các thứ (1..7) */
+    // Hàm hỗ trợ nghiệp vụ
+
+    /** Chuyển chuỗi cac_thu thành mảng số thứ trong tuần (1..7). */
     public function danhSachThu(): array
     {
         return array_map('intval', array_filter(explode(',', (string) $this->cac_thu)));
     }
 
-    /** Vd "T2, T4, T6". */
+    /** Tạo chuỗi hiển thị các thứ trong tuần (ví dụ: T2, T4, T6). */
     public function moTaThu(): string
     {
         return implode(', ', array_map(fn (int $t) => self::TEN_THU[$t] ?? $t, $this->danhSachThu()));
     }
+
+    // Quan hệ bảng
 
     public function khachHang(): BelongsTo
     {

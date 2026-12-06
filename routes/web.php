@@ -122,7 +122,7 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
         });
     });
 
-    // Đơn đặt sân: phân quyền động theo từng nhóm hành động
+    // Quản lý đơn đặt sân (phân quyền động theo từng hành động)
     Route::prefix('don-dat-san')->name('don-dat-san.')->group(function () {
         Route::middleware('quyen:don.xem')->group(function () {
             Route::get('/', [DonDatSanController::class, 'index'])->name('index');
@@ -192,7 +192,7 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
         Route::post('/', [PhanQuyenController::class, 'capNhat'])->name('cap-nhat');
     });
 
-    // Quản lý khách hàng (Chăm sóc khách hàng)
+    // Quản lý khách hàng
     Route::prefix('khach-hang')->name('khach-hang.')->middleware('quyen:cham_soc.xu_ly')->group(function () {
         Route::get('/', [KhachHangController::class, 'index'])->name('index');
         Route::get('/{khachHang}', [KhachHangController::class, 'show'])->whereNumber('khachHang')->name('show');
@@ -201,7 +201,7 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
         Route::post('/{khachHang}/dieu-chinh-diem', [KhachHangController::class, 'dieuChinhDiem'])->whereNumber('khachHang')->name('dieu-chinh-diem');
     });
 
-    // Hạng/Phần thưởng Loyalty
+    // Quản lý hạng thành viên & phần thưởng
     Route::prefix('loyalty')->name('loyalty.')->group(function () {
         Route::get('/', [QuanTriChamSocController::class, 'loyalty'])->middleware('quyen:cham_soc.xu_ly,bang_gia.quan_ly')->name('index');
         Route::middleware('quyen:bang_gia.quan_ly')->group(function () {
@@ -223,7 +223,7 @@ Route::middleware(['auth'])->prefix('quan-tri')->name('quan-tri.')->group(functi
     });
 });
 
-// Đặt sân cho khách: ai cũng xem được lưới giờ, phải đăng nhập tài khoản khách hàng mới đặt được
+// Đặt sân trực tuyến (xem lưới giờ công khai, đặt sân yêu cầu đăng nhập khách hàng)
 Route::get('/dat-san', [KhachDatSanController::class, 'index'])->name('dat-san.index');
 Route::post('/dat-san', [KhachDatSanController::class, 'store'])
     ->middleware(['auth', 'vai_tro:CUSTOMER', 'throttle:20,1'])
@@ -236,14 +236,14 @@ Route::middleware('auth')->prefix('tai-khoan')->name('tai-khoan.')->group(functi
     Route::put('/mat-khau', [TaiKhoanController::class, 'doiMatKhau'])->middleware('throttle:5,1')->name('mat-khau');
 });
 
-// Thông báo trong app (mọi người dùng đã đăng nhập)
+// Thông báo hệ thống (mọi người dùng đã đăng nhập)
 Route::middleware('auth')->prefix('thong-bao')->name('thong-bao.')->group(function () {
     Route::get('/', [ThongBaoController::class, 'index'])->name('index');
     Route::post('/doc-tat-ca', [ThongBaoController::class, 'docTatCa'])->name('doc-tat-ca');
     Route::post('/{id}/da-doc', [ThongBaoController::class, 'daDoc'])->name('da-doc');
 });
 
-// Lịch cố định cho khách (đồng giá ngày thường cả lễ + giảm 10% tổng hóa đơn)
+// Đăng ký lịch cố định cho khách hàng
 Route::get('/lich-co-dinh', [KhachLichCoDinhController::class, 'index'])->name('lich-co-dinh.index');
 Route::post('/lich-co-dinh', [KhachLichCoDinhController::class, 'store'])
     ->middleware(['auth', 'vai_tro:CUSTOMER', 'throttle:10,1'])

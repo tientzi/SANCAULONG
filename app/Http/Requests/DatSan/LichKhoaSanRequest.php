@@ -5,8 +5,7 @@ namespace App\Http\Requests\DatSan;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Tạo lịch khóa sân. Để trống cả 2 giờ = khóa cả ngày.
- * Quyền theo cơ sở, trùng lịch khóa, khách đã đặt do LichKhoaSanService kiểm tra.
+ * Kiểm tra dữ liệu form tạo lịch khóa sân theo khung giờ hoặc cả ngày.
  */
 class LichKhoaSanRequest extends FormRequest
 {
@@ -25,9 +24,7 @@ class LichKhoaSanRequest extends FormRequest
         ]);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** Kiểm tra sân, ngày từ hôm nay trở đi, khung giờ hợp lệ (hoặc trống cả hai để khóa cả ngày) và lý do. */
     public function rules(): array
     {
         return [

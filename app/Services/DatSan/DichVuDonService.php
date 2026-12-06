@@ -13,18 +13,19 @@ use App\Models\NguoiDung;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Quản lý dịch vụ đi kèm gắn vào đơn đặt sân (lúc đặt và phát sinh khi khách đang chơi).
- * Tiền dịch vụ tách riêng khỏi tiền sân, KHÔNG áp giảm giá của tiền sân.
+ * Quản lý dịch vụ đi kèm của đơn đặt sân (gắn lúc đặt, thêm phát sinh và gỡ dịch vụ).
+ * Tiền dịch vụ được tính tách riêng khỏi tiền sân và đồng bộ lại tổng thanh toán của đơn.
  */
 class DichVuDonService
 {
     /**
-     * Gắn các dịch vụ khách chọn lúc đặt sân (PHẢI gọi bên trong transaction của DatSanService).
+     * Gắn các dịch vụ khách chọn ngay lúc tạo đơn (gọi trong transaction đặt sân).
      *
      * @param  array<int|string, int|float|string|null>  $soLuongTheoMaDichVu  [ma_dich_vu => so_luong]
      */
     public function themLucDat(DonDatSan $don, CoSoSan $coSo, array $soLuongTheoMaDichVu, ?NguoiDung $nguoiThem = null): float
     {
+        // Lọc các dịch vụ có số lượng hợp lệ lớn hơn 0
         $cacMuc = [];
         foreach ($soLuongTheoMaDichVu as $maDv => $sl) {
             $soLuong = round((float) $sl, 2);
@@ -37,6 +38,7 @@ class DichVuDonService
             return 0.0;
         }
 
+        // Kiểm tra tất cả dịch vụ đều thuộc cơ sở và đang hoạt động
         $dichVus = DichVu::query()
             ->where('ma_co_so', $coSo->ma_co_so)
             ->where('dang_hoat_dong', true)
@@ -48,6 +50,7 @@ class DichVuDonService
             throw new DuLieuDatSanKhongHopLeException('Có dịch vụ không tồn tại, đã ngừng hoặc không thuộc cơ sở này.');
         }
 
+        // Lưu chi tiết từng dòng dịch vụ và cộng dồn thành tiền
         $tongTienDichVu = 0.0;
         foreach ($cacMuc as $maDv => $soLuong) {
             /** @var DichVu $dv */
@@ -72,11 +75,10 @@ class DichVuDonService
         return $tongTienDichVu;
     }
 
-    /**
-     * Nhân viên thêm dịch vụ phát sinh vào đơn (khi giữ chỗ còn hạn, đã xác nhận, hoặc đang chơi DA_NHAN_SAN).
-     */
+    /** Nhân viên thêm dịch vụ phát sinh cho đơn đang hoạt động hoặc đang chơi. */
     public function themPhatSinh(DonDatSan $don, DichVu $dichVu, float $soLuong, NguoiDung $nhanVien, ?string $ghiChu = null): DonDichVu
     {
+        // Kiểm tra số lượng, quyền thao tác trên cơ sở và tính hợp lệ của dịch vụ
         $soLuong = round($soLuong, 2);
         if ($soLuong <= 0 || $soLuong > 100) {
             throw new DuLieuDatSanKhongHopLeException('Số lượng dịch vụ phải lớn hơn 0 và không quá 100.');
@@ -91,6 +93,7 @@ class DichVuDonService
             throw new DuLieuDatSanKhongHopLeException('Dịch vụ không thuộc cơ sở này hoặc đã ngừng cung cấp.');
         }
 
+        // Khóa đơn, ghi nhận dòng dịch vụ phát sinh và tính lại tổng tiền đơn
         return DB::transaction(function () use ($don, $dichVu, $soLuong, $nhanVien, $ghiChu) {
             /** @var DonDatSan $donKhoa */
             $donKhoa = DonDatSan::query()->whereKey($don->getKey())->lockForUpdate()->firstOrFail();
@@ -119,9 +122,10 @@ class DichVuDonService
         });
     }
 
-    /** Nhân viên gỡ dòng dịch vụ khỏi đơn khi đơn chưa hoàn thành / hủy / hết hạn. */
+    /** Nhân viên gỡ dòng dịch vụ khỏi đơn và đồng bộ lại tổng thanh toán. */
     public function goDichVu(DonDatSan $don, DonDichVu $donDichVu, NguoiDung $nhanVien): void
     {
+        // Kiểm tra dòng dịch vụ thuộc đơn và quyền thao tác trên cơ sở
         if ((int) $donDichVu->ma_don_dat !== (int) $don->ma_don_dat) {
             throw new DuLieuDatSanKhongHopLeException('Dịch vụ không thuộc đơn này.');
         }
@@ -131,6 +135,7 @@ class DichVuDonService
             throw new KhongCoQuyenDatSanException('Bạn không có quyền gỡ dịch vụ của cơ sở này.');
         }
 
+        // Khóa đơn, xóa dòng dịch vụ và cập nhật lại tổng tiền
         DB::transaction(function () use ($don, $donDichVu) {
             /** @var DonDatSan $donKhoa */
             $donKhoa = DonDatSan::query()->whereKey($don->getKey())->lockForUpdate()->firstOrFail();
@@ -145,10 +150,7 @@ class DichVuDonService
         });
     }
 
-    /**
-     * Tính lại tiền dịch vụ và tổng đơn. Nếu đơn dùng voucher GIẢM DỊCH VỤ thì tính lại mức giảm theo
-     * tiền dịch vụ mới; gỡ hết dịch vụ thì bỏ voucher khỏi đơn và trả lượt cho khách dùng lại.
-     */
+    /** Tính lại tiền dịch vụ, cập nhật voucher giảm dịch vụ (nếu có) và tổng thanh toán. */
     private function dongBoTienDichVu(DonDatSan $don): void
     {
         $tienDichVu = round((float) DonDichVu::where('ma_don_dat', $don->ma_don_dat)->sum('thanh_tien'), 2);

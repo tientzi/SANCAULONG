@@ -19,17 +19,17 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Quản lý khách hàng trong khu vực Chăm sóc khách hàng:
- * xem danh sách, tìm kiếm/lọc theo hạng & trạng thái, xem hồ sơ chi tiết + lịch sử đơn & điểm,
- * cập nhật thông tin, khóa/mở khóa tài khoản và điều chỉnh điểm thưởng.
+ * Quản lý thông tin khách hàng, lịch sử đặt sân, trạng thái tài khoản và điểm tích lũy.
  */
 class KhachHangController extends Controller
 {
+    /** Hiển thị danh sách khách hàng kèm bộ lọc, sắp xếp và thống kê theo hạng. */
     public function index(Request $request): View
     {
         $cacHang = HangKhachHang::orderBy('diem_toi_thieu')->get();
         $hangMacDinh = $cacHang->first();
 
+        // Khởi tạo truy vấn khách hàng kèm tổng đơn và tổng chi tiêu hoàn thành
         $query = $this->khachHangQuery()
             ->with(['hoSoKhachHang.hang'])
             ->withCount([
@@ -41,6 +41,7 @@ class KhachHangController extends Controller
                 'tong_thanh_toan'
             );
 
+        // Lọc theo từ khóa, hạng thành viên và trạng thái tài khoản
         if ($request->filled('tu_khoa')) {
             $tuKhoa = trim((string) $request->input('tu_khoa'));
             $query->where(function (Builder $q) use ($tuKhoa) {
@@ -66,6 +67,7 @@ class KhachHangController extends Controller
             $query->where('trang_thai', $request->input('trang_thai'));
         }
 
+        // Sắp xếp danh sách theo tiêu chí được chọn
         $sapXep = (string) $request->input('sap_xep', 'moi_nhat');
         if ($sapXep === 'diem_cao') {
             $query->orderByDesc(
@@ -81,7 +83,7 @@ class KhachHangController extends Controller
 
         $danhSachKhach = $query->paginate(15)->withQueryString();
 
-        // Thống kê tổng quan
+        // Thống kê tổng quan số khách theo trạng thái và từng hạng thành viên
         $tongKhach = $this->khachHangQuery()->count();
         $soDangHoatDong = $this->khachHangQuery()->where('trang_thai', 'ACTIVE')->count();
         $soBiKhoa = $this->khachHangQuery()->where('trang_thai', 'LOCKED')->count();
@@ -106,13 +108,16 @@ class KhachHangController extends Controller
         ));
     }
 
+    /** Xem hồ sơ chi tiết, thống kê chi tiêu, lịch sử đơn và lịch sử điểm của khách hàng. */
     public function show(NguoiDung $khachHang, TichDiemService $tichDiemService): View
     {
         $this->chiKhachHang($khachHang);
 
+        // Lấy hồ sơ tích điểm và bảng hạng thành viên
         $hoSo = $tichDiemService->hoSoKhach($khachHang)->load('hang');
         $cacHang = HangKhachHang::orderBy('diem_toi_thieu')->get();
 
+        // Tổng hợp số liệu đơn đặt sân và chi tiêu của khách
         $thongKeDon = DonDatSan::where('ma_khach_hang', $khachHang->ma_nguoi_dung)
             ->selectRaw("
                 COUNT(*) as tong_don,
@@ -122,6 +127,7 @@ class KhachHangController extends Controller
             ")
             ->first();
 
+        // Lấy danh sách đơn gần đây và lịch sử giao dịch điểm
         $donGanDay = DonDatSan::with(['chiTietDatSans.san.coSo'])
             ->where('ma_khach_hang', $khachHang->ma_nguoi_dung)
             ->orderByDesc('ma_don_dat')
@@ -143,10 +149,12 @@ class KhachHangController extends Controller
         ));
     }
 
+    /** Cập nhật thông tin tài khoản và hồ sơ cá nhân của khách hàng. */
     public function update(Request $request, NguoiDung $khachHang, TichDiemService $tichDiemService): RedirectResponse
     {
         $this->chiKhachHang($khachHang);
 
+        // Kiểm tra dữ liệu đầu vào và đảm bảo có ít nhất số điện thoại hoặc email
         $duLieu = $request->validate([
             'ho_ten' => ['required', 'string', 'max:150'],
             'so_dien_thoai' => [
@@ -176,6 +184,7 @@ class KhachHangController extends Controller
             ]);
         }
 
+        // Lưu đồng bộ thông tin tài khoản và hồ sơ khách hàng trong transaction
         $hoSo = $tichDiemService->hoSoKhach($khachHang);
 
         DB::transaction(function () use ($khachHang, $hoSo, $duLieu) {
@@ -195,6 +204,7 @@ class KhachHangController extends Controller
         return back()->with('thanh_cong', "Đã cập nhật thông tin khách hàng {$khachHang->ho_ten}.");
     }
 
+    /** Khóa hoặc mở khóa tài khoản khách hàng. */
     public function doiTrangThai(Request $request, NguoiDung $khachHang): RedirectResponse
     {
         $this->chiKhachHang($khachHang);
@@ -215,6 +225,7 @@ class KhachHangController extends Controller
         );
     }
 
+    /** Cộng hoặc trừ điểm thưởng thủ công cho khách hàng và gửi thông báo. */
     public function dieuChinhDiem(
         Request $request,
         NguoiDung $khachHang,
@@ -223,6 +234,7 @@ class KhachHangController extends Controller
     ): RedirectResponse {
         $this->chiKhachHang($khachHang);
 
+        // Kiểm tra số điểm điều chỉnh và lý do
         $duLieu = $request->validate([
             'so_diem' => ['required', 'integer', 'not_in:0', 'between:-10000,10000'],
             'ly_do' => ['required', 'string', 'max:400'],
@@ -235,6 +247,7 @@ class KhachHangController extends Controller
         $lyDo = trim($duLieu['ly_do']);
         $tichDiemService->hoSoKhach($khachHang);
 
+        // Khóa hồ sơ trong transaction để cập nhật điểm, hạng và lưu lịch sử giao dịch
         $ketQua = DB::transaction(function () use ($khachHang, $soDiem, $lyDo) {
             /** @var HoSoKhachHang $hoSo */
             $hoSo = HoSoKhachHang::whereKey($khachHang->ma_nguoi_dung)->lockForUpdate()->firstOrFail();
@@ -249,7 +262,7 @@ class KhachHangController extends Controller
                 return ['loi' => "Khách chỉ còn {$khaDungCu} điểm khả dụng, không thể trừ {$soTru} điểm."];
             }
 
-            // Cộng điểm tăng cả tích lũy; trừ điểm chỉ giảm điểm khả dụng (không âm tích lũy).
+            // Cộng điểm làm tăng cả điểm tích lũy; trừ điểm chỉ giảm điểm khả dụng
             $tichLuyMoi = $soDiem > 0 ? $tichLuyCu + $soDiem : $tichLuyCu;
 
             $hangPhuHop = HangKhachHang::query()
@@ -286,6 +299,7 @@ class KhachHangController extends Controller
             return back()->withInput()->with('loi', $ketQua['loi']);
         }
 
+        // Gửi thông báo biến động điểm cho khách hàng
         $dau = $soDiem > 0 ? '+' : '';
 
         $thongBao->gui(
@@ -299,11 +313,13 @@ class KhachHangController extends Controller
         return back()->with('thanh_cong', "Đã điều chỉnh {$dau}{$soDiem} điểm cho khách hàng {$khachHang->ho_ten}.");
     }
 
+    /** Khởi tạo truy vấn chỉ lấy người dùng có vai trò khách hàng. */
     private function khachHangQuery(): Builder
     {
         return NguoiDung::query()->whereHas('vaiTro', fn ($q) => $q->where('ma_code', VaiTro::CUSTOMER));
     }
 
+    /** Đảm bảo đối tượng thao tác đúng là tài khoản khách hàng. */
     private function chiKhachHang(NguoiDung $nguoiDung): void
     {
         if (! $nguoiDung->isCustomer()) {

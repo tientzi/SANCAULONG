@@ -6,8 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Người dùng tự sửa thông tin cá nhân. Không cho đổi số điện thoại (là định danh đăng nhập
- * và dùng để nhân viên tìm khách tại quầy).
+ * Kiểm tra dữ liệu form người dùng tự cập nhật thông tin cá nhân.
  */
 class CapNhatThongTinRequest extends FormRequest
 {
@@ -26,9 +25,7 @@ class CapNhatThongTinRequest extends FormRequest
         ]);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** Kiểm tra họ tên, email duy nhất, ngày sinh, giới tính và bổ sung số điện thoại nếu tài khoản chưa có. */
     public function rules(): array
     {
         $rules = [

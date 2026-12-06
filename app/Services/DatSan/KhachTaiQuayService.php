@@ -10,14 +10,15 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Đặt sân tại quầy: tìm khách theo số điện thoại, chưa có thì tạo tài khoản khách
- * ở trạng thái CHUA_KICH_HOAT (không mật khẩu). Sau này khách đăng ký bằng đúng số này thì
- * tài khoản sẽ được kích hoạt ngay và giữ nguyên lịch sử đơn.
+ * Tìm hoặc tạo nhanh tài khoản khách hàng theo số điện thoại khi đặt sân tại quầy.
+ * Tài khoản mới được tạo ở trạng thái chưa kích hoạt để khách tự kích hoạt khi đăng ký sau.
  */
 class KhachTaiQuayService
 {
+    /** Tra cứu khách theo số điện thoại, nếu chưa tồn tại thì tạo mới tài khoản khách tại quầy. */
     public function timHoacTao(string $soDienThoai, string $hoTen, NguoiDung $nhanVien): NguoiDung
     {
+        // Chuẩn hóa và kiểm tra định dạng số điện thoại
         $soDienThoai = preg_replace('/\D/', '', $soDienThoai);
         $hoTen = trim($hoTen);
 
@@ -25,6 +26,7 @@ class KhachTaiQuayService
             throw new DuLieuDatSanKhongHopLeException('Số điện thoại khách phải gồm 10 chữ số và bắt đầu bằng 0.');
         }
 
+        // Trả về tài khoản khách hàng nếu số điện thoại đã tồn tại
         $khach = NguoiDung::where('so_dien_thoai', $soDienThoai)->first();
 
         if ($khach) {
@@ -39,6 +41,7 @@ class KhachTaiQuayService
             throw new DuLieuDatSanKhongHopLeException('Khách mới: vui lòng nhập họ tên.');
         }
 
+        // Tạo mới tài khoản khách chưa kích hoạt và hồ sơ khách hàng
         try {
             return DB::transaction(function () use ($soDienThoai, $hoTen, $nhanVien) {
                 $khach = new NguoiDung;
@@ -55,7 +58,7 @@ class KhachTaiQuayService
                 return $khach;
             });
         } catch (QueryException $e) {
-            // Hai nhân viên cùng tạo một số điện thoại cùng lúc: lấy lại tài khoản vừa được tạo.
+            // Xử lý trùng khóa duy nhất khi hai nhân viên tạo cùng số điện thoại đồng thời
             if ((int) ($e->errorInfo[1] ?? 0) === 1062) {
                 return NguoiDung::where('so_dien_thoai', $soDienThoai)->firstOrFail();
             }

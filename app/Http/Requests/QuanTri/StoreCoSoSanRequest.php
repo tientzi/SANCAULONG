@@ -7,6 +7,9 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
+/**
+ * Kiểm tra dữ liệu form tạo mới cơ sở sân cầu lông.
+ */
 class StoreCoSoSanRequest extends FormRequest
 {
     /**
@@ -31,11 +34,7 @@ class StoreCoSoSanRequest extends FormRequest
         }
     }
 
-    /**
-     * Các quy tắc xác thực dữ liệu.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
+    /** Kiểm tra mã cơ sở duy nhất, địa chỉ, số điện thoại, giờ mở/đóng cửa và chủ sân hợp lệ. */
     public function rules(): array
     {
         $rules = [

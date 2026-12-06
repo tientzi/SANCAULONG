@@ -5,7 +5,7 @@ namespace App\Http\Requests\TaiKhoan;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Đổi mật khẩu: phải nhập đúng mật khẩu hiện tại; mật khẩu mới tối thiểu 8 ký tự và khác mật khẩu cũ.
+ * Kiểm tra dữ liệu form đổi mật khẩu của người dùng đang đăng nhập.
  */
 class DoiMatKhauRequest extends FormRequest
 {
@@ -14,9 +14,7 @@ class DoiMatKhauRequest extends FormRequest
         return $this->user() !== null;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** Kiểm tra mật khẩu hiện tại chính xác và mật khẩu mới tối thiểu 8 ký tự, khớp xác nhận, khác mật khẩu cũ. */
     public function rules(): array
     {
         return [

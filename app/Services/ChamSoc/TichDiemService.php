@@ -15,15 +15,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Tích điểm & Đổi thưởng (Loyalty):
- *   - Quy đổi mặc định: 1 điểm / 10.000đ thực thanh toán (đơn đặt sân HOAN_THANH).
- *   - Tự động xét thăng hạng theo tổng điểm tích lũy (diem_tich_luy).
- *   - Dùng điểm khả dụng (diem_kha_dung) đổi mã khuyến mãi riêng (chỉ khách đó dùng, 1 lượt).
+ * Quản lý tích điểm khách hàng thân thiết, tự động xét thăng hạng
+ * và đổi điểm khả dụng sang mã khuyến mãi cá nhân.
  */
 class TichDiemService
 {
     public const TIEN_MOI_DIEM = 10000;
 
+    /** Lấy hoặc khởi tạo hồ sơ tích điểm mặc định cho khách hàng. */
     public function hoSoKhach(NguoiDung $khach): HoSoKhachHang
     {
         $hangMacDinh = HangKhachHang::orderBy('diem_toi_thieu')->first();
@@ -38,14 +37,16 @@ class TichDiemService
         );
     }
 
-    /** Tích điểm khi đơn đặt sân chuyển sang HOAN_THANH (chống cộng trùng). */
+    /** Tính và cộng điểm thưởng khi đơn đặt sân hoàn thành (chống cộng trùng). */
     public function tichDiemTuDonSan(DonDatSan $don): int
     {
+        // Chỉ tích điểm cho tài khoản khách hàng
         $don->loadMissing('khachHang');
         if (! $don->khachHang || ! $don->khachHang->isCustomer()) {
             return 0;
         }
 
+        // Quy đổi số tiền đã thanh toán sang số điểm thưởng
         $daTraRong = max($don->soTienDaTra(), 0);
         $soDiem = (int) floor($daTraRong / self::TIEN_MOI_DIEM);
         if ($soDiem <= 0) {
@@ -62,9 +63,10 @@ class TichDiemService
         );
     }
 
-    /** Đổi điểm khả dụng lấy mã voucher giảm giá riêng (1 lượt, chỉ khách đó dùng được). */
+    /** Đổi điểm khả dụng lấy mã voucher giảm giá riêng (1 lượt sử dụng cho đúng khách). */
     public function doiThuong(NguoiDung $khach, PhanThuong $phanThuong): KhuyenMai
     {
+        // Kiểm tra điều kiện khách hàng và trạng thái phần thưởng
         if (! $khach->isCustomer()) {
             throw new DuLieuDatSanKhongHopLeException('Chỉ khách hàng mới được đổi thưởng.');
         }
@@ -75,6 +77,7 @@ class TichDiemService
 
         $this->hoSoKhach($khach);
 
+        // Khóa hồ sơ điểm, trừ điểm, tạo mã khuyến mãi riêng và ghi lịch sử giao dịch
         $voucher = DB::transaction(function () use ($khach, $phanThuong) {
             /** @var HoSoKhachHang $hoSo */
             $hoSo = HoSoKhachHang::whereKey($khach->ma_nguoi_dung)->lockForUpdate()->firstOrFail();
@@ -122,6 +125,7 @@ class TichDiemService
             return $voucher;
         });
 
+        // Gửi thông báo mã voucher vừa đổi cho khách hàng
         app(ThongBaoService::class)->gui(
             nguoiNhan: $khach,
             tieuDe: 'Đổi thưởng thành công: '.$voucher->ma_code,
@@ -133,11 +137,13 @@ class TichDiemService
         return $voucher;
     }
 
+    /** Cộng điểm trong transaction, kiểm tra chống trùng, xét thăng hạng và gửi thông báo. */
     private function congDiem(NguoiDung $khach, int $soDiem, string $loai, string $thamChieuLoai, int $thamChieuId, string $moTa): int
     {
         $this->hoSoKhach($khach);
 
         $ketQua = DB::transaction(function () use ($khach, $soDiem, $loai, $thamChieuLoai, $thamChieuId, $moTa) {
+            // Bỏ qua nếu tham chiếu này đã từng được cộng điểm
             $daCong = GiaoDichDiem::query()
                 ->where('ma_khach_hang', $khach->ma_nguoi_dung)
                 ->where('loai', $loai)
@@ -149,6 +155,7 @@ class TichDiemService
                 return ['daCong' => false, 'hangMoi' => null];
             }
 
+            // Khóa hồ sơ, cộng điểm khả dụng / tích lũy và cập nhật hạng thành viên
             /** @var HoSoKhachHang $hoSo */
             $hoSo = HoSoKhachHang::whereKey($khach->ma_nguoi_dung)->lockForUpdate()->firstOrFail();
             $khaDungMoi = (int) $hoSo->diem_kha_dung + $soDiem;
@@ -184,6 +191,7 @@ class TichDiemService
             return 0;
         }
 
+        // Gửi thông báo cộng điểm và chúc mừng thăng hạng (nếu có)
         $noiDung = $moTa;
         if ($ketQua['hangMoi']) {
             $noiDung .= ' Chúc mừng bạn đã thăng hạng lên '.$ketQua['hangMoi']->ten_hang.'!';

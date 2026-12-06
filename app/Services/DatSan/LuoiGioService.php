@@ -8,11 +8,8 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Dựng lưới giờ của một cơ sở trong một ngày: mỗi sân đang HOAT_DONG x mỗi ô 30 phút
- * từ giờ mở cửa đến giờ đóng cửa. CHỈ ĐỌC, không khóa gì.
- *
- * Tính luôn bảng giá niêm yết cụ thể cho từng ô 30 phút theo ngày thường / cuối tuần / ngày lễ (+20%)
- * và đánh dấu rõ các khung giờ thuộc lịch cố định để không cho chọn đè.
+ * Dựng lưới khung giờ 30 phút cho toàn bộ sân đang hoạt động của một cơ sở theo ngày.
+ * Tổng hợp trạng thái từng ô (trống, đã đặt, đang giữ, cố định, khóa, đã qua) cùng đơn giá niêm yết.
  */
 class LuoiGioService
 {
@@ -33,6 +30,8 @@ class LuoiGioService
     public const HE_SO_NGAY_LE = 1.20;
 
     /**
+     * Dựng dữ liệu lưới giờ, trạng thái và bảng giá hiển thị cho một cơ sở trong một ngày.
+     *
      * @return array{
      *     cacO: array<int, array{phut: int, nhan: string, nhanKetThuc: string, khoang: string}>,
      *     sans: array<int, array{san: San, trangThai: array<int, string>, giaO: array<int, float>, giaGio: array<int, float>}>,
@@ -42,6 +41,7 @@ class LuoiGioService
      */
     public function dungLuoi(CoSoSan $coSo, string $ngay): array
     {
+        // Sinh danh sách các ô khung giờ 30 phút từ giờ mở cửa đến giờ đóng cửa
         $moCua = $this->gioSangPhut($coSo->gio_mo_cua);
         $dongCua = $this->gioSangPhut($coSo->gio_dong_cua);
 
@@ -58,6 +58,7 @@ class LuoiGioService
             ];
         }
 
+        // Tải danh sách sân hoạt động, các lượt đặt chiếm sân, lịch khóa và lịch cố định trong ngày
         $sans = $coSo->sans()->where('trang_thai', San::TRANG_THAI_HOAT_DONG)->orderBy('so_san')->get();
         $maSans = $sans->pluck('ma_san');
 
@@ -77,8 +78,8 @@ class LuoiGioService
             ->whereDate('ngay', $ngay)
             ->get(['ma_san', 'gio_bat_dau', 'gio_ket_thuc']);
 
-        // Khung giờ lịch cố định đang hiệu lực trên ngày đang xem (bảo vệ chắc chắn không cho chọn đè)
-        $thuIso = Carbon::parse($ngay)->dayOfWeekIso; // 1 = T2 ... 7 = CN
+        // Lấy các lịch cố định đang hoạt động rơi đúng thứ của ngày đang xem
+        $thuIso = Carbon::parse($ngay)->dayOfWeekIso;
         $lichCoDinhs = DB::table('lich_dat_co_dinh')
             ->whereIn('ma_san', $maSans)
             ->whereIn('trang_thai', ['HOAT_DONG'])
@@ -91,7 +92,7 @@ class LuoiGioService
                 return in_array($thuIso, $thus, true);
             });
 
-        // Xác định loại ngày & hệ số ngày lễ (+20%) khớp 100% với sp_tinh_gia_chi_tiet_dat_san
+        // Xác định loại ngày và tải bảng giá hiện hành cho các sân
         $thongTinNgay = $this->xacDinhLoaiNgay($coSo, $ngay);
         $loaiNgayTra = $thongTinNgay['loai_ngay_tra'];
         $heSo = $thongTinNgay['he_so'];
@@ -108,6 +109,7 @@ class LuoiGioService
                 ->orderBy('gio_bat_dau')
                 ->get(['ma_san', 'gio_bat_dau', 'gio_ket_thuc', 'gia_moi_gio']);
 
+        // Xác định trạng thái và đơn giá cho từng ô 30 phút của từng sân
         $laHomNay = $ngay === now()->toDateString();
         $phutHienTai = now()->hour * 60 + now()->minute;
 
@@ -122,7 +124,7 @@ class LuoiGioService
                 $tu = $o['phut'];
                 $den = $tu + self::BUOC_PHUT;
 
-                // Tính đơn giá chính xác cho ô 30 phút này
+                // Tính đơn giá cho ô 30 phút
                 $mucGia = $giaSanNay->first(function ($g) use ($tu, $den) {
                     return $this->gioSangPhut($g->gio_bat_dau) <= $tu && $this->gioSangPhut($g->gio_ket_thuc) >= $den;
                 });
@@ -177,7 +179,7 @@ class LuoiGioService
             ];
         }
 
-        // Dựng bảng giá niêm yết tóm tắt (gộp các khung liền kề cùng đơn giá để chỉ hiển thị đúng 2 mức: Giờ thường & Cao điểm)
+        // Gộp các khung giờ liền kề cùng đơn giá để hiển thị bảng giá tóm tắt
         $bangGiaHienThi = [];
         $sanChuan = $sans->first();
         if ($sanChuan) {
@@ -212,7 +214,7 @@ class LuoiGioService
     }
 
     /**
-     * Xác định loại ngày khớp với sp_tinh_gia_chi_tiet_dat_san.
+     * Xác định loại ngày (ngày thường hoặc cuối tuần) và hệ số giá áp dụng.
      *
      * @return array{loai_ngay: string, loai_ngay_tra: string, nhan: string, ten_ngay_le: ?string, he_so: float}
      */
@@ -230,7 +232,7 @@ class LuoiGioService
         ];
     }
 
-    /** Các ngày khách được chọn: hôm nay -> hôm nay + 30. */
+    /** Tạo danh sách các ngày cho phép đặt trước (từ hôm nay đến 30 ngày tới). */
     public function cacNgayDatDuoc(): array
     {
         $ngays = [];
@@ -248,7 +250,7 @@ class LuoiGioService
         return (int) $phan[0] * 60 + (int) ($phan[1] ?? 0);
     }
 
-    /** Ngày hợp lệ để hiển thị lưới (Y-m-d, trong khoảng được đặt), ngược lại trả hôm nay. */
+    /** Chuẩn hóa tham số ngày xem lưới (mặc định trả về hôm nay nếu ngoài phạm vi). */
     public function chuanHoaNgay(?string $ngay): string
     {
         $homNay = now()->toDateString();

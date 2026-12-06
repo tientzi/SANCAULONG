@@ -7,8 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Khách gửi các ô giờ đã chọn trên lưới. Mỗi ô dạng "maSan|HH:MM" (ô 30 phút).
- * Kiểm tra nghiệp vụ (trùng giờ, giờ mở cửa, 30 ngày...) do DatSanService làm.
+ * Kiểm tra dữ liệu form khách hàng đặt sân trực tuyến trên lưới giờ.
  */
 class DatSanRequest extends FormRequest
 {
@@ -17,9 +16,7 @@ class DatSanRequest extends FormRequest
         return (bool) $this->user()?->isCustomer();
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** Kiểm tra cơ sở, ngày chơi, danh sách ô giờ 30 phút, mã khuyến mãi và dịch vụ đi kèm. */
     public function rules(): array
     {
         return [

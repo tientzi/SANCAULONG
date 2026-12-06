@@ -6,6 +6,9 @@ use App\Models\KhuyenMai;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Kiểm tra dữ liệu form cập nhật thông tin mã khuyến mãi.
+ */
 class UpdateKhuyenMaiRequest extends FormRequest
 {
     /**
@@ -59,11 +62,7 @@ class UpdateKhuyenMaiRequest extends FormRequest
         }
     }
 
-    /**
-     * Quy tắc xác thực dữ liệu khi chỉnh sửa khuyến mãi.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
+    /** Kiểm tra mã code không trùng, mức giảm, thời gian áp dụng và số lượt tối đa không nhỏ hơn số lượt đã dùng. */
     public function rules(): array
     {
         $khuyenMai = $this->route('khuyenMai');

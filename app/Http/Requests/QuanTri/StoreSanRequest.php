@@ -6,6 +6,9 @@ use App\Models\CoSoSan;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Kiểm tra dữ liệu form thêm sân cầu lông mới vào một cơ sở.
+ */
 class StoreSanRequest extends FormRequest
 {
     /**
@@ -32,12 +35,7 @@ class StoreSanRequest extends FormRequest
         return false;
     }
 
-    /**
-     * Quy tắc xác thực dữ liệu khi thêm sân mới.
-     * Lưu ý: Không nhận ma_co_so từ client gửi lên.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
+    /** Kiểm tra mã sân và số thứ tự duy nhất trong cơ sở, loại sân và trạng thái hoạt động. */
     public function rules(): array
     {
         $coSo = $this->route('coSo');

@@ -9,11 +9,13 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Middleware phân quyền động theo bảng quyen / vai_tro_quyen.
- * Cách dùng: ->middleware('quyen:don.thanh_toan') hoặc ->middleware('quyen:don.xem,don.van_hanh')
+ * Middleware kiểm tra quyền động của người dùng theo ma trận phân quyền.
  */
 class KiemTraQuyen
 {
+    /**
+     * Chặn truy cập nếu người dùng chưa đăng nhập hoặc thiếu quyền yêu cầu.
+     */
     public function handle(Request $request, Closure $next, string ...$maQuyens): Response
     {
         if (! Auth::check()) {

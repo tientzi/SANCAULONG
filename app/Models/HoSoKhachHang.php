@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Bảng ho_so_khach_hang - quan hệ 1-1 với nguoi_dung.
+ * Bảng ho_so_khach_hang - lưu thông tin bổ sung, điểm thưởng và hạng của khách hàng.
  */
 class HoSoKhachHang extends Model
 {
@@ -38,6 +38,8 @@ class HoSoKhachHang extends Model
             'diem_tich_luy' => 'integer',
         ];
     }
+
+    // Quan hệ bảng
 
     public function nguoiDung(): BelongsTo
     {

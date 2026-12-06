@@ -7,8 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Bảng chi_tiet_dat_san - một khoảng giờ trên một sân trong một đơn.
- * Trùng giờ khi: new_start < existing_end AND new_end > existing_start.
+ * Bảng chi_tiet_dat_san - lưu từng khung giờ đặt sân trong một đơn đặt sân.
  */
 class ChiTietDatSan extends Model
 {
@@ -40,6 +39,8 @@ class ChiTietDatSan extends Model
             'ngay_cap_nhat' => 'datetime',
         ];
     }
+
+    // Quan hệ bảng
 
     public function donDatSan(): BelongsTo
     {

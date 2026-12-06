@@ -4,6 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Bảng hang_khach_hang - lưu danh mục hạng thành viên theo mốc điểm tích lũy.
+ */
 class HangKhachHang extends Model
 {
     protected $table = 'hang_khach_hang';

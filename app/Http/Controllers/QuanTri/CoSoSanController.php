@@ -17,29 +17,29 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
+/**
+ * Quản lý cơ sở sân và cấu hình bảng giá đồng bộ (giờ thường, giờ cao điểm) theo cơ sở.
+ */
 class CoSoSanController extends Controller
 {
     use KiemTraQuyenCoSo;
 
-    /**
-     * Danh sách cơ sở sân.
-     * ADMIN và STAFF xem được tất cả; OWNER chỉ xem cơ sở của mình.
-     */
+    /** Hiển thị danh sách cơ sở sân và cấu hình bảng giá hiện tại. */
     public function index(Request $request, DongGiaCoSoService $dongGiaService): View
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
 
+        // Khởi tạo truy vấn và lọc theo quyền sở hữu
         $query = CoSoSan::query()
             ->with('chuSan')
             ->withCount('sans');
 
-        // Phân quyền dữ liệu theo vai trò
         if ($user->isOwner()) {
             $query->where('ma_chu_san', $user->ma_nguoi_dung);
         }
 
-        // Tìm kiếm theo từ khóa (tên hoặc mã cơ sở)
+        // Lọc theo từ khóa tên, mã hoặc địa chỉ cơ sở
         if ($request->filled('tu_khoa')) {
             $tuKhoa = trim($request->input('tu_khoa'));
             $query->where(function ($q) use ($tuKhoa) {
@@ -51,6 +51,7 @@ class CoSoSanController extends Controller
 
         $danhSachCoSo = $query->orderByDesc('ma_co_so')->paginate(10)->withQueryString();
 
+        // Tổng hợp bảng giá hiện hành cho các cơ sở trong phạm vi quản lý
         $coSoQuanLy = CoSoSan::query()
             ->when($user->isOwner(), fn ($q) => $q->where('ma_chu_san', $user->ma_nguoi_dung))
             ->orderBy('ma_co_so')
@@ -72,7 +73,7 @@ class CoSoSanController extends Controller
             ];
         }
 
-        // Đảm bảo các cơ sở hiển thị trong bảng danh sách đều có thông tin giá
+        // Bổ sung thông tin bảng giá cho các cơ sở thuộc trang danh sách hiện tại
         foreach ($danhSachCoSo as $cs) {
             $key = (string) $cs->ma_co_so;
             if (! isset($bangGiaTheoCoSo[$key])) {
@@ -91,6 +92,7 @@ class CoSoSanController extends Controller
             }
         }
 
+        // Chuẩn bị giá trị mặc định cho form cập nhật đồng giá nhanh
         $coSoGiaChon = (string) old('ma_co_so', session('dg_ma_co_so', ''));
         if ($coSoGiaChon !== '' && ! isset($bangGiaTheoCoSo[$coSoGiaChon])) {
             $coSoGiaChon = '';
@@ -127,14 +129,13 @@ class CoSoSanController extends Controller
         ));
     }
 
-    /**
-     * Áp dụng cấu hình 2 mức giá (Giờ thường & Giờ cao điểm) cho toàn bộ cơ sở (hoặc 1 cơ sở được chọn).
-     */
+    /** Áp dụng đồng giá giờ thường và giờ cao điểm cho một hoặc nhiều cơ sở. */
     public function capNhatDongGiaChung(Request $request, DongGiaCoSoService $dongGiaService): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
 
+        // Kiểm tra dữ liệu bảng giá đầu vào
         $duLieu = $request->validate([
             'ma_co_so' => ['nullable', 'integer'],
             'gio_bat_dau_cao_diem' => ['required', 'regex:/^\d{2}:(00|30)$/'],
@@ -149,6 +150,7 @@ class CoSoSanController extends Controller
             'phan_tram_giam_co_dinh.max' => 'Phần trăm giảm lịch cố định phải từ 0% đến 100%.',
         ]);
 
+        // Lấy danh sách cơ sở mục tiêu theo quyền quản lý
         $dsMucTieu = CoSoSan::query()
             ->when($user->isOwner(), fn ($q) => $q->where('ma_chu_san', $user->ma_nguoi_dung))
             ->when(! empty($duLieu['ma_co_so']), fn ($q) => $q->where('ma_co_so', (int) $duLieu['ma_co_so']))
@@ -167,6 +169,7 @@ class CoSoSanController extends Controller
         $tongSan = 0;
         $soCoSo = 0;
 
+        // Kiểm tra mốc giờ cao điểm nằm trong giờ mở cửa của từng cơ sở
         foreach ($dsMucTieu as $cs) {
             $mocHopLe = $dongGiaService->danhSachMocCaoDiem($cs);
             if (! in_array($mocCaoDiem, $mocHopLe, true)) {
@@ -183,6 +186,7 @@ class CoSoSanController extends Controller
             }
         }
 
+        // Áp dụng giá mới và tỷ lệ giảm lịch cố định cho từng cơ sở
         foreach ($dsMucTieu as $cs) {
             if ($coCapNhatGiam) {
                 $cs->update(['phan_tram_giam_co_dinh' => $phanTramGiam]);
@@ -217,19 +221,18 @@ class CoSoSanController extends Controller
             );
     }
 
-    /**
-     * Hiển thị form tạo mới cơ sở sân.
-     * Chỉ ADMIN và OWNER được tạo mới; STAFF bị từ chối.
-     */
+    /** Hiển thị form tạo mới cơ sở sân. */
     public function create(): View
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
 
+        // Nhân viên không có quyền thêm mới cơ sở
         if ($user->isStaff()) {
             abort(403, 'Bạn không có quyền thêm mới cơ sở sân.');
         }
 
+        // Quản trị viên chọn chủ sân sở hữu cơ sở mới
         $danhSachChuSan = collect();
         if ($user->isAdmin()) {
             $danhSachChuSan = NguoiDung::where('trang_thai', 'ACTIVE')
@@ -241,9 +244,7 @@ class CoSoSanController extends Controller
         return view('quan-tri.co-so.create', compact('danhSachChuSan'));
     }
 
-    /**
-     * Lưu cơ sở sân mới vào cơ sở dữ liệu.
-     */
+    /** Lưu cơ sở sân mới vào cơ sở dữ liệu. */
     public function store(StoreCoSoSanRequest $request): RedirectResponse
     {
         /** @var NguoiDung $user */
@@ -255,7 +256,7 @@ class CoSoSanController extends Controller
 
         $validated = $request->validated();
 
-        // Với OWNER: luôn bảo đảm ma_chu_san là ID của chính mình
+        // Gán chủ sở hữu là chính chủ sân nếu tài khoản OWNER tự tạo
         if ($user->isOwner()) {
             $validated['ma_chu_san'] = $user->ma_nguoi_dung;
         }
@@ -271,17 +272,16 @@ class CoSoSanController extends Controller
             ->with('thanh_cong', 'Thêm mới cơ sở sân thành công.');
     }
 
-    /**
-     * Xem thông tin chi tiết một cơ sở sân.
-     * OWNER chỉ được xem cơ sở của chính mình.
-     */
+    /** Xem thông tin chi tiết một cơ sở sân và bảng giá hiện hành. */
     public function show(CoSoSan $coSo, DongGiaCoSoService $dongGiaService): View
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
 
+        // Kiểm tra quyền quản lý cơ sở
         $this->kiemTraQuyenCoSo($user, $coSo);
 
+        // Tải danh sách sân, số dịch vụ hoạt động và cấu hình đồng giá
         $coSo->load([
             'chuSan',
             'sans' => fn ($q) => $q->orderBy('so_san')->withCount([
@@ -299,14 +299,13 @@ class CoSoSanController extends Controller
         return view('quan-tri.co-so.show', compact('coSo', 'soDichVuHoatDong', 'dongGiaHienTai', 'danhSachMocCaoDiem'));
     }
 
-    /**
-     * Cập nhật đồng giá 2 khung duy nhất (Giờ thường & Giờ cao điểm) cho toàn bộ sân của cơ sở.
-     */
+    /** Cập nhật đồng giá giờ thường và giờ cao điểm cho toàn bộ sân của cơ sở. */
     public function capNhatDongGia(Request $request, CoSoSan $coSo, DongGiaCoSoService $dongGiaService): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
 
+        // Kiểm tra quyền và danh sách mốc giờ hợp lệ của cơ sở
         $this->kiemTraQuyenCoSo($user, $coSo);
 
         $mocHopLe = $dongGiaService->danhSachMocCaoDiem($coSo);
@@ -314,6 +313,7 @@ class CoSoSanController extends Controller
             return back()->with('loi', 'Giờ mở cửa và đóng cửa của cơ sở không đủ để tách khung giờ thường & cao điểm.');
         }
 
+        // Kiểm tra dữ liệu giá đầu vào
         $duLieu = $request->validate([
             'gio_bat_dau_cao_diem' => ['required', 'string', 'in:'.implode(',', $mocHopLe)],
             'gia_gio_thuong' => ['required', 'numeric', 'min:1000', 'max:10000000'],
@@ -329,6 +329,7 @@ class CoSoSanController extends Controller
             'phan_tram_giam_co_dinh.max' => 'Phần trăm giảm lịch cố định phải từ 0% đến 100%.',
         ]);
 
+        // Cập nhật tỷ lệ giảm cố định và áp dụng bảng giá cho các sân
         $giaThuong = (int) round((float) $duLieu['gia_gio_thuong']);
         $giaCaoDiem = (int) round((float) $duLieu['gia_gio_cao_diem']);
         $mocCaoDiem = $duLieu['gio_bat_dau_cao_diem'];
@@ -356,14 +357,13 @@ class CoSoSanController extends Controller
         );
     }
 
-    /**
-     * Hiển thị form chỉnh sửa cơ sở sân.
-     */
+    /** Hiển thị form chỉnh sửa thông tin cơ sở sân. */
     public function edit(CoSoSan $coSo): View
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
 
+        // Kiểm tra quyền chỉnh sửa cơ sở
         if ($user->isStaff()) {
             abort(403, 'Bạn không có quyền chỉnh sửa cơ sở sân.');
         }
@@ -381,14 +381,13 @@ class CoSoSanController extends Controller
         return view('quan-tri.co-so.edit', compact('coSo', 'danhSachChuSan'));
     }
 
-    /**
-     * Cập nhật thông tin cơ sở sân.
-     */
+    /** Cập nhật thông tin cơ sở sân và đồng bộ lại khung giá nếu đổi giờ mở cửa. */
     public function update(UpdateCoSoSanRequest $request, CoSoSan $coSo, KiemTraDonSapToiService $kiemTraDon, DongGiaCoSoService $dongGiaService): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
 
+        // Kiểm tra quyền chỉnh sửa cơ sở
         if ($user->isStaff()) {
             abort(403, 'Bạn không có quyền chỉnh sửa cơ sở sân.');
         }
@@ -397,14 +396,14 @@ class CoSoSanController extends Controller
 
         $validated = $request->validated();
 
-        // Với OWNER: luôn bảo toàn ma_chu_san là chính mình
+        // Giữ nguyên chủ sở hữu nếu tài khoản OWNER tự cập nhật
         if ($user->isOwner()) {
             $validated['ma_chu_san'] = $user->ma_nguoi_dung;
         }
 
         $validated['dang_hoat_dong'] = $request->boolean('dang_hoat_dong');
 
-        // Tắt cơ sở: phải không còn đơn đặt sắp tới ở bất kỳ sân nào.
+        // Chặn ngừng hoạt động nếu cơ sở vẫn còn đơn đặt sắp tới
         if ($coSo->dang_hoat_dong && ! $validated['dang_hoat_dong']) {
             $thongBao = $kiemTraDon->thongBaoChan($kiemTraDon->layTheoCoSo($coSo), 'ngừng hoạt động cơ sở này');
             if ($thongBao) {
@@ -412,6 +411,7 @@ class CoSoSanController extends Controller
             }
         }
 
+        // Lưu thông tin cơ sở và ghi nhận giờ mở/đóng trước khi đổi
         $gioMoCu = substr((string) $coSo->gio_mo_cua, 0, 5);
         $gioDongCu = substr((string) $coSo->gio_dong_cua, 0, 5);
         $giaHienTai = $dongGiaService->layDongGiaHienTai($coSo);
@@ -422,7 +422,7 @@ class CoSoSanController extends Controller
         $gioMoMoi = substr((string) $coSo->gio_mo_cua, 0, 5);
         $gioDongMoi = substr((string) $coSo->gio_dong_cua, 0, 5);
 
-        // Khi đổi giờ mở/đóng cửa, tự đồng bộ lại khung bảng giá 2 mức để phủ kín giờ mới
+        // Đồng bộ lại khung bảng giá nếu giờ hoạt động thay đổi
         if (($gioMoCu !== $gioMoMoi || $gioDongCu !== $gioDongMoi) && $giaHienTai['da_cau_hinh']) {
             $mocHopLe = $dongGiaService->danhSachMocCaoDiem($coSo);
             if (! empty($mocHopLe)) {
@@ -443,21 +443,20 @@ class CoSoSanController extends Controller
             ->with('thanh_cong', 'Cập nhật cơ sở sân thành công.');
     }
 
-    /**
-     * Chuyển đổi trạng thái hoạt động (Ngừng hoạt động / Kích hoạt lại).
-     * Tuyệt đối không xóa cứng bản ghi để bảo toàn dữ liệu.
-     */
+    /** Chuyển đổi trạng thái hoạt động của cơ sở (không xóa cứng dữ liệu). */
     public function destroy(CoSoSan $coSo, KiemTraDonSapToiService $kiemTraDon): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
 
+        // Kiểm tra quyền thay đổi trạng thái cơ sở
         if ($user->isStaff()) {
             abort(403, 'Bạn không có quyền thay đổi trạng thái cơ sở sân.');
         }
 
         $this->kiemTraQuyenCoSo($user, $coSo);
 
+        // Chặn ngừng hoạt động khi còn đơn đặt sắp tới
         if ($coSo->dang_hoat_dong) {
             $thongBao = $kiemTraDon->thongBaoChan($kiemTraDon->layTheoCoSo($coSo), 'ngừng hoạt động cơ sở này');
             if ($thongBao) {
@@ -465,6 +464,7 @@ class CoSoSanController extends Controller
             }
         }
 
+        // Cập nhật trạng thái mới
         $coSo->dang_hoat_dong = ! $coSo->dang_hoat_dong;
         $coSo->save();
 

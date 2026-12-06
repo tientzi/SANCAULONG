@@ -12,16 +12,22 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
+/**
+ * Hiển thị trang tổng quan vận hành trong ngày cho khu vực quản trị.
+ */
 class DashboardController extends Controller
 {
+    /** Tổng hợp chỉ số đơn hàng, doanh thu hôm nay và danh sách việc cần xử lý ngay. */
     public function index(GiaiPhongGiuChoService $giaiPhong): View
     {
+        // Giải phóng các đơn giữ chỗ quá hạn trước khi thống kê
         $giaiPhong->giaiPhongNeuCan();
 
         /** @var NguoiDung $user */
         $user = Auth::user();
         $homNay = now()->toDateString();
 
+        // Lấy danh sách cơ sở và sân đang hoạt động trong phạm vi quản lý
         $coSos = $user->coSoDuocQuanLy()
             ->where('dang_hoat_dong', true)
             ->orderBy('ten_co_so')
@@ -37,7 +43,7 @@ class DashboardController extends Controller
                 ->get();
         $maSans = $sansHoatDong->pluck('ma_san')->map(fn ($id) => (int) $id)->all();
 
-        // Số liệu đơn đặt sân trong phạm vi cơ sở được quản lý
+        // Thống kê số lượng đơn đặt sân theo từng trạng thái trong ngày
         $donScope = function () use ($user, $maCoSos): Builder {
             $q = DonDatSan::query();
             if (! $user->isAdmin()) {
@@ -69,7 +75,7 @@ class DashboardController extends Controller
             ->where('trang_thai', 'DA_NHAN_SAN')
             ->count();
 
-        // Thực thu hôm nay (tiền thanh toán đơn sân hôm nay)
+        // Tính tổng tiền thực thu trong ngày hôm nay
         $doanhThuHomNay = 0.0;
         if ($user->isAdmin() || ! empty($maCoSos)) {
             $thuDonSan = DB::table('thanh_toan as tt')
@@ -90,7 +96,7 @@ class DashboardController extends Controller
             $doanhThuHomNay = max(0.0, (float) $thuDonSan);
         }
 
-        // Danh sách việc cần xử lý ngay (tối đa 6 đơn ưu tiên)
+        // Lấy tối đa 6 đơn ưu tiên cần nhân viên xử lý ngay
         $viecCanXuLy = collect();
         if ($user->coQuyen('don.xem')) {
             $donGiuCho = $donScope()

@@ -5,6 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Bảng phan_thuong - quản lý danh mục phần thưởng đổi từ điểm tích lũy thành viên.
+ */
 class PhanThuong extends Model
 {
     public const PHAM_VI_SAN = 'SAN';
@@ -41,6 +44,8 @@ class PhanThuong extends Model
             'dang_hoat_dong' => 'boolean',
         ];
     }
+
+    // Quan hệ bảng
 
     public function coSo(): BelongsTo
     {

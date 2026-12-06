@@ -7,15 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Bảng lich_san_ngay - bảng KHÓA GIAO DỊCH chống double-booking.
- *
- * Khóa chính trong DB là khóa kép (ma_san, ngay). Eloquent không hỗ trợ
- * khóa kép, nên khai báo $primaryKey = 'ma_san' và override
- * setKeysForSaveQuery() để mọi lệnh UPDATE/DELETE luôn lọc theo CẢ HAI cột.
- *
- * Cách dùng đúng (trong DB::transaction):
- *   LichSanNgay::where('ma_san', $maSan)->where('ngay', $ngay)->lockForUpdate()->first();
- * Không dùng LichSanNgay::find() vì find() chỉ lọc theo ma_san.
+ * Bảng lich_san_ngay - bảng khóa giao dịch theo cặp (ma_san, ngay) để chống trùng lịch đặt sân.
  */
 class LichSanNgay extends Model
 {
@@ -41,15 +33,17 @@ class LichSanNgay extends Model
         ];
     }
 
-    /**
-     * Đảm bảo UPDATE/DELETE lọc theo khóa kép (ma_san, ngay).
-     */
+    // Hàm hỗ trợ nghiệp vụ
+
+    /** Đảm bảo câu lệnh UPDATE/DELETE lọc đúng theo khóa kép (ma_san, ngay). */
     protected function setKeysForSaveQuery($query): Builder
     {
         return $query
             ->where('ma_san', $this->getRawOriginal('ma_san') ?? $this->getAttribute('ma_san'))
             ->where('ngay', $this->getRawOriginal('ngay') ?? $this->getAttributes()['ngay']);
     }
+
+    // Quan hệ bảng
 
     public function san(): BelongsTo
     {

@@ -5,6 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Bảng giao_dich_diem - lưu lịch sử cộng và trừ điểm thưởng của khách hàng.
+ */
 class GiaoDichDiem extends Model
 {
     protected $table = 'giao_dich_diem';
@@ -24,6 +27,8 @@ class GiaoDichDiem extends Model
         'tham_chieu_id',
         'mo_ta',
     ];
+
+    // Quan hệ bảng
 
     public function khachHang(): BelongsTo
     {

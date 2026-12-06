@@ -13,42 +13,32 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Hủy đơn đặt sân bằng stored procedure sp_huy_don_dat_san.
- *
- * QUAN TRỌNG (bẫy #1): procedure tự START TRANSACTION / COMMIT nên KHÔNG được gọi bên trong
- * DB::transaction (sẽ commit ngầm transaction ngoài). Ở đây gọi đứng riêng.
- *
- * Chính sách tiền cọc (đã chốt):
- *   - Khách TỰ HỦY sau khi đã cọc, hoặc KHÁCH KHÔNG ĐẾN: sân giữ lại tiền cọc
- *     (tối đa = tiền cọc tối thiểu của đơn, lưu ở don_dat_san.tien_giu_lai, tính doanh thu);
- *     phần khách trả vượt tiền cọc vẫn được hoàn.
- *   - Sân hủy (lý do phía sân): hoàn toàn bộ tiền khách đã trả. Nhân viên có thể chọn
- *     "khách chủ động hủy" khi khách gọi báo hủy để áp chính sách giữ cọc.
- * - Không đụng tới thanh_toan: các khoản đã thu được lưu nguyên.
- * - Sau khi hủy, trả lại lượt khuyến mãi (procedure không làm việc này).
+ * Xử lý hủy đơn đặt sân qua stored procedure và xử lý trường hợp khách không đến.
+ * Tự động ghi nhận tiền cọc giữ lại theo chính sách, trả lượt khuyến mãi và đồng bộ lịch cố định.
  */
 class HuyDonService
 {
-    /** Khách tự hủy được đến trước giờ chơi bao nhiêu phút (đã chốt). */
+    /** Số phút tối thiểu trước giờ chơi mà khách hàng được phép tự hủy đơn. */
     public const SO_PHUT_TOI_THIEU_TRUOC_GIO_CHOI = 15;
 
     public function __construct(private KhuyenMaiService $khuyenMaiService) {}
 
-    /**
-     * Số tiền khách sẽ MẤT nếu hủy theo chính sách giữ cọc: phần đã trả (ròng), tối đa bằng tiền cọc tối thiểu.
-     */
+    /** Tính phần tiền cọc tối đa sân giữ lại khi hủy theo chính sách giữ cọc. */
     public static function tienCocSeMat(DonDatSan $don): float
     {
         return round(min(max($don->soTienDaTra(), 0), XacNhanThanhToanService::tienCocToiThieu($don)), 2);
     }
 
     /**
-     * @param  bool  $giuCoc  nhân viên chọn áp chính sách giữ cọc (khách chủ động hủy). Khách tự hủy luôn bị giữ cọc.
+     * Hủy đơn đặt sân, ghi nhận tiền giữ cọc (nếu áp dụng) và đồng bộ khuyến mãi, lịch cố định.
+     *
+     * @param  bool  $giuCoc  true khi áp chính sách giữ tiền cọc (khách tự hủy luôn giữ cọc)
      *
      * @throws HuyDonKhongHopLeException
      */
     public function huy(DonDatSan $don, NguoiDung $nguoiHuy, string $lyDo, bool $giuCoc = false): DonDatSan
     {
+        // Kiểm tra lý do hủy, quyền thao tác và tính số tiền giữ cọc
         $lyDo = trim($lyDo);
         if ($lyDo === '') {
             throw new HuyDonKhongHopLeException('Vui lòng nhập lý do hủy.');
@@ -58,6 +48,7 @@ class HuyDonService
         $giuCoc = $giuCoc || ! $nguoiHuy->isQuanTri();
         $tienGiuLai = $giuCoc ? self::tienCocSeMat($don) : 0.0;
 
+        // Gọi stored procedure hủy đơn độc lập (procedure tự quản lý transaction riêng)
         try {
             DB::statement('CALL sp_huy_don_dat_san(?, ?)', [$don->ma_don_dat, mb_substr($lyDo, 0, 1000)]);
         } catch (QueryException $e) {
@@ -68,6 +59,7 @@ class HuyDonService
             throw $e;
         }
 
+        // Lưu tiền cọc giữ lại, trả lượt khuyến mãi và đồng bộ trạng thái lịch cố định
         if ($tienGiuLai > 0) {
             DonDatSan::whereKey($don->ma_don_dat)->update([
                 'tien_giu_lai' => $tienGiuLai,
@@ -79,11 +71,11 @@ class HuyDonService
             $this->khuyenMaiService->dongBoLuotDung((int) $don->ma_khuyen_mai);
         }
 
-        // Hủy đơn tháng của lịch cố định => cập nhật trạng thái lịch.
         if ($don->ma_lich_co_dinh && $don->lichCoDinh) {
             app(LichCoDinhService::class)->dongBoTrangThai($don->lichCoDinh);
         }
 
+        // Gửi thông báo cho khách hàng nếu đơn do nhân viên / quản trị hủy
         $ghiChuCoc = $tienGiuLai > 0 ? sprintf(' Sân giữ lại tiền cọc %s đ.', number_format($tienGiuLai, 0, ',', '.')) : '';
         $donMoi = $don->fresh('khachHang');
         if ($nguoiHuy->isQuanTri()) {
@@ -100,14 +92,13 @@ class HuyDonService
     }
 
     /**
-     * Nhân viên đánh dấu KHÁCH KHÔNG ĐẾN, khi mọi buổi còn lại của đơn đã tới giờ bắt đầu mà khách chưa nhận sân.
-     *   - Đơn chưa chơi buổi nào: hủy đơn và sân giữ lại tiền cọc (phần trả vượt cọc vẫn hoàn).
-     *   - Đơn nhiều buổi đã chơi các buổi trước: chốt đơn hoàn thành (buổi bỏ không hoàn tiền); phải thu đủ trước.
+     * Đánh dấu khách không đến sau giờ bắt đầu: hủy giữ cọc nếu chưa chơi buổi nào, hoặc chốt đơn nếu đã chơi buổi trước.
      *
      * @throws HuyDonKhongHopLeException
      */
     public function khachKhongDen(DonDatSan $don, NguoiDung $nhanVien): DonDatSan
     {
+        // Kiểm tra quyền nhân viên và trạng thái đơn hợp lệ
         if (! $nhanVien->isQuanTri()) {
             throw new HuyDonKhongHopLeException('Chỉ nhân viên sân mới được đánh dấu khách không đến.');
         }
@@ -122,6 +113,7 @@ class HuyDonService
             throw new HuyDonKhongHopLeException('Chỉ đánh dấu khách không đến cho đơn đã xác nhận (đã cọc) và chưa nhận sân.');
         }
 
+        // Kiểm tra toàn bộ buổi chờ nhận sân đã tới giờ bắt đầu
         $chiTiets = ChiTietDatSan::where('ma_don_dat', $don->ma_don_dat)->get();
         $buoiChuaChoi = $chiTiets->where('trang_thai', 'DA_DAT');
         if ($buoiChuaChoi->isEmpty()) {
@@ -135,11 +127,12 @@ class HuyDonService
             throw new HuyDonKhongHopLeException('Chỉ đánh dấu khách không đến sau khi đã tới giờ bắt đầu của buổi chơi cuối cùng còn lại.');
         }
 
+        // Chưa chơi buổi nào thì hủy đơn và áp chính sách giữ cọc
         if ($chiTiets->where('trang_thai', 'HOAN_THANH')->isEmpty()) {
             return $this->huy($don, $nhanVien, 'Khách không đến', giuCoc: true);
         }
 
-        // Đã chơi các buổi trước: chốt đơn, buổi bỏ không hoàn tiền.
+        // Đã chơi các buổi trước thì yêu cầu thu đủ tiền rồi chốt hoàn thành đơn
         $conLai = $don->soTienConLai();
         if ($conLai > 0) {
             throw new HuyDonKhongHopLeException('Khách còn nợ '.number_format($conLai, 0, ',', '.').' đ cho các buổi đã đặt, hãy thu đủ trước khi chốt đơn.');
@@ -156,6 +149,7 @@ class HuyDonService
         return $donMoi;
     }
 
+    /** Kiểm tra quyền hủy đơn và điều kiện thời gian đối với quản trị viên hoặc khách hàng. */
     private function kiemTraQuyenHuy(DonDatSan $don, NguoiDung $nguoiHuy): void
     {
         if ($don->trang_thai === 'DA_NHAN_SAN') {

@@ -12,13 +12,8 @@ use App\Services\ThongBaoService;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Nhân viên / chủ sân xác nhận đã nhận tiền cho một đơn đặt sân.
- *
- * - Ghi đúng SỐ TIỀN THỰC NHẬN vào thanh_toan (DA_THANH_TOAN). Mỗi lần nhận là 1 dòng,
- *   không bao giờ sửa / xóa dòng cũ.
- * - Được trả một phần (TIỀN CỌC, tối thiểu 50% tổng) rồi trả nốt sau.
- * - Lần xác nhận đầu tiên chuyển đơn GIU_CHO -> DA_XAC_NHAN và chi tiết GIU_CHO -> DA_DAT,
- *   nên đơn đã có cọc không bị cron cho hết hạn nữa.
+ * Xác nhận thanh toán (tiền mặt hoặc chuyển khoản) cho đơn đặt sân.
+ * Ghi nhận từng lần thu tiền, kiểm tra mức cọc tối thiểu và chuyển đơn từ giữ chỗ sang đã xác nhận.
  */
 class XacNhanThanhToanService
 {
@@ -26,18 +21,13 @@ class XacNhanThanhToanService
 
     public const CHUYEN_KHOAN = 'CHUYEN_KHOAN';
 
-    /** Lần nhận tiền đầu tiên phải đạt ít nhất 50% tổng tiền đơn (đã chốt). */
+    /** Tỷ lệ cọc tối thiểu bắt buộc ở lần thanh toán đầu tiên (50%). */
     public const TY_LE_COC_TOI_THIEU = 0.5;
 
-    /**
-     * Tiền cọc tối thiểu của đơn, làm tròn lên đến đồng:
-     *   - Mặc định (TINH_SAU): 50% tiền sân sau giảm (dịch vụ, hàng hóa thanh toán sau).
-     *   - GOM_VOI_COC: 50% tiền sân sau giảm + 100% tiền dịch vụ đã chọn trước (không vượt tổng đơn).
-     */
+    /** Tính số tiền cọc tối thiểu của đơn (50% tiền sân, cộng tiền dịch vụ nếu chọn gộp với cọc). */
     public static function tienCocToiThieu(DonDatSan $don): float
     {
-        // Voucher giảm DỊCH VỤ được lưu chung cột tien_giam nhưng không làm giảm tiền sân:
-        // cọc tính trên tiền sân gốc, phần giảm trừ vào tiền dịch vụ.
+        // Tính 50% tiền sân sau giảm (nếu dùng voucher giảm dịch vụ thì cọc sân vẫn tính trên tiền sân gốc)
         $giamDichVu = $don->laGiamDichVu();
         $tienSanTinhCoc = $don->tienSanPhaiTra();
         $cocSan = (float) ceil($tienSanTinhCoc * self::TY_LE_COC_TOI_THIEU);
@@ -51,7 +41,9 @@ class XacNhanThanhToanService
     }
 
     /**
-     * @return ThanhToan|null null khi đơn 0 đồng (giảm 100%) được xác nhận mà không cần thu tiền
+     * Ghi nhận khoản thanh toán thực thu, chốt đơn nếu đang giữ chỗ và thông báo khách hàng.
+     *
+     * @return ThanhToan|null null khi đơn 0 đồng được xác nhận không cần thu tiền
      *
      * @throws ThanhToanKhongHopLeException
      * @throws KhongCoQuyenDatSanException
@@ -62,6 +54,7 @@ class XacNhanThanhToanService
         $soTien = round($soTien, 2);
 
         $thanhToan = DB::transaction(function () use ($don, $nguoiXacNhan, $soTien, $phuongThuc, $maGiaoDich) {
+            // Khóa đơn và kiểm tra trạng thái, hạn giữ chỗ
             /** @var DonDatSan $don */
             $don = DonDatSan::query()->whereKey($don->getKey())->lockForUpdate()->firstOrFail();
 
@@ -73,6 +66,7 @@ class XacNhanThanhToanService
                 throw new ThanhToanKhongHopLeException("Đơn {$don->ma_don_code} đã quá thời gian giữ chỗ. Hãy tạo đơn mới cho khách.");
             }
 
+            // Kiểm tra số tiền thu nằm trong giới hạn còn nợ và đạt mức cọc tối thiểu
             $daTra = $don->soTienDaTra();
             $conLai = $don->soTienConLai();
 
@@ -101,9 +95,9 @@ class XacNhanThanhToanService
                 throw new ThanhToanKhongHopLeException($thongBao);
             }
 
+            // Lưu giao dịch thanh toán và chuyển trạng thái đơn từ GIU_CHO sang DA_XAC_NHAN
             $thanhToan = $soTien > 0 ? $this->taoThanhToan($don, $nguoiXacNhan, $soTien, $phuongThuc, $maGiaoDich) : null;
 
-            // Lần nhận tiền đầu tiên (cọc hoặc trả đủ) => chốt đơn, không còn hết hạn.
             if ($don->trang_thai === 'GIU_CHO') {
                 $don->update(['trang_thai' => 'DA_XAC_NHAN']);
                 ChiTietDatSan::where('ma_don_dat', $don->ma_don_dat)
@@ -114,12 +108,12 @@ class XacNhanThanhToanService
             return $thanhToan;
         });
 
-        // Đơn tháng của lịch cố định: đóng tiền xong thì lịch HOAT_DONG ngay (không đợi lệnh định kỳ).
+        // Đồng bộ trạng thái lịch cố định ngay khi đơn tháng được thanh toán
         if ($don->ma_lich_co_dinh && $don->lichCoDinh) {
             app(LichCoDinhService::class)->dongBoTrangThai($don->lichCoDinh);
         }
 
-        // Gửi thông báo trong app cho khách hàng
+        // Gửi thông báo xác nhận thanh toán cho khách hàng
         $donMoi = $don->fresh('khachHang');
         app(ThongBaoService::class)->gui(
             nguoiNhan: $donMoi?->khachHang,
@@ -132,7 +126,7 @@ class XacNhanThanhToanService
         return $thanhToan;
     }
 
-    /** Nội dung chuyển khoản chuẩn để đối soát: "THANHTOAN <mã đơn>". */
+    /** Tạo nội dung chuyển khoản chuẩn theo mã đơn để đối soát. */
     public static function noiDungChuyenKhoan(DonDatSan $don): string
     {
         return 'THANHTOAN '.$don->ma_don_code;

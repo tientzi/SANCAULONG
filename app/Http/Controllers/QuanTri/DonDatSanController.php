@@ -22,18 +22,20 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
- * Nhân viên / chủ sân / admin xem đơn đặt sân, xác nhận đã nhận tiền (kể cả tiền cọc) và hủy đơn.
- * ADMIN: mọi cơ sở; OWNER: cơ sở mình sở hữu; STAFF: đúng cơ sở được gắn.
+ * Quản lý đơn đặt sân tại khu vực quản trị: tra cứu, thu tiền, nhận sân, hoàn thành, thêm dịch vụ và hủy đơn.
  */
 class DonDatSanController extends Controller
 {
+    /** Hiển thị danh sách đơn đặt sân theo bộ lọc và số liệu đếm theo từng tab trạng thái. */
     public function index(Request $request, GiaiPhongGiuChoService $giaiPhong): View
     {
+        // Giải phóng đơn giữ chỗ quá hạn trước khi tải danh sách
         $giaiPhong->giaiPhongNeuCan();
 
         /** @var NguoiDung $user */
         $user = Auth::user();
 
+        // Khởi tạo truy vấn đơn trong phạm vi quản lý và áp dụng bộ lọc
         $query = $this->donDuocQuanLy($user)
             ->with(['khachHang', 'chiTietDatSans.san'])
             ->withSum(['thanhToans as da_tra' => fn ($q) => $q->where('trang_thai', 'DA_THANH_TOAN')], 'so_tien');
@@ -56,6 +58,7 @@ class DonDatSanController extends Controller
 
         $danhSachDon = $query->orderByDesc('ma_don_dat')->paginate(15)->withQueryString();
 
+        // Đếm số lượng đơn cho các tab trạng thái nhanh
         $homNay = now()->toDateString();
         $thongKeTab = [
             'tat_ca' => $this->donDuocQuanLy($user)->count(),
@@ -78,14 +81,17 @@ class DonDatSanController extends Controller
         return view('quan-tri.don-dat-san.index', compact('danhSachDon', 'thongKeTab', 'homNay'));
     }
 
+    /** Xem chi tiết đơn đặt sân, tình trạng thanh toán và dịch vụ đi kèm. */
     public function show(DonDatSan $don, GiaiPhongGiuChoService $giaiPhong): View
     {
+        // Kiểm tra quyền xem đơn và cập nhật trạng thái nếu đã quá hạn giữ chỗ
         $this->kiemTraQuyen($don);
         if ($don->daQuaHanGiuCho()) {
             $giaiPhong->giaiPhongNeuCan(true);
             $don->refresh();
         }
 
+        // Tải các quan hệ liên quan và tính toán số tiền đã trả, còn lại, mức cọc
         $don->load([
             'khachHang',
             'nhanVienTao',
@@ -115,8 +121,10 @@ class DonDatSanController extends Controller
         ));
     }
 
+    /** Thêm dịch vụ phát sinh vào đơn đặt sân. */
     public function themDichVu(Request $request, DonDatSan $don, DichVuDonService $service): RedirectResponse
     {
+        // Kiểm tra quyền và dữ liệu dịch vụ phát sinh
         $this->kiemTraQuyen($don);
         $duLieu = $request->validate([
             'ma_dich_vu' => ['required', 'integer', 'exists:dich_vu,ma_dich_vu'],
@@ -126,6 +134,7 @@ class DonDatSanController extends Controller
 
         $dichVu = DichVu::findOrFail($duLieu['ma_dich_vu']);
 
+        // Ghi nhận dịch vụ vào đơn thông qua service
         try {
             $service->themPhatSinh($don, $dichVu, (float) $duLieu['so_luong'], $request->user(), $duLieu['ghi_chu'] ?? null);
         } catch (DatSanException $e) {
@@ -135,6 +144,7 @@ class DonDatSanController extends Controller
         return redirect()->route('quan-tri.don-dat-san.show', $don)->with('thanh_cong', "Đã thêm dịch vụ \"{$dichVu->ten_dich_vu}\" vào đơn.");
     }
 
+    /** Gỡ dịch vụ khỏi đơn đặt sân. */
     public function goDichVu(Request $request, DonDatSan $don, DonDichVu $donDichVu, DichVuDonService $service): RedirectResponse
     {
         $this->kiemTraQuyen($don);
@@ -148,6 +158,7 @@ class DonDatSanController extends Controller
         return redirect()->route('quan-tri.don-dat-san.show', $don)->with('thanh_cong', 'Đã gỡ dịch vụ khỏi đơn.');
     }
 
+    /** Ghi nhận giao dịch thu tiền (đặt cọc hoặc thanh toán phần còn lại) cho đơn. */
     public function xacNhanThanhToan(XacNhanThanhToanRequest $request, DonDatSan $don, XacNhanThanhToanService $service): RedirectResponse
     {
         $this->kiemTraQuyen($don);
@@ -164,6 +175,7 @@ class DonDatSanController extends Controller
             ->with('thanh_cong', 'Đã ghi nhận '.number_format((float) $duLieu['so_tien'], 0, ',', '.').' đ cho đơn '.$don->ma_don_code.'.');
     }
 
+    /** Hủy đơn đặt sân kèm tùy chọn giữ lại hoặc không giữ tiền cọc. */
     public function huy(HuyDonRequest $request, DonDatSan $don, HuyDonService $huyDon): RedirectResponse
     {
         $this->kiemTraQuyen($don);
@@ -182,7 +194,7 @@ class DonDatSanController extends Controller
                 .($giuLai > 0 ? ' Sân giữ lại tiền cọc '.number_format($giuLai, 0, ',', '.').' đ.' : ' Tiền đã thu (nếu có) cần hoàn lại khách.'));
     }
 
-    /** Khách không đến: hủy đơn và giữ cọc (đơn chưa chơi buổi nào) hoặc chốt đơn (đơn nhiều buổi đã chơi). */
+    /** Đánh dấu khách không đến để hủy giữ cọc hoặc chốt đơn nhiều buổi. */
     public function khachKhongDen(Request $request, DonDatSan $don, HuyDonService $huyDon): RedirectResponse
     {
         $this->kiemTraQuyen($don);
@@ -200,7 +212,7 @@ class DonDatSanController extends Controller
         return redirect()->route('quan-tri.don-dat-san.show', $don)->with('thanh_cong', $thongBao);
     }
 
-    /** Khách đến sân: DA_XAC_NHAN -> DA_NHAN_SAN. */
+    /** Xác nhận khách đã đến nhận sân (chuyển trạng thái sang DA_NHAN_SAN). */
     public function nhanSan(Request $request, DonDatSan $don, TrangThaiDonService $service): RedirectResponse
     {
         $this->kiemTraQuyen($don);
@@ -214,7 +226,7 @@ class DonDatSanController extends Controller
         return redirect()->route('quan-tri.don-dat-san.show', $don)->with('thanh_cong', 'Khách đã nhận sân.');
     }
 
-    /** Kết thúc buổi chơi: DA_NHAN_SAN -> DA_XAC_NHAN (còn buổi sau) hoặc HOAN_THANH (buổi cuối, phải thu đủ). */
+    /** Kết thúc buổi chơi hoặc hoàn thành toàn bộ đơn khi đã thu đủ tiền. */
     public function hoanThanh(Request $request, DonDatSan $don, TrangThaiDonService $service): RedirectResponse
     {
         $this->kiemTraQuyen($don);
@@ -232,7 +244,7 @@ class DonDatSanController extends Controller
         return redirect()->route('quan-tri.don-dat-san.show', $don)->with('thanh_cong', $thongBao);
     }
 
-    /** Đơn thuộc các cơ sở người dùng được quản lý. */
+    /** Lọc danh sách đơn thuộc phạm vi cơ sở mà người dùng được quyền quản lý. */
     private function donDuocQuanLy(NguoiDung $user): Builder
     {
         $query = DonDatSan::query();
@@ -246,6 +258,7 @@ class DonDatSanController extends Controller
         return $query->whereHas('chiTietDatSans.san', fn ($q) => $q->whereIn('ma_co_so', $maCoSos));
     }
 
+    /** Kiểm tra người dùng hiện tại có quyền thao tác trên đơn đặt sân hay không. */
     private function kiemTraQuyen(DonDatSan $don): void
     {
         /** @var NguoiDung $user */

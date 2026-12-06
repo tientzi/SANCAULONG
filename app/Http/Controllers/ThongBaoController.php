@@ -9,10 +9,13 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Xem danh sách thông báo trong app và đánh dấu đã đọc (dùng chung cho mọi người dùng đã đăng nhập).
+ * Controller quản lý thông báo trong hệ thống cho mọi người dùng đã đăng nhập.
  */
 class ThongBaoController extends Controller
 {
+    /**
+     * Hiển thị danh sách thông báo có phân trang và hỗ trợ lọc thông báo chưa đọc.
+     */
     public function index(Request $request): View
     {
         /** @var NguoiDung $user */
@@ -27,17 +30,22 @@ class ThongBaoController extends Controller
         return view('thong-bao.index', compact('danhSachThongBao', 'soChuaDoc', 'chiChuaDoc', 'layout'));
     }
 
+    /**
+     * Đánh dấu một thông báo là đã đọc và điều hướng tới liên kết đính kèm nếu có.
+     */
     public function daDoc(Request $request, string $id): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = $request->user();
         $thongBao = $user->notifications()->whereKey($id)->firstOrFail();
 
+        // Đánh dấu đã đọc và xóa cache bộ đếm thông báo chưa đọc
         if ($thongBao->read_at === null) {
             $thongBao->markAsRead();
             ThongBaoService::xoaCache((int) $user->ma_nguoi_dung);
         }
 
+        // Mở liên kết nội bộ đính kèm khi người dùng nhấn xem chi tiết thông báo
         $lienKet = $thongBao->data['lien_ket'] ?? null;
         if ($request->boolean('mo') && is_string($lienKet) && str_starts_with($lienKet, '/')) {
             return redirect($lienKet);
@@ -46,6 +54,9 @@ class ThongBaoController extends Controller
         return back();
     }
 
+    /**
+     * Đánh dấu toàn bộ thông báo chưa đọc của người dùng là đã đọc.
+     */
     public function docTatCa(Request $request): RedirectResponse
     {
         /** @var NguoiDung $user */

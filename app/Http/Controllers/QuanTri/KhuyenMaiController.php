@@ -15,20 +15,21 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
+/**
+ * Quản lý mã khuyến mãi theo phạm vi toàn hệ thống hoặc từng cơ sở sân.
+ */
 class KhuyenMaiController extends Controller
 {
-    /**
-     * Danh sách khuyến mãi.
-     */
+    /** Hiển thị danh sách khuyến mãi theo quyền xem và bộ lọc tìm kiếm. */
     public function index(Request $request): View
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
 
-        // Chỉ thấy khuyến mãi được phép xem (xem KhuyenMai::scopeHienThiCho)
+        // Lọc khuyến mãi theo phạm vi người dùng được phép xem
         $query = KhuyenMai::query()->hienThiCho($user)->with('coSo:ma_co_so,ten_co_so');
 
-        // 1. Tìm kiếm theo từ khóa (mã code hoặc tên khuyến mãi)
+        // Áp dụng các điều kiện tìm kiếm từ khóa, loại giảm, đối tượng và trạng thái
         if ($request->filled('tu_khoa')) {
             $tuKhoa = trim($request->input('tu_khoa'));
             $query->where(function ($q) use ($tuKhoa) {
@@ -37,22 +38,19 @@ class KhuyenMaiController extends Controller
             });
         }
 
-        // 2. Lọc theo loại giảm
         if ($request->filled('loai_giam')) {
             $query->where('loai_giam', $request->input('loai_giam'));
         }
 
-        // 3. Lọc theo đối tượng áp dụng
         if ($request->filled('ap_dung_cho')) {
             $query->where('ap_dung_cho', $request->input('ap_dung_cho'));
         }
 
-        // 4. Lọc theo trạng thái hoạt động
         if ($request->filled('dang_hoat_dong')) {
             $query->where('dang_hoat_dong', (bool) $request->input('dang_hoat_dong'));
         }
 
-        // Sắp xếp: Ưu tiên đang hoạt động, sau đó theo thời gian bắt đầu mới nhất
+        // Ưu tiên hiển thị mã đang hoạt động và thời gian bắt đầu mới nhất
         $danhSachKhuyenMai = $query->orderByDesc('dang_hoat_dong')
             ->orderByDesc('tu_luc')
             ->paginate(15)
@@ -61,9 +59,7 @@ class KhuyenMaiController extends Controller
         return view('quan-tri.khuyen-mai.index', compact('danhSachKhuyenMai'));
     }
 
-    /**
-     * Hiển thị form tạo mới mã khuyến mãi.
-     */
+    /** Hiển thị form tạo mới mã khuyến mãi. */
     public function create(): View
     {
         /** @var NguoiDung $user */
@@ -75,7 +71,7 @@ class KhuyenMaiController extends Controller
 
         $danhSachCoSo = $user->coSoDuocTaoKhuyenMai()->get();
 
-        // OWNER chưa có cơ sở nào thì chưa có phạm vi để tạo khuyến mãi
+        // Chủ sân phải có ít nhất một cơ sở mới được tạo khuyến mãi
         if ($user->isOwner() && $danhSachCoSo->isEmpty()) {
             return redirect()
                 ->route('quan-tri.khuyen-mai.index')
@@ -85,9 +81,7 @@ class KhuyenMaiController extends Controller
         return view('quan-tri.khuyen-mai.create', compact('danhSachCoSo'));
     }
 
-    /**
-     * Lưu khuyến mãi mới vào cơ sở dữ liệu.
-     */
+    /** Lưu mã khuyến mãi mới vào cơ sở dữ liệu. */
     public function store(StoreKhuyenMaiRequest $request): RedirectResponse
     {
         /** @var NguoiDung $user */
@@ -97,9 +91,9 @@ class KhuyenMaiController extends Controller
             abort(403, 'Bạn không có quyền tạo khuyến mãi mới.');
         }
 
+        // Chuẩn hóa dữ liệu mặc định trước khi lưu
         $validated = $request->validated();
 
-        // Xác nhận so_luong_da_dung mặc định là 0, không nhận từ client
         $validated['so_luong_da_dung'] = 0;
         $validated['dang_hoat_dong'] = $request->has('dang_hoat_dong')
             ? $request->boolean('dang_hoat_dong')
@@ -109,9 +103,8 @@ class KhuyenMaiController extends Controller
             $validated['giam_toi_da'] = null;
         }
 
+        // Khóa kiểm tra trùng mã trong transaction để tránh tạo trùng đồng thời
         try {
-            // Kiểm tra trùng mã LẠI trong transaction (khóa dòng) để 2 người tạo cùng lúc
-            // không cùng lọt qua. (UNIQUE ở DB không chặn được mã toàn hệ thống vì NULL.)
             DB::transaction(function () use ($validated) {
                 if (KhuyenMai::maBiTrung($validated['ma_code'], isset($validated['ma_co_so']) ? (int) $validated['ma_co_so'] : null, null, true)) {
                     throw ValidationException::withMessages([
@@ -132,9 +125,7 @@ class KhuyenMaiController extends Controller
             ->with('thanh_cong', "Tạo mã khuyến mãi '{$validated['ma_code']}' thành công.");
     }
 
-    /**
-     * Xem thông tin chi tiết khuyến mãi và diễn giải quy tắc.
-     */
+    /** Xem thông tin chi tiết và điều kiện áp dụng của khuyến mãi. */
     public function show(KhuyenMai $khuyenMai): View
     {
         /** @var NguoiDung $user */
@@ -149,9 +140,7 @@ class KhuyenMaiController extends Controller
         return view('quan-tri.khuyen-mai.show', compact('khuyenMai'));
     }
 
-    /**
-     * Hiển thị form chỉnh sửa khuyến mãi.
-     */
+    /** Hiển thị form chỉnh sửa khuyến mãi. */
     public function edit(KhuyenMai $khuyenMai): View
     {
         /** @var NguoiDung $user */
@@ -167,9 +156,7 @@ class KhuyenMaiController extends Controller
         return view('quan-tri.khuyen-mai.edit', compact('khuyenMai'));
     }
 
-    /**
-     * Cập nhật thông tin khuyến mãi.
-     */
+    /** Cập nhật thông tin mã khuyến mãi. */
     public function update(UpdateKhuyenMaiRequest $request, KhuyenMai $khuyenMai): RedirectResponse
     {
         /** @var NguoiDung $user */
@@ -179,9 +166,9 @@ class KhuyenMaiController extends Controller
             abort(403, 'Bạn không có quyền chỉnh sửa khuyến mãi.');
         }
 
+        // Chuẩn hóa dữ liệu cập nhật và bảo toàn lượt đã sử dụng
         $validated = $request->validated();
 
-        // Xác nhận so_luong_da_dung không bị thay đổi bởi request
         unset($validated['so_luong_da_dung']);
 
         $validated['dang_hoat_dong'] = $request->boolean('dang_hoat_dong');
@@ -190,6 +177,7 @@ class KhuyenMaiController extends Controller
             $validated['giam_toi_da'] = null;
         }
 
+        // Lưu thay đổi vào cơ sở dữ liệu
         try {
             $khuyenMai->update($validated);
         } catch (QueryException $e) {
@@ -203,10 +191,7 @@ class KhuyenMaiController extends Controller
             ->with('thanh_cong', "Cập nhật mã khuyến mãi '{$khuyenMai->ma_code}' thành công.");
     }
 
-    /**
-     * Bật/tắt trạng thái hoạt động (Ngừng hoạt động / Kích hoạt lại).
-     * Tuyệt đối không xóa cứng bản ghi vì được tham chiếu bởi don_dat_san.
-     */
+    /** Bật hoặc tạm ngừng trạng thái hoạt động của khuyến mãi (không xóa cứng). */
     public function destroy(KhuyenMai $khuyenMai): RedirectResponse
     {
         /** @var NguoiDung $user */
@@ -230,11 +215,7 @@ class KhuyenMaiController extends Controller
             ->with('thanh_cong', $thongBao);
     }
 
-    /**
-     * ADMIN sửa được tất cả. OWNER chỉ sửa khuyến mãi của cơ sở mình;
-     * khuyến mãi toàn hệ thống chỉ ADMIN sửa.
-     * (Kiểm tra ở server cho cả sửa / tắt, không chỉ ẩn nút trên giao diện.)
-     */
+    /** Kiểm tra quyền chỉnh sửa khuyến mãi theo vai trò và phạm vi áp dụng. */
     private function kiemTraQuyenSua(NguoiDung $user, KhuyenMai $khuyenMai): void
     {
         if ($user->coQuyenSuaKhuyenMai($khuyenMai)) {

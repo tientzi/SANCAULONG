@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Nhân viên đặt sân tại quầy cho khách (gọi điện hoặc đến trực tiếp).
+ * Kiểm tra dữ liệu form nhân viên đặt sân tại quầy cho khách.
  */
 class DatSanQuayRequest extends FormRequest
 {
@@ -17,9 +17,7 @@ class DatSanQuayRequest extends FormRequest
         return (bool) $this->user()?->isQuanTri();
     }
 
-    /**
-     * @return array<string, mixed>
-     */
+    /** Kiểm tra cơ sở, ngày chơi, danh sách ô giờ 30 phút, thông tin khách, kiểu giữ chỗ và dịch vụ kèm theo. */
     public function rules(): array
     {
         return [

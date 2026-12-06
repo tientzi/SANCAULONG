@@ -8,27 +8,27 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Dùng cho bảng có cột ma_co_so (NULL = áp dụng chung cho mọi cơ sở, chỉ ADMIN sửa;
- * có giá trị = riêng cơ sở đó). Hiện dùng cho khuyen_mai.
+ * Trait phạm vi cơ sở cho các bảng có cột ma_co_so (NULL = toàn hệ thống, có giá trị = riêng cơ sở).
  */
 trait CoPhamViCoSo
 {
-    /** Cơ sở sở hữu dòng này; NULL = dùng chung. */
+    // Quan hệ bảng
+
+    /** Cơ sở sở hữu bản ghi (NULL nếu áp dụng toàn hệ thống). */
     public function coSo(): BelongsTo
     {
         return $this->belongsTo(CoSoSan::class, 'ma_co_so', 'ma_co_so');
     }
 
-    /** Dòng dùng chung cho mọi cơ sở (chỉ ADMIN được sửa). */
+    // Hàm hỗ trợ nghiệp vụ
+
+    /** Kiểm tra bản ghi có áp dụng chung toàn hệ thống hay không. */
     public function laToanHeThong(): bool
     {
         return $this->ma_co_so === null;
     }
 
-    /**
-     * Scope: các dòng dùng được cho một cơ sở = dòng chung (ma_co_so IS NULL)
-     * hoặc dòng riêng của đúng cơ sở đó.
-     */
+    /** Lọc các bản ghi áp dụng được cho một cơ sở (gồm bản ghi chung và bản ghi riêng). */
     public function scopeApDungChoCoSo(Builder $query, int $maCoSo): Builder
     {
         return $query->where(function ($q) use ($maCoSo) {
@@ -36,19 +36,15 @@ trait CoPhamViCoSo
         });
     }
 
-    /**
-     * Scope: các dòng mà một người dùng được XEM trong khu quản trị.
-     * - ADMIN: tất cả.
-     * - OWNER: dòng chung + của các cơ sở mình sở hữu.
-     * - STAFF: dòng chung + của cơ sở mình được gắn.
-     * - Vai trò khác: không thấy gì.
-     */
+    /** Lọc các bản ghi hiển thị theo quyền của người dùng trong khu quản trị. */
     public function scopeHienThiCho(Builder $query, NguoiDung $user): Builder
     {
+        // Quản trị viên xem toàn bộ dữ liệu
         if ($user->isAdmin()) {
             return $query;
         }
 
+        // Chủ sân xem bản ghi chung và bản ghi thuộc các cơ sở mình sở hữu
         if ($user->isOwner()) {
             return $query->where(function ($q) use ($user) {
                 $q->whereNull('ma_co_so')
@@ -58,6 +54,7 @@ trait CoPhamViCoSo
             });
         }
 
+        // Nhân viên xem bản ghi chung và bản ghi thuộc cơ sở được gắn
         if ($user->isStaff()) {
             return $query->where(function ($q) use ($user) {
                 $q->whereNull('ma_co_so');
@@ -70,7 +67,7 @@ trait CoPhamViCoSo
         return $query->whereRaw('1 = 0');
     }
 
-    /** Tên phạm vi để hiển thị: "Toàn hệ thống" hoặc tên cơ sở. */
+    /** Trả về tên phạm vi hiển thị (Toàn hệ thống hoặc tên cơ sở). */
     public function getTenPhamViAttribute(): string
     {
         return $this->ma_co_so === null ? 'Toàn hệ thống' : ($this->coSo->ten_co_so ?? 'Cơ sở #'.$this->ma_co_so);

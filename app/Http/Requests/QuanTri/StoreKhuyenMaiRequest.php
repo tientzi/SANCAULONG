@@ -6,6 +6,9 @@ use App\Models\KhuyenMai;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Kiểm tra dữ liệu form tạo mới mã khuyến mãi.
+ */
 class StoreKhuyenMaiRequest extends FormRequest
 {
     /**
@@ -63,11 +66,7 @@ class StoreKhuyenMaiRequest extends FormRequest
         }
     }
 
-    /**
-     * Quy tắc xác thực dữ liệu khi tạo khuyến mãi mới.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
+    /** Kiểm tra phạm vi cơ sở, mã code không trùng, mức giảm hợp lệ và khoảng thời gian áp dụng. */
     public function rules(): array
     {
         $isPhanTram = $this->input('loai_giam') === KhuyenMai::LOAI_PHAN_TRAM;

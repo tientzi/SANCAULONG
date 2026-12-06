@@ -14,19 +14,21 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Quản trị Hạng & Phần thưởng Loyalty khách hàng.
+ * Quản trị hạng thành viên và danh mục phần thưởng đổi điểm khách hàng.
  */
 class ChamSocController extends Controller
 {
-    // ---- Quản lý Hạng & Phần thưởng Loyalty ----
-
+    /** Hiển thị cấu hình hạng thành viên và danh sách phần thưởng đổi điểm. */
     public function loyalty(): View
     {
         /** @var NguoiDung $user */
         $user = Auth::user();
+
+        // Lấy danh sách cơ sở trong phạm vi quản lý
         $danhSachCoSo = $user->coSoDuocQuanLy()->get();
         $maCoSos = $danhSachCoSo->pluck('ma_co_so');
 
+        // Tải danh sách hạng thành viên và phần thưởng tương ứng
         $cacHang = HangKhachHang::orderBy('diem_toi_thieu')->get();
         $phanThuongs = PhanThuong::with('coSo')
             ->when(! $user->isAdmin(), fn ($q) => $q->where(fn ($q2) => $q2->whereIn('ma_co_so', $maCoSos)->orWhereNull('ma_co_so')))
@@ -36,10 +38,13 @@ class ChamSocController extends Controller
         return view('quan-tri.cham-soc.loyalty', compact('cacHang', 'phanThuongs', 'danhSachCoSo'));
     }
 
+    /** Tạo mới phần thưởng đổi điểm cho cơ sở hoặc toàn hệ thống. */
     public function luuPhanThuong(Request $request): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = $request->user();
+
+        // Kiểm tra dữ liệu đầu vào phần thưởng
         $duLieu = $request->validate([
             'ma_co_so' => ['nullable', 'integer', 'exists:co_so_san,ma_co_so'],
             'ten_phan_thuong' => ['required', 'string', 'max:150'],
@@ -52,6 +57,7 @@ class ChamSocController extends Controller
             'so_ngay_hieu_luc' => ['required', 'integer', 'min:1', 'max:365'],
         ]);
 
+        // Kiểm tra quyền trên cơ sở áp dụng phần thưởng
         if (! empty($duLieu['ma_co_so'])) {
             $coSo = CoSoSan::findOrFail((int) $duLieu['ma_co_so']);
             if (! $user->coQuyenTrenCoSo($coSo)) {
@@ -62,6 +68,7 @@ class ChamSocController extends Controller
             $duLieu['ma_co_so'] = $coSoDau?->ma_co_so;
         }
 
+        // Lưu bản ghi phần thưởng mới
         PhanThuong::create([
             'ma_co_so' => $duLieu['ma_co_so'] ?? null,
             'ten_phan_thuong' => trim($duLieu['ten_phan_thuong']),
@@ -78,10 +85,13 @@ class ChamSocController extends Controller
         return back()->with('thanh_cong', 'Đã thêm phần thưởng đổi điểm mới.');
     }
 
+    /** Cập nhật thông tin và trạng thái hoạt động của phần thưởng. */
     public function capNhatPhanThuong(Request $request, PhanThuong $phanThuong): RedirectResponse
     {
         /** @var NguoiDung $user */
         $user = $request->user();
+
+        // Kiểm tra quyền chỉnh sửa theo phạm vi phần thưởng
         if ($phanThuong->ma_co_so) {
             $coSo = CoSoSan::find($phanThuong->ma_co_so);
             if (! $coSo || ! $user->coQuyenTrenCoSo($coSo)) {
@@ -91,6 +101,7 @@ class ChamSocController extends Controller
             abort(403, 'Chỉ quản trị viên mới được chỉnh sửa phần thưởng toàn hệ thống.');
         }
 
+        // Kiểm tra dữ liệu và cập nhật phần thưởng
         $duLieu = $request->validate([
             'ten_phan_thuong' => ['required', 'string', 'max:150'],
             'pham_vi_ap_dung' => ['nullable', Rule::in([PhanThuong::PHAM_VI_SAN, PhanThuong::PHAM_VI_DICH_VU])],
@@ -112,12 +123,15 @@ class ChamSocController extends Controller
         return back()->with('thanh_cong', "Đã cập nhật phần thưởng \"{$phanThuong->ten_phan_thuong}\".");
     }
 
+    /** Cập nhật tên và mốc điểm của hạng khách hàng (chỉ ADMIN). */
     public function capNhatHang(Request $request, HangKhachHang $hang): RedirectResponse
     {
+        // Chỉ quản trị viên được thay đổi mốc điểm hạng thành viên
         if (! $request->user()->isAdmin()) {
             abort(403, 'Chỉ quản trị viên mới được điều chỉnh mốc điểm hạng thành viên.');
         }
 
+        // Kiểm tra dữ liệu và lưu thông tin hạng
         $duLieu = $request->validate([
             'ten_hang' => ['required', 'string', 'max:80'],
             'diem_toi_thieu' => ['required', 'integer', 'min:0'],

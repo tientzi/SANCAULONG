@@ -16,13 +16,16 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 /**
- * Khách hàng tự đăng ký Lịch cố định (VD: 5:00-7:00 suốt 30 ngày).
- * Quyền lợi: đồng giá ngày thường kể cả ngày lễ + giảm 10% tổng hóa đơn cố định.
+ * Controller trang đăng ký lịch đặt sân cố định định kỳ cho khách hàng.
  */
 class LichCoDinhController extends Controller
 {
+    /**
+     * Hiển thị giao diện đăng ký lịch cố định kèm bảng giá ước tính và danh sách lịch đã đăng ký của khách.
+     */
     public function index(Request $request, GiaiPhongGiuChoService $giaiPhong): View
     {
+        // Giải phóng đơn giữ chỗ quá hạn và lấy danh sách cơ sở có sân đang hoạt động
         $giaiPhong->giaiPhongNeuCan();
 
         $danhSachCoSo = CoSoSan::with([
@@ -33,7 +36,7 @@ class LichCoDinhController extends Controller
             ->orderBy('ten_co_so')
             ->get();
 
-        // Lấy bảng giá NGAY_THUONG cho từng sân để JS tính ước tính chính xác theo quyền lợi đồng giá ngày thường
+        // Lấy bảng giá ngày thường của từng sân để frontend tính chi phí ước tính
         $maSans = $danhSachCoSo->flatMap->sans->pluck('ma_san');
         $bangGiaTheoSan = $maSans->isEmpty()
             ? collect()
@@ -46,6 +49,7 @@ class LichCoDinhController extends Controller
                 ->get()
                 ->groupBy('ma_san');
 
+        // Chuẩn bị dữ liệu cơ sở, sân và bảng giá cho JavaScript tính tạm tính
         $duLieuCoSoJs = $danhSachCoSo->map(function (CoSoSan $cs) use ($bangGiaTheoSan) {
             return [
                 'ma_co_so' => (int) $cs->ma_co_so,
@@ -71,6 +75,7 @@ class LichCoDinhController extends Controller
             ];
         })->values()->all();
 
+        // Lấy danh sách lịch cố định gần đây nếu khách hàng đã đăng nhập
         $lichCuaToi = Auth::check() && Auth::user()->isCustomer()
             ? LichDatCoDinh::with(['san.coSo'])
                 ->where('ma_khach_hang', Auth::id())
@@ -82,8 +87,12 @@ class LichCoDinhController extends Controller
         return view('lich-co-dinh.index', compact('danhSachCoSo', 'duLieuCoSoJs', 'lichCuaToi'));
     }
 
+    /**
+     * Xác thực thông tin và tạo đơn đăng ký lịch cố định cho khách hàng.
+     */
     public function store(Request $request, LichCoDinhService $service): RedirectResponse
     {
+        // Kiểm tra dữ liệu đăng ký lịch cố định
         $duLieu = $request->validate([
             'ma_san' => ['required', 'integer', 'exists:san,ma_san'],
             'tu_ngay' => ['required', 'date_format:Y-m-d'],
@@ -98,6 +107,7 @@ class LichCoDinhController extends Controller
 
         $san = San::with('coSo')->findOrFail((int) $duLieu['ma_san']);
 
+        // Tạo lịch cố định và đơn thanh toán đầu tiên qua LichCoDinhService
         try {
             $kq = $service->khachTuDangKy(
                 $request->user(),
@@ -112,6 +122,7 @@ class LichCoDinhController extends Controller
             return back()->withInput()->with('loi', $e->getMessage());
         }
 
+        // Tổng hợp thông báo kết quả (kèm các ngày trùng lịch đã tự động bỏ qua nếu có)
         $phanTram = $san->coSo?->phanTramGiamCoDinh() ?? 10.0;
         $nhanGiam = rtrim(rtrim(number_format($phanTram, 2, '.', ''), '0'), '.');
         $thongBao = $phanTram > 0

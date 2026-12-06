@@ -7,6 +7,9 @@ use App\Models\VaiTro;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * Kiểm tra dữ liệu form cập nhật thông tin tài khoản nhân viên cơ sở.
+ */
 class UpdateNhanVienRequest extends FormRequest
 {
     public function authorize(): bool
@@ -23,7 +26,7 @@ class UpdateNhanVienRequest extends FormRequest
         ]);
     }
 
-    /** @return array<string, mixed> */
+    /** Kiểm tra họ tên, số điện thoại và email duy nhất (bỏ qua chính nhân viên đó), vai trò và cơ sở phụ trách. */
     public function rules(): array
     {
         /** @var NguoiDung|null $nhanVien */
